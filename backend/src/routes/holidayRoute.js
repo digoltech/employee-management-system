@@ -11,6 +11,7 @@ import {
   listEmployeeCredits,
   cancelRedemptionAdmin,
   getEmployeesOnHolidayHandler,
+  getMyHolidayTimeline,
   getMyTemplates,
   redeemMyCredit,
   cancelMyRedemption,
@@ -28,6 +29,7 @@ const router = express.Router();
 // ---------------------------------------------------------------------------
 
 router.get('/me/templates', verifyToken, checkRole(['admin', 'employee']), getMyTemplates); // List templates assigned to the calling employee with credit summaries
+router.get('/me/timeline', verifyToken, checkRole(['employee']), getMyHolidayTimeline);
 router.post(
   '/me/credits/:creditId/redeem',
   verifyToken,

@@ -143,7 +143,8 @@ const isEmployeeOnHoliday = async (employeeId, date) => {
  * shapes. Mirrors the shape that `holidayController.getEmployeeOnHoliday`
  * exposes to the existing admin UI.
  */
-const resolveDateRange = ({ date, startDate, endDate, month, year }) => {
+const resolveDateRange = ({ date, startDate, endDate, month, year, all }) => {
+  if (all) return null;
   if (date) {
     return { start: getStartOfIstDay(date), end: getEndOfIstDay(date) };
   }
@@ -172,9 +173,8 @@ const resolveDateRange = ({ date, startDate, endDate, month, year }) => {
  * `holidayController.getEmployeeOnHoliday` output shape but adds a
  * `source: 'fixed' | 'floating'` discriminator on each holiday entry.
  *
- * Sundays are filtered out of the resulting holiday entries (Requirement
- * 7.3); the date range itself is not pre-filtered for Sundays so callers
- * (like the absentee list) can still operate on raw range data.
+ * Sundays are filtered for payroll-oriented range queries (Requirement 7.3).
+ * The all-dates dashboard timeline includes assigned Sunday holidays too.
  *
  * Validates: Requirements 9.1, 9.3
  *
@@ -184,6 +184,7 @@ const resolveDateRange = ({ date, startDate, endDate, month, year }) => {
  * @param {Date|string} [params.endDate]
  * @param {number} [params.month]
  * @param {number} [params.year]
+ * @param {boolean} [params.all] - include all dates and Sunday holidays
  * @param {string|mongoose.Types.ObjectId} [params.employeeId] - optional
  *        single-employee filter
  * @returns {Promise<Array<{
@@ -198,8 +199,9 @@ const getEmployeesOnHoliday = async ({
   month,
   year,
   employeeId,
+  all,
 } = {}) => {
-  const { start, end } = resolveDateRange({ date, startDate, endDate, month, year });
+  const range = resolveDateRange({ date, startDate, endDate, month, year, all });
 
   const employeeFilterId = employeeId ? new mongoose.Types.ObjectId(String(employeeId)) : null;
 
@@ -219,11 +221,9 @@ const getEmployeesOnHoliday = async ({
     { $unwind: '$templateDoc' },
     { $match: { 'templateDoc.type': 'fixed' } },
     { $unwind: '$templateDoc.holidays' },
-    {
-      $match: {
-        'templateDoc.holidays.date': { $gte: start, $lte: end },
-      },
-    },
+    ...(range
+      ? [{ $match: { 'templateDoc.holidays.date': { $gte: range.start, $lte: range.end } } }]
+      : []),
     {
       $project: {
         _id: 0,
@@ -240,7 +240,7 @@ const getEmployeesOnHoliday = async ({
   // ---- redeemed floating credits ------------------------------------
   const floatingMatch = {
     status: 'redeemed',
-    redeemedOn: { $gte: start, $lte: end },
+    ...(range ? { redeemedOn: { $gte: range.start, $lte: range.end } } : {}),
   };
   if (employeeFilterId) floatingMatch.employee = employeeFilterId;
 
@@ -286,9 +286,11 @@ const getEmployeesOnHoliday = async ({
   ]);
 
   // ---- merge, strip Sundays, and group by employee ------------------
-  const merged = [...fixedRows, ...floatingRows].filter(
-    (row) => getIstDayOfWeek(row.holiday.date) !== 0
-  );
+  const merged = all
+    ? [...fixedRows, ...floatingRows]
+    : [...fixedRows, ...floatingRows].filter(
+        (row) => getIstDayOfWeek(row.holiday.date) !== 0
+      );
 
   const byEmployee = new Map();
   for (const row of merged) {

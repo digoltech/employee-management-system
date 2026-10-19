@@ -241,7 +241,8 @@ export const cancelRedemptionAdmin = async (req, res) => {
 
 /**
  * GET /holidays/employees-on-holiday
- * List employees on holiday for a single date, a date range, or a month/year.
+ * List employees on holiday for a single date, a date range, a month/year,
+ * or all assigned dates for the dashboard timeline.
  * Optional `employeeId` query narrows to a single employee.
  *
  * Validates: Requirements 9.1, 9.3
@@ -256,6 +257,7 @@ export const getEmployeesOnHolidayHandler = async (req, res) => {
       month,
       year,
       employeeId,
+      all: req.query.all === 'true',
     });
     return res.status(200).json({
       message: 'Employees on holiday fetched successfully',
@@ -263,6 +265,18 @@ export const getEmployeesOnHolidayHandler = async (req, res) => {
     });
   } catch (err) {
     return sendError(res, err, 'getEmployeesOnHolidayHandler');
+  }
+};
+
+export const getMyHolidayTimeline = async (req, res) => {
+  try {
+    const holidays = await holidayPayrollService.getEmployeesOnHoliday({
+      employeeId: req.user._id,
+      all: true,
+    });
+    return res.status(200).json({ holidays });
+  } catch (err) {
+    return sendError(res, err, 'getMyHolidayTimeline');
   }
 };
 

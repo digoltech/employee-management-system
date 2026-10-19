@@ -123,19 +123,9 @@ const AdminDashboardHome = () => {
           {/* <LeaveChart data={leaveData} config={chartConfig} /> */}
         </div>
 
-        {/* Department Distribution and Alerts */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="lg:col-span-2 bg-light-card dark:bg-dark-card rounded-xl p-6 border border-light-border dark:border-dark-border">
-            <h3 className="text-lg font-semibold text-light-text dark:text-dark-text mb-4">
-              Recent Alerts: Upcoming Holidays and Leaves of Employee
-            </h3>
-            <div className="space-y-4">
-              <EmployeeHolidayAlerts />
-            </div>
-            <div className="space-y-4 mt-6">
-              <EmployeeLeaveAlerts />
-            </div>
-          </div>
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          <EmployeeHolidayAlerts />
+          <EmployeeLeaveAlerts />
         </div>
       </div>
     </div>

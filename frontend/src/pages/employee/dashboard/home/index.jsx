@@ -15,6 +15,7 @@ import { CheckCircle, FileText, Loader2 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 
+import HolidayTimeline from '../../../../components/holidayTimeline';
 import Header from '../../../../components/pageHeader';
 import { useAuth } from '../../../../context/authContext';
 import { useTheme } from '../../../../context/themeContext';
@@ -609,6 +610,10 @@ const DashboardHome = () => {
               )}
             </p>
           </div>
+        </div>
+
+        <div className="mb-8">
+          <HolidayTimeline />
         </div>
 
         {/* Charts */}
