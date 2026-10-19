@@ -1,4 +1,7 @@
 {
+  "installCommand": "bun install --frozen-lockfile",
+  "buildCommand": "bun run --bun build",
+  "outputDirectory": "dist",
   "rewrites": [
     {
       "source": "/(.*)",

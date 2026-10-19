@@ -2,16 +2,17 @@
   "name": "frontend",
   "private": true,
   "version": "0.0.0",
+  "packageManager": "bun@1.3.6",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
+    "dev": "bunx --bun vite",
+    "build": "bunx --bun vite build",
+    "preview": "bunx --bun vite preview",
+    "test": "bun test",
     "lint": "eslint src/**/*.{js,jsx}",
     "lint-fix": "eslint src/**/*.{js,jsx} --fix --no-cache",
     "lint-strict": "eslint src/**/*.{js,jsx} --report-unused-disable-directives --max-warnings 0",
-    "format": "prettier --write .",
-    "prepare": "husky"
+    "format": "prettier --write ."
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
