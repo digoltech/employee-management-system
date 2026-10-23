@@ -427,11 +427,16 @@ export const updateEmployee = async (req, res) => {
     // Capture previous onboardingStatus so we can detect a transition into
     // `terminated` / `inactive` and trigger the holiday-credit forfeit hook
     // exactly once per transition (Requirement 12.1).
-    const previousEmployee = await Employee.findById(req.params.id).select('onboardingStatus employmentStatus');
+    const previousEmployee = await Employee.findById(req.params.id).select(
+      'onboardingStatus employmentStatus'
+    );
     if (!previousEmployee) {
       return res.status(404).json({ message: 'Employee not found' });
     }
-    if (previousEmployee.employmentStatus === 'relieved' || previousEmployee.employmentStatus === 'deleting') {
+    if (
+      previousEmployee.employmentStatus === 'relieved' ||
+      previousEmployee.employmentStatus === 'deleting'
+    ) {
       return res.status(403).json({ message: 'Past employee records cannot be edited' });
     }
     const previousStatus = previousEmployee.onboardingStatus;
@@ -475,7 +480,11 @@ export const deleteEmployee = async (req, res) => {
       return res.status(400).json({ message: 'Bad Request: No employee ID provided' });
     }
 
-    const employee = await Employee.findByIdAndUpdate(id, { employmentStatus: 'deleting', isActive: false }, { new: true });
+    const employee = await Employee.findByIdAndUpdate(
+      id,
+      { employmentStatus: 'deleting', isActive: false },
+      { new: true }
+    );
     if (!employee) {
       return res.status(404).json({ message: 'Employee not found' });
     }
@@ -515,6 +524,8 @@ export const deleteEmployeeByCode = async (req, res) => {
 // be retried through either delete endpoint without losing the employee ID.
 const purgeEmployeeData = async (employeeId) => {
   try {
+    const { deleteEmployeePhotos } = await import('../services/attendanceEvidenceService.js');
+    await deleteEmployeePhotos(employeeId);
     const collection = (name) => mongoose.connection.db.collection(name);
     const payrollIds = await collection('payrolls')
       .find({ employee: employeeId }, { projection: { _id: 1 } })
@@ -525,15 +536,26 @@ const purgeEmployeeData = async (employeeId) => {
       });
     }
     const names = [
-      'attendances', 'dailyreports', 'extraallowances', 'holidaycredits',
-      'latecheckins', 'leaves', 'payrolls',
-      'salaries', 'loanadvances', 'selectedholidays',
-      'leavetemplateassignments', 'templateassignments',
+      'attendances',
+      'checkinsessions',
+      'dailyreports',
+      'extraallowances',
+      'holidaycredits',
+      'latecheckins',
+      'leaves',
+      'payrolls',
+      'salaries',
+      'loanadvances',
+      'selectedholidays',
+      'leavetemplateassignments',
+      'templateassignments',
     ];
     for (const name of names) {
       await collection(name).deleteMany({ employee: employeeId });
     }
-    const tasks = await collection('tasks').find({ assignedTo: employeeId }, { projection: { _id: 1 } }).toArray();
+    const tasks = await collection('tasks')
+      .find({ assignedTo: employeeId }, { projection: { _id: 1 } })
+      .toArray();
     if (tasks.length) {
       await collection('taskcomments').deleteMany({ task: { $in: tasks.map((task) => task._id) } });
     }
@@ -557,13 +579,24 @@ export const resumePendingEmployeeDeletions = async () => {
 export const relieveEmployee = async (req, res) => {
   try {
     const { reliefDate, reason = '' } = req.body;
-    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(reliefDate || '') ? new Date(`${reliefDate}T00:00:00.000Z`) : null;
-    if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== reliefDate) {
+    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(reliefDate || '')
+      ? new Date(`${reliefDate}T00:00:00.000Z`)
+      : null;
+    if (
+      !parsed ||
+      Number.isNaN(parsed.getTime()) ||
+      parsed.toISOString().slice(0, 10) !== reliefDate
+    ) {
       return res.status(400).json({ message: 'A valid relief date is required' });
     }
     const employee = await Employee.findOneAndUpdate(
       { _id: req.params.id, employmentStatus: { $nin: ['relieved', 'deleting'] } },
-      { employmentStatus: 'relieved', isActive: false, relievedDate: parsed, reliefReason: String(reason).trim().slice(0, 2000) },
+      {
+        employmentStatus: 'relieved',
+        isActive: false,
+        relievedDate: parsed,
+        reliefReason: String(reason).trim().slice(0, 2000),
+      },
       { new: true }
     ).select('-password -otp -otpExpires');
     if (!employee) return res.status(404).json({ message: 'Active employee not found' });
@@ -582,9 +615,10 @@ export const getAllEmployees = async (req, res) => {
     const skip = (page - 1) * limit;
 
     // Fetch employees with pagination
-    const filter = req.query.status === 'past'
-      ? { employmentStatus: 'relieved' }
-      : { employmentStatus: { $nin: ['relieved', 'deleting'] } };
+    const filter =
+      req.query.status === 'past'
+        ? { employmentStatus: 'relieved' }
+        : { employmentStatus: { $nin: ['relieved', 'deleting'] } };
     const employees = await Employee.find(filter)
       .skip(skip)
       .limit(limit)
@@ -619,9 +653,10 @@ export const getMyProfile = async (req, res) => {
       return res.status(401).json({ message: 'Unauthorized: Invalid or missing token' });
     }
 
-    const employee = await Employee.findOne({ _id, employmentStatus: { $nin: ['relieved', 'deleting'] } }).select(
-      '-password -isVerified -otp -otpExpires -role -createdAt -updatedAt -__v -salary'
-    );
+    const employee = await Employee.findOne({
+      _id,
+      employmentStatus: { $nin: ['relieved', 'deleting'] },
+    }).select('-password -isVerified -otp -otpExpires -role -createdAt -updatedAt -__v -salary');
 
     if (!employee) {
       return res.status(404).json({ message: 'Employee not found' });
@@ -656,9 +691,10 @@ export const getEmployee = async (req, res) => {
     };
 
     // Find employee
-    query.employmentStatus = req.user.role === 'admin' && req.query.includePast === '1'
-      ? 'relieved'
-      : { $nin: ['relieved', 'deleting'] };
+    query.employmentStatus =
+      req.user.role === 'admin' && req.query.includePast === '1'
+        ? 'relieved'
+        : { $nin: ['relieved', 'deleting'] };
     const employee = await Employee.findOne(query).select('-password -role -otp -otpExpires');
 
     if (!employee) {

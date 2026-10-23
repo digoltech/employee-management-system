@@ -1,9 +1,17 @@
 import Attendance from '../models/attendanceSchema.js';
 import Employee from '../models/employeeSchema.js';
-import LateCheckIn from '../models/lateCheckInSchema.js';
 import AdminAttendanceSettings from '../models/adminAttendanceSettingsSchema.js';
 import PayrollSettings from '../models/payrollSettingsSchema.js';
 import DailyReport from '../models/dailyReportSchema.js';
+import CheckInSession from '../models/checkInSessionSchema.js';
+import { completeCheckInFollowUp } from '../services/checkInFollowUpService.js';
+import {
+  deletePhoto,
+  evidenceError,
+  isEvidenceReady,
+  saveStampedSelfie,
+  validateFreshEvidence,
+} from '../services/attendanceEvidenceService.js';
 import { getStartOfIstDay, getEndOfIstDay, getIstDayKey } from '../utils/dailyReportUtils.js';
 import { syncSundayCompensationForAttendanceChange } from './payrollController.js';
 import {
@@ -34,7 +42,12 @@ const triggerPayrollRecomputeForDay = async (employeeId, dayStart, processedBy) 
 };
 
 const parseLocation = ({ latitude, longitude }) => {
-  if (!latitude || !longitude) {
+  if (
+    latitude === undefined ||
+    longitude === undefined ||
+    latitude === null ||
+    longitude === null
+  ) {
     throw new Error('Latitude and longitude are required');
   }
 
@@ -120,11 +133,21 @@ export const getCurrentStatus = async (req, res) => {
     const dailyReport = await DailyReport.findOne({
       employee: employeeId,
       dayKey: getIstDayKey(),
-    }).select('reportText').lean();
+    })
+      .select('reportText')
+      .lean();
     const response = {
       status,
       checkInTime: attendance.checkInTime || null,
-      checkInLocation: latitude && longitude ? { latitude, longitude } : null,
+      checkInLocation:
+        Number.isFinite(latitude) && Number.isFinite(longitude)
+          ? {
+              latitude,
+              longitude,
+              accuracy: attendance.checkInLocation.accuracy,
+              observedAt: attendance.checkInLocation.observedAt,
+            }
+          : null,
       checkOutTime: attendance.checkOutTime || null,
       checkOutLocation:
         checkOutLatitude && checkOutLongitude
@@ -144,7 +167,9 @@ export const getCurrentStatus = async (req, res) => {
       totalRecessDurationMs: totalRecessDurationInMilliseconds,
       liveWorkingTime: formatTime(liveWorkingMinutes * 60000),
       lateCheckIn,
-      hasSubmittedDailyReport: Boolean(dailyReport?.reportText?.trim() && dailyReport.reportText !== 'N/A'),
+      hasSubmittedDailyReport: Boolean(
+        dailyReport?.reportText?.trim() && dailyReport.reportText !== 'N/A'
+      ),
     };
 
     res.status(200).json({
@@ -157,9 +182,16 @@ export const getCurrentStatus = async (req, res) => {
 };
 
 export const checkIn = async (req, res) => {
+  let savedPhoto;
+  let claimedSession;
+  let pendingAttendance;
+  let committed = false;
   try {
+    if (!isEvidenceReady())
+      throw evidenceError('Selfie check-in is not ready. Contact your administrator.', 503);
     const { _id: employeeId, email: employeeEmail } = req.user;
-    const dayStart = getStartOfIstDay();
+    const actualCheckInTimeUTC = new Date();
+    const dayStart = getStartOfIstDay(actualCheckInTimeUTC);
     const dayEnd = getEndOfIstDay(dayStart);
 
     // Prevent multiple check-ins
@@ -168,15 +200,37 @@ export const checkIn = async (req, res) => {
       date: { $gte: dayStart, $lte: dayEnd },
     });
     if (existingAttendance) {
-      return res.status(400).json({ message: 'Already checked in for today' });
+      if (String(existingAttendance.checkInEvidence?.sessionId) === req.body.sessionId) {
+        return res
+          .status(200)
+          .json({ message: 'Check-in already saved', attendance: existingAttendance });
+      }
+      return res.status(409).json({ message: 'Already checked in for today' });
     }
+
+    claimedSession = await CheckInSession.findOneAndUpdate(
+      {
+        _id: req.body.sessionId,
+        employee: employeeId,
+        state: 'issued',
+        expiresAt: { $gt: new Date() },
+      },
+      { $set: { state: 'processing' } },
+      { new: true }
+    );
+    if (!claimedSession)
+      throw evidenceError(
+        'Capture session expired or already in use. Retry or reopen the camera.',
+        409
+      );
+    validateFreshEvidence(req.body, claimedSession);
 
     const { latitude: lat, longitude: lng } = parseLocation(req.body);
 
     // Fetch employee's predefined check-in time (stored as HH:mm, treated as IST)
     const employee = await Employee.findById(employeeId);
-    if (!employee) {
-      return res.status(404).json({ message: 'Employee not found' });
+    if (!employee || ['deleting', 'relieved'].includes(employee.employmentStatus)) {
+      throw evidenceError('Employee not found', 404);
     }
 
     const predefinedCheckInTime = employee.predefinedCheckInTime || DEFAULT_CHECK_IN_TIME;
@@ -189,8 +243,6 @@ export const checkIn = async (req, res) => {
       DEFAULT_CHECK_IN_TIME
     );
 
-    const actualCheckInTimeUTC = new Date();
-
     // Calculate delay in minutes
     const delayInMinutes = Math.floor((actualCheckInTimeUTC - predefinedTimeUTC) / (1000 * 60));
 
@@ -199,24 +251,21 @@ export const checkIn = async (req, res) => {
     const payrollSettings = await PayrollSettings.findOne().lean();
     const settings = await AdminAttendanceSettings.findOne();
     if (!settings) {
-      return res.status(400).json({ message: 'Admin attendance settings not found' });
+      throw evidenceError('Admin attendance settings not found');
     }
 
     const salaryGraceMinutes = timeToMinutes(payrollSettings?.penalties?.graceTime);
     const lateByMinutes = salaryGraceMinutes ?? settings.lateByMinutes ?? 20;
     const isLate = delayInMinutes > lateByMinutes;
 
-    if (isLate) {
-      const lateCheckIn = new LateCheckIn({
-        employee: employeeId,
-        employeeEmail,
-        date: dayStart,
-        lateByMinutes: delayInMinutes,
-        predefinedCheckInTime: predefinedTimeUTC.toISOString(),
-        actualCheckInTime: actualCheckInTimeUTC.toISOString(),
-      });
-      await lateCheckIn.save();
-    }
+    // Persist the photo before accepting attendance. Failed submissions leave no late-arrival records.
+    savedPhoto = await saveStampedSelfie(
+      req.file.buffer,
+      employee.employeeCode,
+      req.body,
+      actualCheckInTimeUTC
+    );
+    validateFreshEvidence(req.body, claimedSession);
 
     // Save attendance record with geolocation
     const attendance = new Attendance({
@@ -227,14 +276,37 @@ export const checkIn = async (req, res) => {
       checkInLocation: {
         latitude: lat,
         longitude: lng,
+        accuracy: req.body.accuracy,
+        observedAt: new Date(req.body.locationObservedAt),
+      },
+      checkInEvidence: {
+        ...savedPhoto,
+        sessionId: claimedSession._id,
+        capturedAt: new Date(req.body.capturedAt),
+        acceptedAt: actualCheckInTimeUTC,
+      },
+      checkInFollowUp: {
+        pending: true,
+        lateByMinutes: delayInMinutes,
+        predefinedTime: predefinedTimeUTC,
       },
       lateCheckIn: isLate,
       currentStatus: 'Checked In',
     });
 
+    pendingAttendance = attendance;
     await attendance.save();
+    committed = true;
 
-    await triggerPayrollRecomputeForDay(employeeId, dayStart, req.user?._id);
+    // These are recoverable follow-ups: an accepted attendance must never be reported as rejected.
+    try {
+      await completeCheckInFollowUp(attendance);
+    } catch (error) {
+      console.error('Check-in follow-up requires retry:', attendance._id, error.message);
+    }
+
+    // Never return the private storage key to the browser.
+    attendance.checkInEvidence.storageKey = undefined;
 
     res.status(200).json({
       message: 'Check-in successful',
@@ -243,8 +315,43 @@ export const checkIn = async (req, res) => {
       lateByMinutes: delayInMinutes,
     });
   } catch (err) {
-    console.error('Check-in Error:', err);
-    res.status(500).json({ message: 'Error during check-in', error: err.message });
+    // A database write can commit before its acknowledgement is lost. Never delete that photo.
+    if (!committed && pendingAttendance) {
+      try {
+        const recovered = await Attendance.findById(pendingAttendance._id);
+        if (recovered)
+          return res.status(200).json({ message: 'Check-in saved', attendance: recovered });
+      } catch {
+        return res.status(503).json({
+          message: 'Could not confirm check-in. Refresh attendance status before trying again.',
+        });
+      }
+    }
+    if (!committed && savedPhoto)
+      await deletePhoto(savedPhoto.storageKey).catch((error) =>
+        console.error('Photo rollback failed:', error.message)
+      );
+    if (!committed && claimedSession)
+      await CheckInSession.updateOne(
+        { _id: claimedSession._id, state: 'processing' },
+        { $set: { state: 'issued' } }
+      ).catch(() => {});
+    if (err.code === 11000) {
+      const existing = await Attendance.findOne({
+        employee: req.user._id,
+        date: getStartOfIstDay(),
+      });
+      if (existing && String(existing.checkInEvidence?.sessionId) === req.body.sessionId) {
+        return res.status(200).json({ message: 'Check-in already saved', attendance: existing });
+      }
+      return res.status(409).json({ message: 'Already checked in for today' });
+    }
+    if (!err.status || err.status >= 500) console.error('Check-in Error:', err);
+    res.status(err.status || 503).json({
+      message: err.status
+        ? err.message
+        : 'Could not save check-in. Please retry; if needed refresh attendance status first.',
+    });
   }
 };
 
@@ -353,7 +460,9 @@ export const checkOut = async (req, res) => {
       dayKey: getIstDayKey(),
     });
     if (!existingDailyReport?.reportText?.trim() || existingDailyReport.reportText === 'N/A') {
-      return res.status(400).json({ message: 'Please submit your daily work report before check-out' });
+      return res
+        .status(400)
+        .json({ message: 'Please submit your daily work report before check-out' });
     }
 
     const { latitude: lat, longitude: lng } = parseLocation(req.body);
@@ -361,12 +470,16 @@ export const checkOut = async (req, res) => {
     const checkoutTime = new Date();
     if (attendance.isRecess && attendance.recessStartTime) {
       const scheduledEnd = getTimeOnDay(dayStart, DEFAULT_BREAK_END_TIME, DEFAULT_BREAK_END_TIME);
-      const recessEnd = new Date(Math.max(
-        new Date(attendance.recessStartTime).getTime(),
-        Math.min(scheduledEnd.getTime(), checkoutTime.getTime())
-      ));
+      const recessEnd = new Date(
+        Math.max(
+          new Date(attendance.recessStartTime).getTime(),
+          Math.min(scheduledEnd.getTime(), checkoutTime.getTime())
+        )
+      );
       const duration = recessEnd - new Date(attendance.recessStartTime);
-      const openSession = [...attendance.recessSessions].reverse().find((session) => !session.endTime);
+      const openSession = [...attendance.recessSessions]
+        .reverse()
+        .find((session) => !session.endTime);
       if (openSession) {
         openSession.endTime = recessEnd;
         openSession.duration = duration;
@@ -384,9 +497,15 @@ export const checkOut = async (req, res) => {
         intervalEnd: checkoutTime,
       });
       if (duration > 0) {
-        const actualBreakStart = new Date(Math.max(breakStart.getTime(), new Date(attendance.checkInTime).getTime()));
+        const actualBreakStart = new Date(
+          Math.max(breakStart.getTime(), new Date(attendance.checkInTime).getTime())
+        );
         const actualBreakEnd = new Date(Math.min(breakEnd.getTime(), checkoutTime.getTime()));
-        attendance.recessSessions.push({ startTime: actualBreakStart, endTime: actualBreakEnd, duration });
+        attendance.recessSessions.push({
+          startTime: actualBreakStart,
+          endTime: actualBreakEnd,
+          duration,
+        });
         attendance.totalRecessDuration = duration;
         attendance.recessEndTime = actualBreakEnd;
       }

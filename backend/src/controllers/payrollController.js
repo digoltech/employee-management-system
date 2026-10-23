@@ -213,9 +213,7 @@ const getConfiguredPenalty = async ({ employeeId, month, year, dailyWage, payrol
 
   if (penaltySettings?.method === 'percentage') {
     return (
-      excessLateCheckIns *
-      Number(dailyWage || 0) *
-      Number(penaltySettings.dailyWageMultiplier || 0)
+      excessLateCheckIns * Number(dailyWage || 0) * Number(penaltySettings.dailyWageMultiplier || 0)
     );
   }
 
@@ -1107,7 +1105,9 @@ export const processPayrollForEmployee = async (req, res) => {
     }
 
     if (!hasPayrollMonthStarted(month, year)) {
-      return res.status(400).json({ message: 'Payroll cannot be processed before the selected month starts' });
+      return res
+        .status(400)
+        .json({ message: 'Payroll cannot be processed before the selected month starts' });
     }
 
     if (!isPayrollMonthClosed(month, year) && req.body.confirmEarlyProcessing !== true) {
@@ -1239,13 +1239,17 @@ export const getPayrolls = async (req, res) => {
       all,
       employeeIds,
     } = req.query;
-    const activeIds = await Employee.find({ employmentStatus: { $nin: ['relieved', 'deleting'] } }).distinct('_id');
+    const activeIds = await Employee.find({
+      employmentStatus: { $nin: ['relieved', 'deleting'] },
+    }).distinct('_id');
     const query = { employee: { $in: activeIds } };
     if (status) query.status = status;
 
     if (employeeIds) {
       const ids = employeeIds.split(',').filter(Boolean);
-      query.employee = { $in: ids.filter((id) => activeIds.some((activeId) => String(activeId) === id)) };
+      query.employee = {
+        $in: ids.filter((id) => activeIds.some((activeId) => String(activeId) === id)),
+      };
     }
 
     if (month && year) {
@@ -1467,11 +1471,19 @@ export const previewPayrollPayslipHtml = async (req, res) => {
     const { employeeId } = req.params;
     const month = Number(req.body.month);
     const year = Number(req.body.year);
-    if (!mongoose.Types.ObjectId.isValid(employeeId) || !Number.isInteger(month) || month < 1 || month > 12 || !Number.isInteger(year)) {
+    if (
+      !mongoose.Types.ObjectId.isValid(employeeId) ||
+      !Number.isInteger(month) ||
+      month < 1 ||
+      month > 12 ||
+      !Number.isInteger(year)
+    ) {
       return res.status(400).json({ message: 'Valid employee, month, and year are required' });
     }
     if (!hasPayrollMonthStarted(month, year)) {
-      return res.status(400).json({ message: 'Payslip cannot be previewed before the selected month starts' });
+      return res
+        .status(400)
+        .json({ message: 'Payslip cannot be previewed before the selected month starts' });
     }
     if (req.body.confirmPreview !== true) {
       return res.status(400).json({ message: 'Confirm unprocessed payslip preview' });
@@ -1481,7 +1493,9 @@ export const previewPayrollPayslipHtml = async (req, res) => {
     if (!employee) return res.status(404).json({ message: 'Employee not found' });
     const existingPayroll = await Payroll.findOne({ employee: employeeId, month, year });
     if (existingPayroll) {
-      return res.status(409).json({ message: 'Payroll has already been processed; use its saved payslip' });
+      return res
+        .status(409)
+        .json({ message: 'Payroll has already been processed; use its saved payslip' });
     }
 
     const payrollValues = await computePayroll({
@@ -1529,6 +1543,8 @@ export const previewPayrollPayslipHtml = async (req, res) => {
     });
     return res.status(200).json({ message: 'Payslip preview generated', payslipHtml });
   } catch (error) {
-    return res.status(500).json({ message: 'Error generating payslip preview', error: error.message });
+    return res
+      .status(500)
+      .json({ message: 'Error generating payslip preview', error: error.message });
   }
 };

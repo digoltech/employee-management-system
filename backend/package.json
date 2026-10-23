@@ -45,8 +45,10 @@
     "jsonwebtoken": "^9.0.2",
     "mongodb": "^6.12.0",
     "mongoose": "^8.9.3",
+    "multer": "^2.5.0",
     "node-cron": "^4.2.1",
     "nodemailer": "^10.0.10",
+    "sharp": "^0.35.5",
     "zod": "^3.25.76"
   },
   "devDependencies": {
@@ -68,6 +70,7 @@
     "globals": "^16.1.0",
     "husky": "^9.1.7",
     "lint-staged": "^15.5.2",
+    "mongodb-memory-server": "10",
     "prettier": "^3.5.3"
   }
 }

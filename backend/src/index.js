@@ -28,6 +28,11 @@ import loanAdvanceRoute from './routes/loanAdvanceRoute.js';
 import extraAllowanceRoute from './routes/extraAllowanceRoute.js';
 import { corsOptions, globalApiLimiter } from './middleware/security.js';
 import { registerScheduledJobs, yearBoundaryGuard } from './services/scheduledJobs.js';
+import {
+  initializeAttendanceEvidence,
+  cleanupAttendancePhotos,
+} from './services/attendanceEvidenceService.js';
+import { retryCheckInFollowUps } from './services/checkInFollowUpService.js';
 
 dotenv();
 const app = express();
@@ -58,9 +63,18 @@ app.use('/api', globalApiLimiter);
 app.use(yearBoundaryGuard);
 
 // Connect to MongoDB and register the year-end expiry cron once the DB is up
-connectDB().then(() => {
+connectDB().then(async () => {
+  try {
+    await initializeAttendanceEvidence();
+    await cleanupAttendancePhotos();
+    await retryCheckInFollowUps();
+  } catch (error) {
+    console.error('[attendance evidence] Check-in unavailable:', error.message);
+  }
   registerScheduledJobs();
-  resumePendingEmployeeDeletions().catch((error) => console.error('Could not resume employee deletions', error));
+  resumePendingEmployeeDeletions().catch((error) =>
+    console.error('Could not resume employee deletions', error)
+  );
 });
 
 // Home Route

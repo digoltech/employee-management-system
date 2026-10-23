@@ -288,9 +288,7 @@ const getEmployeesOnHoliday = async ({
   // ---- merge, strip Sundays, and group by employee ------------------
   const merged = all
     ? [...fixedRows, ...floatingRows]
-    : [...fixedRows, ...floatingRows].filter(
-        (row) => getIstDayOfWeek(row.holiday.date) !== 0
-      );
+    : [...fixedRows, ...floatingRows].filter((row) => getIstDayOfWeek(row.holiday.date) !== 0);
 
   const byEmployee = new Map();
   for (const row of merged) {

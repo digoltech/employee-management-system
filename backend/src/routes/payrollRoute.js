@@ -31,7 +31,12 @@ router.get('/employee/:employeeId', verifyToken, getPayrollByEmployee);
 
 // Get payroll payslip HTML
 router.get('/payslip/:payrollId', verifyToken, checkRole(['admin']), getPayrollPayslipHtml);
-router.post('/payslip/preview/:employeeId', verifyToken, checkRole(['admin']), previewPayrollPayslipHtml);
+router.post(
+  '/payslip/preview/:employeeId',
+  verifyToken,
+  checkRole(['admin']),
+  previewPayrollPayslipHtml
+);
 
 // Get payroll history
 router.get('/history', verifyToken, checkRole(['admin']), getPayrollHistory);

@@ -165,7 +165,9 @@ export const getAllLeaves = async (req, res) => {
   try {
     const { page = 1, limit = 10, status, startDate, endDate, employeeEmail } = req.query;
 
-    const activeIds = await Employee.find({ employmentStatus: { $nin: ['relieved', 'deleting'] } }).distinct('_id');
+    const activeIds = await Employee.find({
+      employmentStatus: { $nin: ['relieved', 'deleting'] },
+    }).distinct('_id');
     const filters = { employee: { $in: activeIds } };
     if (status) filters.status = status;
     if (startDate && endDate) {
@@ -174,7 +176,10 @@ export const getAllLeaves = async (req, res) => {
     }
 
     if (employeeEmail) {
-      const employee = await Employee.findOne({ email: employeeEmail, employmentStatus: { $nin: ['relieved', 'deleting'] } }).select('_id');
+      const employee = await Employee.findOne({
+        email: employeeEmail,
+        employmentStatus: { $nin: ['relieved', 'deleting'] },
+      }).select('_id');
       filters.employee = employee?._id || null;
     }
 

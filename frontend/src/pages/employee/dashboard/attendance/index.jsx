@@ -12,8 +12,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
+import MobileCheckInHandoff from '../../../../components/mobileCheckInHandoff';
 import Header from '../../../../components/pageHeader';
+import SelfieCheckIn from '../../../../components/selfieCheckIn';
 import { useLocation } from '../../../../context/locationContext';
+import { isMobileDevice } from '../../../../utils/selfieCapture';
 
 import CheckoutModal from './components/checkoutModal';
 import HeaderSection from './components/headerSection';
@@ -49,10 +52,14 @@ const getStatusColorHelper = status => {
 const getIsDisabled = (buttonStatus, status, loading) => {
   if (loading) return true;
   if (status === STATUS_IN_RECESS) return !['end-recess', 'checkout'].includes(buttonStatus);
-  if (status !== STATUS_CHECKED_IN && buttonStatus !== 'checkin' && !(status === STATUS_IN_RECESS && buttonStatus === 'checkout')) return true;
-  if (buttonStatus === 'checkin' && status === STATUS_CHECKED_IN) return true;
-  if (buttonStatus === 'checkout' && status === STATUS_CHECKED_OUT)
+  if (
+    status !== STATUS_CHECKED_IN &&
+    buttonStatus !== 'checkin' &&
+    !(status === STATUS_IN_RECESS && buttonStatus === 'checkout')
+  )
     return true;
+  if (buttonStatus === 'checkin' && status === STATUS_CHECKED_IN) return true;
+  if (buttonStatus === 'checkout' && status === STATUS_CHECKED_OUT) return true;
   if (
     buttonStatus === 'start-recess' &&
     (status === STATUS_CHECKED_OUT || status === STATUS_IN_RECESS)
@@ -93,6 +100,8 @@ const Attendance = () => {
   const [totalWorkingTime, setTotalWorkingTime] = useState('0 minutes');
   const [liveWorkingTime, setLiveWorkingTime] = useState('0 minutes');
   const [loading, setLoading] = useState(false);
+  const [showSelfie, setShowSelfie] = useState(false);
+  const [mobile] = useState(() => isMobileDevice());
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isLate, setIsLate] = useState(false);
   const [countdown, setCountdown] = useState(10);
@@ -173,6 +182,10 @@ const Attendance = () => {
   }, [showModal, countdown]);
 
   const handleButtonClick = async action => {
+    if (action === 'checkin') {
+      if (mobile) setShowSelfie(true);
+      return;
+    }
     if (action === 'checkout') {
       try {
         const response = await fetch(`${BASE_URL}/attendance/status`, {
@@ -234,8 +247,8 @@ const Attendance = () => {
       setLiveWorkingTime(data.liveWorkingTime || '0 minutes');
       setIsLate(data.lateCheckIn || false);
       setCheckInLocation({
-        latitude: data.checkInLocation?.latitude || null,
-        longitude: data.checkInLocation?.longitude || null,
+        latitude: data.checkInLocation?.latitude ?? null,
+        longitude: data.checkInLocation?.longitude ?? null,
       });
       setCheckOutLocation({
         latitude: data.checkOutLocation?.latitude || null,
@@ -310,8 +323,8 @@ const Attendance = () => {
       setCheckInTime(attendance.checkInTime || null);
       setCheckOutTime(attendance.checkOutTime || null);
       setCheckInLocation({
-        latitude: attendance.checkInLocation?.latitude || null,
-        longitude: attendance.checkInLocation?.longitude || null,
+        latitude: attendance.checkInLocation?.latitude ?? null,
+        longitude: attendance.checkInLocation?.longitude ?? null,
       });
       setCheckOutLocation({
         latitude: attendance.checkOutLocation?.latitude || null,
@@ -428,6 +441,22 @@ const Attendance = () => {
           getStatusColor={getStatusColor}
         />
 
+        {!mobile && !checkInTime && <MobileCheckInHandoff onCheckedIn={fetchAttendanceStatus} />}
+        {showSelfie && (
+          <SelfieCheckIn
+            onClose={() => setShowSelfie(false)}
+            onSuccess={async result => {
+              setShowSelfie(false);
+              toast.success(result.message || 'Check-in successful');
+              if (result.attendance?.lateCheckIn)
+                toast.warning(result.lateCheckIn || 'Late check-in');
+              notifyAttendanceUpdated(result.attendance);
+              triggerConfetti();
+              await fetchAttendanceStatus();
+            }}
+          />
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <StatsCard
             icon={LogIn}
@@ -443,7 +472,7 @@ const Attendance = () => {
                 : 'bg-gray-500/15 text-gray-500 ring-gray-500/30 dark:text-gray-400 dark:ring-gray-400/30'
             }
             onClick={() => handleButtonClick('checkin')}
-            disabled={isDisabled('checkin')}
+            disabled={!mobile || Boolean(checkInTime) || isDisabled('checkin')}
           />
           <StatsCard
             icon={LogOut}
@@ -532,17 +561,35 @@ const Attendance = () => {
           handleAttendanceAction={handleAttendanceAction}
         />
         {showReportWarning && (
-          <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Daily report required">
+          <div
+            className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Daily report required"
+          >
             <div className="bg-light-card dark:bg-dark-card rounded-2xl p-6 max-w-md w-full text-light-text dark:text-dark-text">
               <h2 className="text-xl font-semibold mb-3">Daily report is still pending</h2>
-              <p className="mb-6">Submit today's daily work report first. Checkout will happen automatically after you submit it.</p>
+              <p className="mb-6">
+                Submit today's daily work report first. Checkout will happen automatically after you
+                submit it.
+              </p>
               <div className="flex justify-end gap-3">
-                <button onClick={() => setShowReportWarning(false)} className="px-4 py-2 rounded-lg bg-light-bg dark:bg-dark-bg">Cancel</button>
-                <button onClick={() => {
-                  sessionStorage.setItem('pendingCheckoutAfterReport', '1');
-                  setShowReportWarning(false);
-                  navigate('/employee/dashboard/daily-work');
-                }} className="px-4 py-2 rounded-lg bg-primary text-white">Go to Daily Work</button>
+                <button
+                  onClick={() => setShowReportWarning(false)}
+                  className="px-4 py-2 rounded-lg bg-light-bg dark:bg-dark-bg"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    sessionStorage.setItem('pendingCheckoutAfterReport', '1');
+                    setShowReportWarning(false);
+                    navigate('/employee/dashboard/daily-work');
+                  }}
+                  className="px-4 py-2 rounded-lg bg-primary text-white"
+                >
+                  Go to Daily Work
+                </button>
               </div>
             </div>
           </div>

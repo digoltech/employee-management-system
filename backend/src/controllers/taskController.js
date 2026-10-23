@@ -68,7 +68,9 @@ export const getAllTasks = async (req, res) => {
     const query = {};
 
     if (req.user.role === 'admin') {
-      const pastIds = await Employee.find({ employmentStatus: { $in: ['relieved', 'deleting'] } }).distinct('_id');
+      const pastIds = await Employee.find({
+        employmentStatus: { $in: ['relieved', 'deleting'] },
+      }).distinct('_id');
       query.assignedTo = { $nin: pastIds };
     }
 
@@ -94,8 +96,16 @@ export const getAllTasks = async (req, res) => {
 
     const tasks = await Task.find(query)
       .populate('assignedTo', 'name email employeeCode department designation')
-      .populate({ path: 'assignedEmployeeIds', select: 'name email employeeCode department designation', match: { employmentStatus: { $nin: ['relieved', 'deleting'] } } })
-      .populate({ path: 'completedBy', select: 'name email', match: { employmentStatus: { $nin: ['relieved', 'deleting'] } } })
+      .populate({
+        path: 'assignedEmployeeIds',
+        select: 'name email employeeCode department designation',
+        match: { employmentStatus: { $nin: ['relieved', 'deleting'] } },
+      })
+      .populate({
+        path: 'completedBy',
+        select: 'name email',
+        match: { employmentStatus: { $nin: ['relieved', 'deleting'] } },
+      })
       .sort({ createdAt: -1 });
 
     return res.status(200).json({ message: 'Tasks fetched successfully', tasks });

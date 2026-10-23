@@ -1,0 +1,23 @@
+[Unit]
+Description=Employee management API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ems
+Group=ems
+WorkingDirectory=/opt/employee-management-system/backend
+EnvironmentFile=/etc/employee-management.env
+ExecStart=/usr/local/bin/bun src/index.js
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/employee-management/attendance
+
+[Install]
+WantedBy=multi-user.target

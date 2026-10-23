@@ -14,6 +14,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
+import CheckInProof from '../../../../components/checkInProof';
 import LocationMap from '../../../../components/locationMap';
 import Header from '../../../../components/pageHeader';
 import StatCard from '../home/components/statCard';
@@ -365,6 +366,7 @@ const AdminAttendance = () => {
                         <th className="px-6 py-4 font-medium">Employee Name</th>
                         <th className="px-6 py-4 font-medium">Status</th>
                         <th className="px-6 py-4 font-medium">Check-in</th>
+                        <th className="px-6 py-4 font-medium">Check-in proof</th>
                         <th className="px-6 py-4 font-medium">Check-in Location</th>
                         <th className="px-6 py-4 font-medium">Break Time</th>
                         <th className="px-6 py-4 font-medium">Start Break Location/Time</th>
@@ -444,6 +446,9 @@ const AdminAttendance = () => {
                             )}
                           </td>
 
+                          <td className="px-6 py-4">
+                            <CheckInProof attendanceId={record._id} />
+                          </td>
                           {/* Check-in Location */}
                           <td className="px-6 py-4 text-light-text dark:text-dark-text">
                             {record.checkInLocation === 'N/A' || !record.checkInLocation ? (

@@ -362,7 +362,8 @@ const AdminPayroll = () => {
             (Number(payroll?.fullDays || 0) + Number(payroll?.halfDays || 0) * 0.5) * dailyWage;
           const paidLeavePay = Number(payroll?.paidLeaves || 0) * dailyWage;
           const leaveEncashment = Number(payroll?.leaveEncashmentAmount || 0);
-          const grossPay = earnedBase + paidLeavePay + overtimeAmount + extraAmount + leaveEncashment;
+          const grossPay =
+            earnedBase + paidLeavePay + overtimeAmount + extraAmount + leaveEncashment;
           const totalDeductions = manualPenalty + loanAmount + professionalTax;
 
           return (
@@ -537,10 +538,7 @@ const AdminPayroll = () => {
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span>Bonuses</span>
-                  <span>
-                    ₹
-                    {(overtimeAmount + extraAmount + leaveEncashment).toFixed(2)}
-                  </span>
+                  <span>₹{(overtimeAmount + extraAmount + leaveEncashment).toFixed(2)}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span>Overtime Gross</span>
@@ -561,8 +559,7 @@ const AdminPayroll = () => {
                 <div className="flex items-center justify-between text-sm">
                   <span>Total Salary</span>
                   <span className="font-semibold">
-                    ₹
-                    {Number(selectedEmployee?.payroll?.totalSalary || 0).toFixed(2)}
+                    ₹{Number(selectedEmployee?.payroll?.totalSalary || 0).toFixed(2)}
                   </span>
                 </div>
               </div>

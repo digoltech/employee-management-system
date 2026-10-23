@@ -12,6 +12,34 @@ const attendanceSchema = new mongoose.Schema(
     checkInLocation: {
       latitude: { type: Number },
       longitude: { type: Number },
+      accuracy: { type: Number },
+      observedAt: { type: Date },
+    },
+    checkInEvidence: {
+      type: new mongoose.Schema(
+        {
+          sessionId: { type: mongoose.Schema.Types.ObjectId },
+          storageKey: { type: String, select: false },
+          capturedAt: { type: Date },
+          acceptedAt: { type: Date },
+          expiresAt: { type: Date },
+          status: { type: String, enum: ['available', 'expired'] },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+    checkInFollowUp: {
+      type: new mongoose.Schema(
+        {
+          pending: Boolean,
+          lateByMinutes: Number,
+          predefinedTime: Date,
+          lockedUntil: Date,
+        },
+        { _id: false }
+      ),
+      default: undefined,
     },
     checkOutLocation: {
       latitude: { type: Number },
@@ -70,6 +98,12 @@ const attendanceSchema = new mongoose.Schema(
     generatedForLeave: { type: Boolean, default: false },
   },
   { timestamps: true }
+);
+
+attendanceSchema.index({ 'checkInEvidence.expiresAt': 1 });
+attendanceSchema.index(
+  { 'checkInFollowUp.pending': 1 },
+  { partialFilterExpression: { 'checkInFollowUp.pending': true } }
 );
 
 const Attendance = mongoose.model('Attendance', attendanceSchema);

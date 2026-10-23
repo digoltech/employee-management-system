@@ -35,9 +35,12 @@ const AdminManageEmployees = () => {
   const fetchEmployees = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${BASE_URL}/employee/all?page=1&limit=1000&status=${employeeStatus}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-      });
+      const response = await fetch(
+        `${BASE_URL}/employee/all?page=1&limit=1000&status=${employeeStatus}`,
+        {
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+        }
+      );
 
       if (!response.ok) throw new Error('Failed to fetch employees.');
 
@@ -219,7 +222,11 @@ const AdminManageEmployees = () => {
             </button>
 
             {searchResults.map(employee => (
-              <EmployeeCard key={employee._id} employee={employee} past={employeeStatus === 'past'} />
+              <EmployeeCard
+                key={employee._id}
+                employee={employee}
+                past={employeeStatus === 'past'}
+              />
             ))}
           </div>
         ) : loading ? (
@@ -230,7 +237,11 @@ const AdminManageEmployees = () => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredEmployees.map(employee => (
-              <EmployeeCard key={employee._id} employee={employee} past={employeeStatus === 'past'} />
+              <EmployeeCard
+                key={employee._id}
+                employee={employee}
+                past={employeeStatus === 'past'}
+              />
             ))}
           </div>
         )}
@@ -260,7 +271,12 @@ const EmployeeCard = ({ employee, past }) => (
             {employee.name}
           </h3>
           <span className="text-sm text-primary-light">{employee.designation || 'N/A'}</span>
-          {past && <span className="block text-xs text-warning">Relieved {employee.relievedDate ? new Date(employee.relievedDate).toLocaleDateString() : ''}</span>}
+          {past && (
+            <span className="block text-xs text-warning">
+              Relieved{' '}
+              {employee.relievedDate ? new Date(employee.relievedDate).toLocaleDateString() : ''}
+            </span>
+          )}
         </div>
       </div>
 

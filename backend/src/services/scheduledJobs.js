@@ -1,6 +1,8 @@
 import cron from 'node-cron';
 import { expireStaleFloatingCredits } from './holidayCreditService.js';
 import { getIstDayKey } from '../utils/timezoneUtils.js';
+import { cleanupAttendancePhotos } from './attendanceEvidenceService.js';
+import { retryCheckInFollowUps } from './checkInFollowUpService.js';
 
 /**
  * Tracks the most recent IST calendar date for which the lazy daily
@@ -21,6 +23,24 @@ let lastRunDate = null;
  * @returns {void}
  */
 export function registerScheduledJobs() {
+  cron.schedule(
+    '*/5 * * * *',
+    () => {
+      retryCheckInFollowUps().catch((error) =>
+        console.error('[check-in follow-up]', error.message)
+      );
+    },
+    { timezone: 'Asia/Kolkata' }
+  );
+  cron.schedule(
+    '0 * * * *',
+    () => {
+      cleanupAttendancePhotos().catch((error) =>
+        console.error('[attendance photos] Cleanup failed:', error.message)
+      );
+    },
+    { timezone: 'Asia/Kolkata' }
+  );
   cron.schedule(
     '5 0 * * *',
     () => {

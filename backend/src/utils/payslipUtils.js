@@ -46,7 +46,15 @@ const templateClassMap = {
   executive: 'background: #111827; color: #fff;',
 };
 
-export const generatePayslipHtml = ({ salary, employee, settings, template, payroll, format = 'compact', isPreview = false }) => {
+export const generatePayslipHtml = ({
+  salary,
+  employee,
+  settings,
+  template,
+  payroll,
+  format = 'compact',
+  isPreview = false,
+}) => {
   const isFull = format === 'full' && payroll;
   const dailyWage = Number(payroll?.dailyWage || 0);
   const fullDays = Number(payroll?.fullDays || 0);
@@ -64,28 +72,31 @@ export const generatePayslipHtml = ({ salary, employee, settings, template, payr
         professionalTax: Number(payroll.professionalTax || 0),
       }
     : salary.payrollBreakdown?.workedDaysPay == null
-    ? null
-    : salary.payrollBreakdown;
+      ? null
+      : salary.payrollBreakdown;
   const earnings = isFull
     ? [
         [`Worked Days (${fullDays} full + ${halfDays} half)`, breakdown.workedDaysPay],
         [`Paid Leaves (${paidLeaves} days)`, breakdown.paidLeavePay],
-        [`Overtime (${Number(payroll.overtimeHours || 0).toFixed(2)} hours)`, breakdown.overtimePay],
+        [
+          `Overtime (${Number(payroll.overtimeHours || 0).toFixed(2)} hours)`,
+          breakdown.overtimePay,
+        ],
         ['Extra Allowances', breakdown.extraPay],
         ['Leave Encashment', breakdown.leaveEncashmentPay],
       ]
     : breakdown
-    ? [
-        ['Base Salary (Worked Days)', breakdown.workedDaysPay],
-        ['Paid Leave', breakdown.paidLeavePay],
-        ['Overtime', breakdown.overtimePay],
-        ['Extra Allowances', breakdown.extraPay],
-        ['Leave Encashment', breakdown.leaveEncashmentPay],
-      ]
-    : [
-        ['Base Salary', salary.baseSalary],
-        ['Bonus', salary.bonuses],
-      ];
+      ? [
+          ['Base Salary (Worked Days)', breakdown.workedDaysPay],
+          ['Paid Leave', breakdown.paidLeavePay],
+          ['Overtime', breakdown.overtimePay],
+          ['Extra Allowances', breakdown.extraPay],
+          ['Leave Encashment', breakdown.leaveEncashmentPay],
+        ]
+      : [
+          ['Base Salary', salary.baseSalary],
+          ['Bonus', salary.bonuses],
+        ];
   const gross = breakdown
     ? earnings.reduce((total, [, amount]) => total + Number(amount || 0), 0)
     : Number(salary.baseSalary || 0) + Number(salary.bonuses || 0);
@@ -105,12 +116,15 @@ export const generatePayslipHtml = ({ salary, employee, settings, template, payr
   const net = isFull
     ? Number(payroll.totalSalary ?? gross - totalDeductions)
     : salary.totalSalary == null
-    ? gross - totalDeductions + adjustment
-    : Number(salary.totalSalary);
-  const componentRows = (items) => items
-    .filter(([, amount], index) => index === 0 || Number(amount || 0) !== 0)
-    .map(([label, amount]) => `<tr><td>${label}</td><td>${Number(amount || 0).toFixed(2)}</td></tr>`)
-    .join('');
+      ? gross - totalDeductions + adjustment
+      : Number(salary.totalSalary);
+  const componentRows = (items) =>
+    items
+      .filter(([, amount], index) => index === 0 || Number(amount || 0) !== 0)
+      .map(
+        ([label, amount]) => `<tr><td>${label}</td><td>${Number(amount || 0).toFixed(2)}</td></tr>`
+      )
+      .join('');
   const attendanceSummary = isFull
     ? `<section class="attendance">
         <h2>Attendance Summary</h2>

@@ -92,3 +92,7 @@ docker-compose.yml
 .travis.yml
 .gitlab-ci.yml
 jenkinsfile
+data/attendance/selfie/.gitignore
+data/*
+
+

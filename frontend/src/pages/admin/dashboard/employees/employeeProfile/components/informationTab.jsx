@@ -286,9 +286,12 @@ const InformationTab = () => {
   const fetchEmployeeData = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${BASE_URL}/employee/find?id=${id}${new URLSearchParams(window.location.search).get('past') === '1' ? '&includePast=1' : ''}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-      });
+      const response = await fetch(
+        `${BASE_URL}/employee/find?id=${id}${new URLSearchParams(window.location.search).get('past') === '1' ? '&includePast=1' : ''}`,
+        {
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+        }
+      );
       if (!response.ok) throw new Error('Failed to fetch employee details.');
       const data = await response.json();
       setEmployeeDetails(data.employee);

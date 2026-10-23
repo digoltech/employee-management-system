@@ -16,7 +16,11 @@ import { toast, ToastContainer } from 'react-toastify';
 
 import Header from '../../../../components/pageHeader';
 import { useTheme } from '../../../../context/themeContext';
-import { buildPayrollRangeQuery, filterPayrollRecords, matchesEmployeeSelection } from '../salaryFilters';
+import {
+  buildPayrollRangeQuery,
+  filterPayrollRecords,
+  matchesEmployeeSelection,
+} from '../salaryFilters';
 
 // String constants used across the file (avoid sonarjs/no-duplicate-string).
 const LEAVE_ENCASHMENT_LABEL = 'Leave Encashment';
@@ -105,7 +109,9 @@ const AdminSalaryManagement = () => {
   const [selectedExportEmployees, setSelectedExportEmployees] = useState([]);
   const [isEmployeeDropdownOpen, setIsEmployeeDropdownOpen] = useState(false);
   const reportFromDate = appliedRange?.from || `${year}-${String(month).padStart(2, '0')}-01`;
-  const reportToDate = appliedRange?.to || `${year}-${String(month).padStart(2, '0')}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`;
+  const reportToDate =
+    appliedRange?.to ||
+    `${year}-${String(month).padStart(2, '0')}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`;
   const [currentPage, setCurrentPage] = useState(1);
   const [settingsPanel, setSettingsPanel] = useState(null);
   const [overtimeSettings, setOvertimeSettings] = useState({
@@ -351,7 +357,7 @@ const AdminSalaryManagement = () => {
     }
   };
 
-  const fetchRangePayrolls = async (range) => {
+  const fetchRangePayrolls = async range => {
     if (!range) return;
     setIsRangeLoading(true);
     try {
@@ -530,7 +536,10 @@ const AdminSalaryManagement = () => {
   useEffect(() => {
     if (!isEmployeeDropdownOpen) return undefined;
     const closeDropdown = event => {
-      if (event.key === 'Escape' || (event.type === 'pointerdown' && !employeeDropdownRef.current?.contains(event.target))) {
+      if (
+        event.key === 'Escape' ||
+        (event.type === 'pointerdown' && !employeeDropdownRef.current?.contains(event.target))
+      ) {
         setIsEmployeeDropdownOpen(false);
       }
     };
@@ -1050,7 +1059,9 @@ const AdminSalaryManagement = () => {
       installmentType: record.installmentType || 'monthly',
       monthlyInstallment: record.monthlyInstallment ?? '',
       tenureMonths: record.tenureMonths ?? '',
-      transactionDate: record.transactionDate ? toIstInputDate(new Date(record.transactionDate)) : '',
+      transactionDate: record.transactionDate
+        ? toIstInputDate(new Date(record.transactionDate))
+        : '',
       comment: record.comment || '',
     });
     setSettingsPanel('loans');
@@ -1062,7 +1073,9 @@ const AdminSalaryManagement = () => {
       employeeId: record.employee?._id || record.employee || '',
       reference: record.reference || '',
       amount: record.amount ?? '',
-      transactionDate: record.transactionDate ? toIstInputDate(new Date(record.transactionDate)) : '',
+      transactionDate: record.transactionDate
+        ? toIstInputDate(new Date(record.transactionDate))
+        : '',
       comment: record.comment || '',
     });
     setSettingsPanel('extras');
@@ -1146,32 +1159,32 @@ const AdminSalaryManagement = () => {
 
       try {
         const response = await fetch(
-          loanEditId
-            ? `${BASE_URL}/loan-advances/${loanEditId}`
-            : `${BASE_URL}/loan-advances`,
+          loanEditId ? `${BASE_URL}/loan-advances/${loanEditId}` : `${BASE_URL}/loan-advances`,
           {
-          method: loanEditId ? 'PUT' : 'POST',
-          headers: {
-            ...authHeaders,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            ...(loanEditId ? { employee: loanForm.employeeId } : { employeeId: loanForm.employeeId }),
-            reference: loanForm.reference,
-            amount: Number(loanForm.amount),
-            type: loanForm.type,
-            installmentType: loanForm.type === 'loan' ? loanForm.installmentType : null,
-            monthlyInstallment:
-              loanForm.type === 'loan' && loanForm.installmentType === 'monthly'
-                ? Number(loanForm.monthlyInstallment || 0)
-                : null,
-            tenureMonths:
-              loanForm.type === 'loan' && loanForm.installmentType === 'tenure'
-                ? Number(loanForm.tenureMonths || 0)
-                : null,
-            transactionDate: loanForm.transactionDate,
-            comment: loanForm.comment,
-          }),
+            method: loanEditId ? 'PUT' : 'POST',
+            headers: {
+              ...authHeaders,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              ...(loanEditId
+                ? { employee: loanForm.employeeId }
+                : { employeeId: loanForm.employeeId }),
+              reference: loanForm.reference,
+              amount: Number(loanForm.amount),
+              type: loanForm.type,
+              installmentType: loanForm.type === 'loan' ? loanForm.installmentType : null,
+              monthlyInstallment:
+                loanForm.type === 'loan' && loanForm.installmentType === 'monthly'
+                  ? Number(loanForm.monthlyInstallment || 0)
+                  : null,
+              tenureMonths:
+                loanForm.type === 'loan' && loanForm.installmentType === 'tenure'
+                  ? Number(loanForm.tenureMonths || 0)
+                  : null,
+              transactionDate: loanForm.transactionDate,
+              comment: loanForm.comment,
+            }),
           }
         );
 
@@ -1216,18 +1229,20 @@ const AdminSalaryManagement = () => {
             ? `${BASE_URL}/extra-allowances/${extraEditId}`
             : `${BASE_URL}/extra-allowances`,
           {
-          method: extraEditId ? 'PUT' : 'POST',
-          headers: {
-            ...authHeaders,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            ...(extraEditId ? { employee: extraForm.employeeId } : { employeeId: extraForm.employeeId }),
-            reference: extraForm.reference,
-            amount: Number(extraForm.amount),
-            transactionDate: extraForm.transactionDate,
-            comment: extraForm.comment,
-          }),
+            method: extraEditId ? 'PUT' : 'POST',
+            headers: {
+              ...authHeaders,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              ...(extraEditId
+                ? { employee: extraForm.employeeId }
+                : { employeeId: extraForm.employeeId }),
+              reference: extraForm.reference,
+              amount: Number(extraForm.amount),
+              transactionDate: extraForm.transactionDate,
+              comment: extraForm.comment,
+            }),
           }
         );
 
@@ -1804,7 +1819,9 @@ const AdminSalaryManagement = () => {
     overtimeHours: Number(formState.overtimeHours || 0),
     penalties: Number(formState.penalties || 0),
     loanAmount: Number(formState.loanAmount || 0),
-    extraAmount: Number(formState.extraAmount ?? getExtraAmountForEmployee(selectedEmployee?._id) ?? 0),
+    extraAmount: Number(
+      formState.extraAmount ?? getExtraAmountForEmployee(selectedEmployee?._id) ?? 0
+    ),
     netPay: formState.netPay === '' ? undefined : Number(formState.netPay || 0),
   });
 
@@ -1846,7 +1863,9 @@ const AdminSalaryManagement = () => {
     const payslipWindow = window.open('', '_blank');
     try {
       const response = payrollId
-        ? await fetch(`${BASE_URL}/payroll/payslip/${payrollId}?format=${format}`, { headers: authHeaders })
+        ? await fetch(`${BASE_URL}/payroll/payslip/${payrollId}?format=${format}`, {
+            headers: authHeaders,
+          })
         : await fetch(`${BASE_URL}/payroll/payslip/preview/${selectedEmployee._id}`, {
             method: 'POST',
             headers: { ...authHeaders, 'Content-Type': 'application/json' },
@@ -1861,7 +1880,11 @@ const AdminSalaryManagement = () => {
         payslipWindow.document.open();
         payslipWindow.document.write(data.payslipHtml || '');
         payslipWindow.document.close();
-        if (print) setTimeout(() => { payslipWindow.focus(); payslipWindow.print(); }, 300);
+        if (print)
+          setTimeout(() => {
+            payslipWindow.focus();
+            payslipWindow.print();
+          }, 300);
       }
     } catch (error) {
       payslipWindow?.close();
@@ -2026,11 +2049,23 @@ const AdminSalaryManagement = () => {
   const totalPages = Math.max(1, Math.ceil(resultCount / EMPLOYEES_PER_PAGE));
   const startIndex = (currentPage - 1) * EMPLOYEES_PER_PAGE;
   const pagedEmployees = filteredEmployees.slice(startIndex, startIndex + EMPLOYEES_PER_PAGE);
-  const pagedRangePayrolls = filteredRangePayrolls.slice(startIndex, startIndex + EMPLOYEES_PER_PAGE);
+  const pagedRangePayrolls = filteredRangePayrolls.slice(
+    startIndex,
+    startIndex + EMPLOYEES_PER_PAGE
+  );
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, statusFilter, departmentFilter, sortOrder, month, year, selectedExportEmployees, appliedRange]);
+  }, [
+    searchQuery,
+    statusFilter,
+    departmentFilter,
+    sortOrder,
+    month,
+    year,
+    selectedExportEmployees,
+    appliedRange,
+  ]);
 
   useEffect(() => {
     setCurrentPage(prev => Math.min(prev, totalPages));
@@ -2445,7 +2480,10 @@ const AdminSalaryManagement = () => {
               ['extraAmount', 'Extra Amount', '0.01'],
               ['netPay', 'Net Pay Override', '0.01'],
             ].map(([field, label, step]) => (
-              <label key={field} className="text-sm font-medium text-light-text dark:text-dark-text">
+              <label
+                key={field}
+                className="text-sm font-medium text-light-text dark:text-dark-text"
+              >
                 {label}
                 <input
                   type="number"
@@ -2462,7 +2500,8 @@ const AdminSalaryManagement = () => {
             ))}
           </div>
           <p className="text-xs text-light-text/60 dark:text-dark-text/60">
-            These values override automatic payroll calculations. Leave Net Pay Override empty to use the calculated result.
+            These values override automatic payroll calculations. Leave Net Pay Override empty to
+            use the calculated result.
           </p>
           <div className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
             <div className="mb-3 space-y-2 border-b border-primary/15 pb-3 font-mono text-xs">
@@ -2545,7 +2584,8 @@ const AdminSalaryManagement = () => {
             </p>
           ) : !isSelectedMonthClosed ? (
             <p className="text-xs text-center font-medium text-light-text/50 dark:text-dark-text/50">
-              Early payroll uses the attendance and adjustments currently recorded. Review the amounts before confirming.
+              Early payroll uses the attendance and adjustments currently recorded. Review the
+              amounts before confirming.
             </p>
           ) : null}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-1">
@@ -2652,11 +2692,17 @@ const AdminSalaryManagement = () => {
                   />
                 </button>
                 {isEmployeeDropdownOpen && (
-                  <div id="salary-employee-filter-options" className="absolute top-full left-0 mt-2 w-64 max-h-60 overflow-y-auto rounded-lg border border-light-border dark:border-dark-border bg-white dark:bg-dark-card shadow-lg z-50 p-2 space-y-1">
+                  <div
+                    id="salary-employee-filter-options"
+                    className="absolute top-full left-0 mt-2 w-64 max-h-60 overflow-y-auto rounded-lg border border-light-border dark:border-dark-border bg-white dark:bg-dark-card shadow-lg z-50 p-2 space-y-1"
+                  >
                     <label className="flex items-center gap-2 px-2 py-1.5 hover:bg-light-bg/70 dark:hover:bg-dark-bg/70 rounded-md cursor-pointer text-sm">
                       <input
                         type="checkbox"
-                        checked={employees.length > 0 && selectedExportEmployees.length === employees.length}
+                        checked={
+                          employees.length > 0 &&
+                          selectedExportEmployees.length === employees.length
+                        }
                         onChange={e => {
                           if (e.target.checked) {
                             setSelectedExportEmployees(employees.map(emp => emp._id));
@@ -2826,8 +2872,9 @@ const AdminSalaryManagement = () => {
 
         {appliedRange && (
           <div className="mb-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
-            Showing processed payroll for months overlapping {appliedRange.from} to {appliedRange.to}.
-            The month and year selectors above are for processing an individual payroll month.
+            Showing processed payroll for months overlapping {appliedRange.from} to{' '}
+            {appliedRange.to}. The month and year selectors above are for processing an individual
+            payroll month.
           </div>
         )}
 
@@ -2858,24 +2905,43 @@ const AdminSalaryManagement = () => {
                   </thead>
                   <tbody>
                     {pagedRangePayrolls.map(payroll => {
-                      const employee = typeof payroll.employee === 'object' && payroll.employee
-                        ? payroll.employee
-                        : employees.find(item => item._id === payroll.employee) || {};
+                      const employee =
+                        typeof payroll.employee === 'object' && payroll.employee
+                          ? payroll.employee
+                          : employees.find(item => item._id === payroll.employee) || {};
                       const employeeId = employee?._id || employee;
-                      const workedPay = Number(payroll.dailyWage || 0) *
+                      const workedPay =
+                        Number(payroll.dailyWage || 0) *
                         (Number(payroll.fullDays || 0) + Number(payroll.halfDays || 0) * 0.5);
-                      const additions = Number(payroll.paidLeaves || 0) * Number(payroll.dailyWage || 0) +
-                        Number(payroll.overtimeAmount || 0) + Number(payroll.extraAmount || 0) +
+                      const additions =
+                        Number(payroll.paidLeaves || 0) * Number(payroll.dailyWage || 0) +
+                        Number(payroll.overtimeAmount || 0) +
+                        Number(payroll.extraAmount || 0) +
                         Number(payroll.leaveEncashmentAmount || 0);
-                      const deductions = Number(payroll.penalties || 0) + Number(payroll.loanAmount || 0) +
+                      const deductions =
+                        Number(payroll.penalties || 0) +
+                        Number(payroll.loanAmount || 0) +
                         Number(payroll.professionalTax || 0);
                       return (
-                        <tr key={payroll._id} className="border-t border-light-border/70 dark:border-dark-border/70 hover:bg-light-bg/40 dark:hover:bg-dark-bg/40">
-                          <td className="px-4 py-3 whitespace-nowrap">{payroll.month}/{payroll.year}</td>
+                        <tr
+                          key={payroll._id}
+                          className="border-t border-light-border/70 dark:border-dark-border/70 hover:bg-light-bg/40 dark:hover:bg-dark-bg/40"
+                        >
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            {payroll.month}/{payroll.year}
+                          </td>
                           <td className="px-4 py-3 min-w-[220px]">
-                            <button type="button" onClick={() => navigate(`/admin/dashboard/employees/${employeeId}`)} className="text-left">
-                              <span className="block font-semibold hover:text-primary">{employee.name}</span>
-                              <span className="block text-xs text-light-text/60 dark:text-dark-text/60">{employee.employeeCode || 'N/A'} · {employee.email}</span>
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/admin/dashboard/employees/${employeeId}`)}
+                              className="text-left"
+                            >
+                              <span className="block font-semibold hover:text-primary">
+                                {employee.name}
+                              </span>
+                              <span className="block text-xs text-light-text/60 dark:text-dark-text/60">
+                                {employee.employeeCode || 'N/A'} · {employee.email}
+                              </span>
                             </button>
                           </td>
                           <td className="px-4 py-3">{employee.department || 'N/A'}</td>
@@ -2886,14 +2952,20 @@ const AdminSalaryManagement = () => {
                           <td className="px-4 py-3">₹{workedPay.toFixed(2)}</td>
                           <td className="px-4 py-3">₹{additions.toFixed(2)}</td>
                           <td className="px-4 py-3">₹{deductions.toFixed(2)}</td>
-                          <td className="px-4 py-3 font-semibold">₹{Number(payroll.totalSalary || 0).toFixed(2)}</td>
+                          <td className="px-4 py-3 font-semibold">
+                            ₹{Number(payroll.totalSalary || 0).toFixed(2)}
+                          </td>
                           <td className="px-4 py-3 capitalize">{payroll.status || 'unpaid'}</td>
                           <td className="px-4 py-3">
-                            <button type="button" onClick={() => {
-                              setMonth(Number(payroll.month));
-                              setYear(Number(payroll.year));
-                              setAppliedRange(null);
-                            }} className="px-3 py-2 text-xs rounded-lg border border-light-border dark:border-dark-border">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMonth(Number(payroll.month));
+                                setYear(Number(payroll.year));
+                                setAppliedRange(null);
+                              }}
+                              className="px-3 py-2 text-xs rounded-lg border border-light-border dark:border-dark-border"
+                            >
                               Open Month
                             </button>
                           </td>
@@ -2904,233 +2976,239 @@ const AdminSalaryManagement = () => {
                 </>
               ) : (
                 <>
-              <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
-                <tr>
-                  <th className="px-4 py-3 text-left font-semibold">Employee</th>
-                  <th className="px-4 py-3 text-left font-semibold">Department</th>
-                  <th className="px-4 py-3 text-left font-semibold">Designation</th>
-                  <th className="px-4 py-3 text-left font-semibold">Full Day</th>
-                  <th className="px-4 py-3 text-left font-semibold">Half Day</th>
-                  <th className="px-4 py-3 text-left font-semibold">Paid Leaves</th>
-                  <th className="px-4 py-3 text-left font-semibold">Unpaid Days</th>
-                  <th className="px-4 py-3 text-left font-semibold">Daily Wage</th>
-                  <th className="px-4 py-3 text-left font-semibold">Gross Wage</th>
-                  <th className="px-4 py-3 text-left font-semibold">Base Salary (Master)</th>
-                  <th className="px-4 py-3 text-left font-semibold align-middle">
-                    <button
-                      type="button"
-                      onClick={() => setSettingsPanel('overtime')}
-                      className="inline-flex items-center p-0 leading-tight underline decoration-dotted"
-                    >
-                      Overtime
-                    </button>
-                  </th>
-                  <th className="px-4 py-3 text-left font-semibold align-middle">
-                    <button
-                      type="button"
-                      onClick={() => setSettingsPanel('penalties')}
-                      className="inline-flex items-center p-0 leading-tight underline decoration-dotted"
-                    >
-                      Penalties
-                    </button>
-                  </th>
-                  <th className="px-4 py-3 text-left font-semibold align-middle">
-                    <button
-                      type="button"
-                      onClick={() => setSettingsPanel('loans')}
-                      className="inline-flex items-center p-0 leading-tight underline decoration-dotted"
-                    >
-                      Loan & Advance
-                    </button>
-                  </th>
-                  <th className="px-4 py-3 text-left font-semibold align-middle">
-                    <button
-                      type="button"
-                      onClick={() => setSettingsPanel('extras')}
-                      className="inline-flex items-center p-0 leading-tight underline decoration-dotted"
-                    >
-                      Extras
-                    </button>
-                  </th>
-                  <th className="px-4 py-3 text-left font-semibold">Net Pay</th>
-                  <th className="px-4 py-3 text-left font-semibold">Status</th>
-                  <th className="px-4 py-3 text-left font-semibold">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pagedEmployees.map(employee => {
-                  const payroll = mergedPayrollMap[employee._id] || {};
-                  const baseSalary = Number(
-                    payroll.baseSalary || getEmployeeSalary(employee.email) || 0
-                  );
-                  const overtime = Number(payroll.overtimeAmount || 0);
-                  const penalties = Number(
-                    payroll.isPreview ? (autoPenaltyMap[employee._id] ?? 0) : payroll.penalties || 0
-                  );
-                  const loanAmount = Number(
-                    payroll.isPreview
-                      ? (loanAdvanceMap[employee._id] ?? payroll.computedLoanAmount ?? 0)
-                      : payroll.loanAmount || 0
-                  );
-                  const employeeExtras = getExtrasForEmployee(employee._id);
-                  const extraSourceSummary = getExtraSourceSummary(employeeExtras);
-                  const extras = Number(getExtraAmountForEmployee(employee._id) || 0);
-                  const extraSourceLabels = [
-                    extraSourceSummary.sundayCompensation.count > 0 ? 'Sunday Compensation' : null,
-                    extraSourceSummary.manual.count > 0 ? 'Manual Extras' : null,
-                  ].filter(Boolean);
-                  const grossWage =
-                    Number(payroll.dailyWage || 0) *
-                    (Number(payroll.fullDays || 0) + Number(payroll.halfDays || 0) * 0.5);
-                  const netPay = Number(
-                    payroll.isPreview
-                      ? getPreviewNetPay(employee._id, payroll)
-                      : payroll.totalSalary || 0
-                  );
+                  <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
+                    <tr>
+                      <th className="px-4 py-3 text-left font-semibold">Employee</th>
+                      <th className="px-4 py-3 text-left font-semibold">Department</th>
+                      <th className="px-4 py-3 text-left font-semibold">Designation</th>
+                      <th className="px-4 py-3 text-left font-semibold">Full Day</th>
+                      <th className="px-4 py-3 text-left font-semibold">Half Day</th>
+                      <th className="px-4 py-3 text-left font-semibold">Paid Leaves</th>
+                      <th className="px-4 py-3 text-left font-semibold">Unpaid Days</th>
+                      <th className="px-4 py-3 text-left font-semibold">Daily Wage</th>
+                      <th className="px-4 py-3 text-left font-semibold">Gross Wage</th>
+                      <th className="px-4 py-3 text-left font-semibold">Base Salary (Master)</th>
+                      <th className="px-4 py-3 text-left font-semibold align-middle">
+                        <button
+                          type="button"
+                          onClick={() => setSettingsPanel('overtime')}
+                          className="inline-flex items-center p-0 leading-tight underline decoration-dotted"
+                        >
+                          Overtime
+                        </button>
+                      </th>
+                      <th className="px-4 py-3 text-left font-semibold align-middle">
+                        <button
+                          type="button"
+                          onClick={() => setSettingsPanel('penalties')}
+                          className="inline-flex items-center p-0 leading-tight underline decoration-dotted"
+                        >
+                          Penalties
+                        </button>
+                      </th>
+                      <th className="px-4 py-3 text-left font-semibold align-middle">
+                        <button
+                          type="button"
+                          onClick={() => setSettingsPanel('loans')}
+                          className="inline-flex items-center p-0 leading-tight underline decoration-dotted"
+                        >
+                          Loan & Advance
+                        </button>
+                      </th>
+                      <th className="px-4 py-3 text-left font-semibold align-middle">
+                        <button
+                          type="button"
+                          onClick={() => setSettingsPanel('extras')}
+                          className="inline-flex items-center p-0 leading-tight underline decoration-dotted"
+                        >
+                          Extras
+                        </button>
+                      </th>
+                      <th className="px-4 py-3 text-left font-semibold">Net Pay</th>
+                      <th className="px-4 py-3 text-left font-semibold">Status</th>
+                      <th className="px-4 py-3 text-left font-semibold">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedEmployees.map(employee => {
+                      const payroll = mergedPayrollMap[employee._id] || {};
+                      const baseSalary = Number(
+                        payroll.baseSalary || getEmployeeSalary(employee.email) || 0
+                      );
+                      const overtime = Number(payroll.overtimeAmount || 0);
+                      const penalties = Number(
+                        payroll.isPreview
+                          ? (autoPenaltyMap[employee._id] ?? 0)
+                          : payroll.penalties || 0
+                      );
+                      const loanAmount = Number(
+                        payroll.isPreview
+                          ? (loanAdvanceMap[employee._id] ?? payroll.computedLoanAmount ?? 0)
+                          : payroll.loanAmount || 0
+                      );
+                      const employeeExtras = getExtrasForEmployee(employee._id);
+                      const extraSourceSummary = getExtraSourceSummary(employeeExtras);
+                      const extras = Number(getExtraAmountForEmployee(employee._id) || 0);
+                      const extraSourceLabels = [
+                        extraSourceSummary.sundayCompensation.count > 0
+                          ? 'Sunday Compensation'
+                          : null,
+                        extraSourceSummary.manual.count > 0 ? 'Manual Extras' : null,
+                      ].filter(Boolean);
+                      const grossWage =
+                        Number(payroll.dailyWage || 0) *
+                        (Number(payroll.fullDays || 0) + Number(payroll.halfDays || 0) * 0.5);
+                      const netPay = Number(
+                        payroll.isPreview
+                          ? getPreviewNetPay(employee._id, payroll)
+                          : payroll.totalSalary || 0
+                      );
 
-                  return (
-                    <tr
-                      key={employee._id}
-                      className="border-t border-light-border/70 dark:border-dark-border/70 hover:bg-light-bg/40 dark:hover:bg-dark-bg/40"
-                    >
-                      <td
-                        className="px-4 py-3 cursor-pointer group min-w-[220px]"
-                        onClick={() => navigate(`/admin/dashboard/employees/${employee._id}`)}
-                      >
-                        <div className="font-medium text-light-text dark:text-dark-text group-hover:text-primary group-hover:underline transition-colors">
-                          {employee.name}
-                        </div>
-                        <div className="text-xs text-light-text/60 dark:text-dark-text/60">
-                          {employee.employeeCode || 'N/A'} · {employee.email}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-light-text/70 dark:text-dark-text/70">
-                        {employee.department || 'N/A'}
-                      </td>
-                      <td className="px-4 py-3 text-light-text/70 dark:text-dark-text/70">
-                        {employee.designation || 'N/A'}
-                      </td>
-                      <td className="px-4 py-3">
-                        <button
-                          type="button"
-                          onClick={() => openAttendanceMasterForEmployee(employee)}
-                          className="text-left underline decoration-dotted"
-                          aria-label={`Open attendance master for ${employee.name} full days`}
+                      return (
+                        <tr
+                          key={employee._id}
+                          className="border-t border-light-border/70 dark:border-dark-border/70 hover:bg-light-bg/40 dark:hover:bg-dark-bg/40"
                         >
-                          {payroll.fullDays || 0}
-                        </button>
-                      </td>
-                      <td className="px-4 py-3">
-                        <button
-                          type="button"
-                          onClick={() => openAttendanceMasterForEmployee(employee)}
-                          className="text-left underline decoration-dotted"
-                          aria-label={`Open attendance master for ${employee.name} half days`}
-                        >
-                          {payroll.halfDays || 0}
-                        </button>
-                      </td>
-                      <td className="px-4 py-3">
-                        <button
-                          type="button"
-                          onClick={event => openPaidLeavesPanel(employee, event)}
-                          className="text-left underline decoration-dotted"
-                          aria-label={`Open paid leave panel for ${employee.name}`}
-                        >
-                          {payroll.paidLeaves || 0}
-                        </button>
-                      </td>
-                      <td className="px-4 py-3">{payroll.unpaidDays || 0}</td>
-                      <td className="px-4 py-3">₹{Number(payroll.dailyWage || 0).toFixed(2)}</td>
-                      <td className="px-4 py-3">₹{grossWage.toFixed(2)}</td>
-                      <td className="px-4 py-3">
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/admin/dashboard/salaries/${employee._id}`)}
-                          className="text-left underline decoration-dotted"
-                          aria-label={`Open salary profile for ${employee.name}`}
-                        >
-                          ₹{baseSalary.toFixed(2)}
-                        </button>
-                      </td>
-                      <td className="px-4 py-3">
-                        <button
-                          type="button"
-                          onClick={event => openPanel(employee, event)}
-                          className="text-left underline decoration-dotted"
-                          aria-label={`Open payroll snapshot for ${employee.name}`}
-                        >
-                          ₹{overtime.toFixed(2)}
-                        </button>
-                      </td>
-                      <td className="px-4 py-3">
-                        <button
-                          type="button"
-                          onClick={event => openPanel(employee, event)}
-                          className="text-left underline decoration-dotted"
-                          aria-label={`Open payroll snapshot for ${employee.name}`}
-                        >
-                          ₹{penalties.toFixed(2)}
-                        </button>
-                      </td>
-                      <td className="px-4 py-3">
-                        <button
-                          type="button"
-                          onClick={event => openLoansPanel(employee, event)}
-                          className="text-left underline decoration-dotted"
-                          aria-label={`Open loan panel for ${employee.name}`}
-                        >
-                          ₹{loanAmount.toFixed(2)}
-                        </button>
-                      </td>
-                      <td className="px-4 py-3">
-                        {(() => {
-                          return (
+                          <td
+                            className="px-4 py-3 cursor-pointer group min-w-[220px]"
+                            onClick={() => navigate(`/admin/dashboard/employees/${employee._id}`)}
+                          >
+                            <div className="font-medium text-light-text dark:text-dark-text group-hover:text-primary group-hover:underline transition-colors">
+                              {employee.name}
+                            </div>
+                            <div className="text-xs text-light-text/60 dark:text-dark-text/60">
+                              {employee.employeeCode || 'N/A'} · {employee.email}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-light-text/70 dark:text-dark-text/70">
+                            {employee.department || 'N/A'}
+                          </td>
+                          <td className="px-4 py-3 text-light-text/70 dark:text-dark-text/70">
+                            {employee.designation || 'N/A'}
+                          </td>
+                          <td className="px-4 py-3">
                             <button
                               type="button"
-                              onClick={event => openExtrasPanel(employee, event)}
+                              onClick={() => openAttendanceMasterForEmployee(employee)}
                               className="text-left underline decoration-dotted"
-                              aria-label={`Open extras panel for ${employee.name}`}
+                              aria-label={`Open attendance master for ${employee.name} full days`}
                             >
-                              <span className="flex flex-col items-start leading-tight">
-                                <span>₹{extras.toFixed(2)}</span>
-                                {extraSourceLabels.length > 0 ? (
-                                  <span className="text-[11px] font-medium text-info">
-                                    {extraSourceLabels.join(' + ')}
-                                  </span>
-                                ) : null}
-                              </span>
+                              {payroll.fullDays || 0}
                             </button>
-                          );
-                        })()}
-                      </td>
-                      <td className="px-4 py-3 font-semibold">₹{netPay.toFixed(2)}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                            payroll.status === 'paid'
-                              ? 'bg-success/20 text-success'
-                              : 'bg-warning/20 text-warning'
-                          }`}
-                        >
-                          {payroll.status || 'unpaid'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => openPanel(employee)}
-                            className="inline-flex items-center gap-1 px-3 py-2 text-xs rounded-lg border border-light-border dark:border-dark-border bg-white/70 dark:bg-dark-card/70"
-                          >
-                            <Calculator className="w-4 h-4" />
-                            Payroll
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
+                          </td>
+                          <td className="px-4 py-3">
+                            <button
+                              type="button"
+                              onClick={() => openAttendanceMasterForEmployee(employee)}
+                              className="text-left underline decoration-dotted"
+                              aria-label={`Open attendance master for ${employee.name} half days`}
+                            >
+                              {payroll.halfDays || 0}
+                            </button>
+                          </td>
+                          <td className="px-4 py-3">
+                            <button
+                              type="button"
+                              onClick={event => openPaidLeavesPanel(employee, event)}
+                              className="text-left underline decoration-dotted"
+                              aria-label={`Open paid leave panel for ${employee.name}`}
+                            >
+                              {payroll.paidLeaves || 0}
+                            </button>
+                          </td>
+                          <td className="px-4 py-3">{payroll.unpaidDays || 0}</td>
+                          <td className="px-4 py-3">
+                            ₹{Number(payroll.dailyWage || 0).toFixed(2)}
+                          </td>
+                          <td className="px-4 py-3">₹{grossWage.toFixed(2)}</td>
+                          <td className="px-4 py-3">
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/admin/dashboard/salaries/${employee._id}`)}
+                              className="text-left underline decoration-dotted"
+                              aria-label={`Open salary profile for ${employee.name}`}
+                            >
+                              ₹{baseSalary.toFixed(2)}
+                            </button>
+                          </td>
+                          <td className="px-4 py-3">
+                            <button
+                              type="button"
+                              onClick={event => openPanel(employee, event)}
+                              className="text-left underline decoration-dotted"
+                              aria-label={`Open payroll snapshot for ${employee.name}`}
+                            >
+                              ₹{overtime.toFixed(2)}
+                            </button>
+                          </td>
+                          <td className="px-4 py-3">
+                            <button
+                              type="button"
+                              onClick={event => openPanel(employee, event)}
+                              className="text-left underline decoration-dotted"
+                              aria-label={`Open payroll snapshot for ${employee.name}`}
+                            >
+                              ₹{penalties.toFixed(2)}
+                            </button>
+                          </td>
+                          <td className="px-4 py-3">
+                            <button
+                              type="button"
+                              onClick={event => openLoansPanel(employee, event)}
+                              className="text-left underline decoration-dotted"
+                              aria-label={`Open loan panel for ${employee.name}`}
+                            >
+                              ₹{loanAmount.toFixed(2)}
+                            </button>
+                          </td>
+                          <td className="px-4 py-3">
+                            {(() => {
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={event => openExtrasPanel(employee, event)}
+                                  className="text-left underline decoration-dotted"
+                                  aria-label={`Open extras panel for ${employee.name}`}
+                                >
+                                  <span className="flex flex-col items-start leading-tight">
+                                    <span>₹{extras.toFixed(2)}</span>
+                                    {extraSourceLabels.length > 0 ? (
+                                      <span className="text-[11px] font-medium text-info">
+                                        {extraSourceLabels.join(' + ')}
+                                      </span>
+                                    ) : null}
+                                  </span>
+                                </button>
+                              );
+                            })()}
+                          </td>
+                          <td className="px-4 py-3 font-semibold">₹{netPay.toFixed(2)}</td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                                payroll.status === 'paid'
+                                  ? 'bg-success/20 text-success'
+                                  : 'bg-warning/20 text-warning'
+                              }`}
+                            >
+                              {payroll.status || 'unpaid'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => openPanel(employee)}
+                                className="inline-flex items-center gap-1 px-3 py-2 text-xs rounded-lg border border-light-border dark:border-dark-border bg-white/70 dark:bg-dark-card/70"
+                              >
+                                <Calculator className="w-4 h-4" />
+                                Payroll
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
                 </>
               )}
             </table>
@@ -3151,12 +3229,14 @@ const AdminSalaryManagement = () => {
 
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-light-text/70 dark:text-dark-text/70">
           <div>
-            {isRangeLoading ? 'Loading payroll range...' : resultCount > 0
-              ? `Showing ${startIndex + 1}-${Math.min(
-                  startIndex + EMPLOYEES_PER_PAGE,
-                  resultCount
-                )} of ${resultCount}`
-              : 'Showing 0 results'}
+            {isRangeLoading
+              ? 'Loading payroll range...'
+              : resultCount > 0
+                ? `Showing ${startIndex + 1}-${Math.min(
+                    startIndex + EMPLOYEES_PER_PAGE,
+                    resultCount
+                  )} of ${resultCount}`
+                : 'Showing 0 results'}
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -3199,7 +3279,11 @@ const AdminSalaryManagement = () => {
       )}
 
       {pendingPayrollAction && selectedEmployee && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4" role="presentation" onClick={() => setPendingPayrollAction(null)}>
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4"
+          role="presentation"
+          onClick={() => setPendingPayrollAction(null)}
+        >
           <div
             role="dialog"
             aria-modal="true"
@@ -3225,9 +3309,23 @@ const AdminSalaryManagement = () => {
                   : 'Payroll has not been processed. This creates a draft preview using the current salary details without saving payroll or marking it paid.'}
             </p>
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setPendingPayrollAction(null)} className="rounded-lg border border-light-border dark:border-dark-border px-4 py-2 text-sm">Cancel</button>
-              <button type="button" onClick={confirmPayrollAction} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white">
-                {pendingPayrollAction === 'process' ? 'Confirm Processing' : selectedEmployee.payroll?._id ? 'Generate Payslip' : 'Generate Preview'}
+              <button
+                type="button"
+                onClick={() => setPendingPayrollAction(null)}
+                className="rounded-lg border border-light-border dark:border-dark-border px-4 py-2 text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmPayrollAction}
+                className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white"
+              >
+                {pendingPayrollAction === 'process'
+                  ? 'Confirm Processing'
+                  : selectedEmployee.payroll?._id
+                    ? 'Generate Payslip'
+                    : 'Generate Preview'}
               </button>
             </div>
           </div>
@@ -4117,26 +4215,26 @@ const AdminSalaryManagement = () => {
                                   ₹{Number(record.amount || 0).toFixed(2)}
                                 </td>
                                 <td className="px-4 py-3">{record.comment || '—'}</td>
-                                  <td className="px-4 py-3">
-                                    <div className="flex gap-2">
+                                <td className="px-4 py-3">
+                                  <div className="flex gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => editExtraAllowance(record)}
+                                      className="text-primary hover:underline"
+                                    >
+                                      Edit
+                                    </button>
+                                    {record.status === 'active' && (
                                       <button
                                         type="button"
-                                        onClick={() => editExtraAllowance(record)}
-                                        className="text-primary hover:underline"
+                                        onClick={() => cancelPayrollRecord('extra', record)}
+                                        className="text-danger hover:underline"
                                       >
-                                        Edit
+                                        Cancel
                                       </button>
-                                      {record.status === 'active' && (
-                                        <button
-                                          type="button"
-                                          onClick={() => cancelPayrollRecord('extra', record)}
-                                          className="text-danger hover:underline"
-                                        >
-                                          Cancel
-                                        </button>
-                                      )}
-                                    </div>
-                                  </td>
+                                    )}
+                                  </div>
+                                </td>
                               </tr>
                             ))
                           )}

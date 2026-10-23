@@ -26,9 +26,12 @@ const AdminEmployeeProfile = () => {
   const fetchEmployeeData = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${BASE_URL}/employee/find?id=${id}${isPast ? '&includePast=1' : ''}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-      });
+      const response = await fetch(
+        `${BASE_URL}/employee/find?id=${id}${isPast ? '&includePast=1' : ''}`,
+        {
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+        }
+      );
       if (!response.ok) throw new Error('Failed to fetch employee details.');
       const data = await response.json();
       setEmployeeDetails(data.employee);
@@ -58,7 +61,8 @@ const AdminEmployeeProfile = () => {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
       });
 
-      if (!response.ok) throw new Error((await response.json()).message || 'Failed to delete employee');
+      if (!response.ok)
+        throw new Error((await response.json()).message || 'Failed to delete employee');
 
       toast.success('Employee deletion started');
       setShowDeleteModal(false);
@@ -82,7 +86,8 @@ const AdminEmployeeProfile = () => {
         },
         body: JSON.stringify({ reliefDate, reason: reliefReason }),
       });
-      if (!response.ok) throw new Error((await response.json()).message || 'Failed to relieve employee');
+      if (!response.ok)
+        throw new Error((await response.json()).message || 'Failed to relieve employee');
       toast.success('Employee relieved');
       setShowDeleteModal(false);
       navigate('/admin/dashboard/employees');
@@ -144,7 +149,10 @@ const AdminEmployeeProfile = () => {
 
         {isPast && employeeDetails && (
           <div className="mb-6 p-4 rounded-lg bg-warning/10 border border-warning/30 text-light-text dark:text-dark-text">
-            Relieved on {employeeDetails.relievedDate ? new Date(employeeDetails.relievedDate).toLocaleDateString() : 'an unspecified date'}
+            Relieved on{' '}
+            {employeeDetails.relievedDate
+              ? new Date(employeeDetails.relievedDate).toLocaleDateString()
+              : 'an unspecified date'}
             {employeeDetails.reliefReason ? ` · Reason: ${employeeDetails.reliefReason}` : ''}
           </div>
         )}
@@ -174,47 +182,86 @@ const AdminEmployeeProfile = () => {
               <div className="flex items-center gap-3 mb-4">
                 <AlertTriangle className="w-6 h-6 text-danger" />
                 <h3 className="text-xl font-bold text-light-text dark:text-dark-text">
-                  {deleteStep === 'choose' ? 'Manage Employee' : deleteStep === 'relieve' ? 'Relieve Employee' : 'Permanently Delete Employee'}
+                  {deleteStep === 'choose'
+                    ? 'Manage Employee'
+                    : deleteStep === 'relieve'
+                      ? 'Relieve Employee'
+                      : 'Permanently Delete Employee'}
                 </h3>
               </div>
 
-              {deleteStep === 'choose' && <div className="mb-6 space-y-3">
-                <p className="text-light-text dark:text-dark-text">Choose how to remove this employee from active staff.</p>
-                {!isPast && <button className="w-full px-4 py-3 rounded-lg bg-primary text-white text-left" onClick={() => setDeleteStep('relieve')}>Relieve Employee — keep all records as a past employee</button>}
-                <button className="w-full px-4 py-3 rounded-lg bg-danger text-white text-left" onClick={() => setDeleteStep('permanent')}>Permanently Delete — remove the employee and related data</button>
-              </div>}
-              {deleteStep === 'relieve' && <div className="mb-6 space-y-4 text-light-text dark:text-dark-text">
-                <label className="block">Relief date
-                  <input type="date" required value={reliefDate} onChange={e => setReliefDate(e.target.value)} className="block w-full mt-1 p-3 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border" />
-                </label>
-                <label className="block">Reason (optional)
-                  <textarea value={reliefReason} onChange={e => setReliefReason(e.target.value)} maxLength={2000} rows={3} className="block w-full mt-1 p-3 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border" />
-                </label>
-              </div>}
-              {deleteStep === 'permanent' && <div className="mb-6">
-                <p className="text-light-text dark:text-dark-text mb-4">
-                  This action <span className="font-bold text-danger">cannot be undone</span>. All
-                  employee data including attendance, breaks, daily reports, leave, holiday credits,
-                  salary, payroll, loans, assigned tasks, documents, and personal information will be
-                  removed in the background. The employee will disappear immediately.
-                </p>
-                <div className="bg-danger/30 border border-danger/50 rounded-lg p-3 mb-4">
-                  <p className="dark:text-red-500 text-black text-sm">
-                    To confirm deletion, please enter the Employee ID:{' '}
-                    <span className="font-mono font-medium dark:text-red-500 text-black">
-                      {employeeDetails?.employeeCode || 'N/A'}
-                    </span>
+              {deleteStep === 'choose' && (
+                <div className="mb-6 space-y-3">
+                  <p className="text-light-text dark:text-dark-text">
+                    Choose how to remove this employee from active staff.
                   </p>
+                  {!isPast && (
+                    <button
+                      className="w-full px-4 py-3 rounded-lg bg-primary text-white text-left"
+                      onClick={() => setDeleteStep('relieve')}
+                    >
+                      Relieve Employee — keep all records as a past employee
+                    </button>
+                  )}
+                  <button
+                    className="w-full px-4 py-3 rounded-lg bg-danger text-white text-left"
+                    onClick={() => setDeleteStep('permanent')}
+                  >
+                    Permanently Delete — remove the employee and related data
+                  </button>
                 </div>
-                <input
-                  type="text"
-                  autoFocus
-                  placeholder="Enter employee ID to confirm"
-                  value={confirmEmployeeId}
-                  onChange={e => setConfirmEmployeeId(e.target.value)}
-                  className="w-full p-3 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-light-text dark:text-dark-text placeholder-light-text dark:placeholder-dark-text focus:outline-none focus:ring-2 focus:ring-danger focus:border-transparent"
-                />
-              </div>}
+              )}
+              {deleteStep === 'relieve' && (
+                <div className="mb-6 space-y-4 text-light-text dark:text-dark-text">
+                  <label className="block">
+                    Relief date
+                    <input
+                      type="date"
+                      required
+                      value={reliefDate}
+                      onChange={e => setReliefDate(e.target.value)}
+                      className="block w-full mt-1 p-3 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border"
+                    />
+                  </label>
+                  <label className="block">
+                    Reason (optional)
+                    <textarea
+                      value={reliefReason}
+                      onChange={e => setReliefReason(e.target.value)}
+                      maxLength={2000}
+                      rows={3}
+                      className="block w-full mt-1 p-3 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border"
+                    />
+                  </label>
+                </div>
+              )}
+              {deleteStep === 'permanent' && (
+                <div className="mb-6">
+                  <p className="text-light-text dark:text-dark-text mb-4">
+                    This action <span className="font-bold text-danger">cannot be undone</span>. All
+                    employee data including attendance, breaks, daily reports, leave, holiday
+                    credits, salary, payroll, loans, assigned tasks, documents, and personal
+                    information will be removed in the background. The employee will disappear
+                    immediately.
+                  </p>
+                  <div className="bg-danger/30 border border-danger/50 rounded-lg p-3 mb-4">
+                    <p className="dark:text-red-500 text-black text-sm">
+                      To confirm deletion, please enter the Employee ID:{' '}
+                      <span className="font-mono font-medium dark:text-red-500 text-black">
+                        {employeeDetails?.employeeCode || 'N/A'}
+                      </span>
+                    </p>
+                  </div>
+                  <input
+                    type="text"
+                    autoFocus
+                    placeholder="Enter employee ID to confirm"
+                    value={confirmEmployeeId}
+                    onChange={e => setConfirmEmployeeId(e.target.value)}
+                    className="w-full p-3 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-light-text dark:text-dark-text placeholder-light-text dark:placeholder-dark-text focus:outline-none focus:ring-2 focus:ring-danger focus:border-transparent"
+                  />
+                </div>
+              )}
 
               <div className="flex justify-end gap-3">
                 <button
@@ -228,22 +275,32 @@ const AdminEmployeeProfile = () => {
                 >
                   Cancel
                 </button>
-                {deleteStep === 'relieve' && <button onClick={handleRelieveEmployee} disabled={!reliefDate || deleteLoading} className="px-4 py-2 rounded-lg bg-primary text-white disabled:opacity-50">Confirm Relief</button>}
-                {deleteStep === 'permanent' && <button
-                  onClick={handleDeleteEmployee}
-                  disabled={
-                    confirmEmployeeId !== (employeeDetails?.employeeCode || '') || deleteLoading
-                  }
-                  className={`px-4 py-2 rounded-lg flex items-center gap-2 ${
-                    confirmEmployeeId === (employeeDetails?.employeeCode || '') && !deleteLoading
-                      ? 'bg-danger hover:bg-danger/80'
-                      : 'bg-danger/50 cursor-not-allowed'
-                  } transition-all duration-200 text-white font-medium`}
-                  aria-label="Confirm deletion"
-                >
-                  {deleteLoading && <Loader2 className="w-4 h-4 animate-spin text-white" />}
-                  Delete Permanently
-                </button>}
+                {deleteStep === 'relieve' && (
+                  <button
+                    onClick={handleRelieveEmployee}
+                    disabled={!reliefDate || deleteLoading}
+                    className="px-4 py-2 rounded-lg bg-primary text-white disabled:opacity-50"
+                  >
+                    Confirm Relief
+                  </button>
+                )}
+                {deleteStep === 'permanent' && (
+                  <button
+                    onClick={handleDeleteEmployee}
+                    disabled={
+                      confirmEmployeeId !== (employeeDetails?.employeeCode || '') || deleteLoading
+                    }
+                    className={`px-4 py-2 rounded-lg flex items-center gap-2 ${
+                      confirmEmployeeId === (employeeDetails?.employeeCode || '') && !deleteLoading
+                        ? 'bg-danger hover:bg-danger/80'
+                        : 'bg-danger/50 cursor-not-allowed'
+                    } transition-all duration-200 text-white font-medium`}
+                    aria-label="Confirm deletion"
+                  >
+                    {deleteLoading && <Loader2 className="w-4 h-4 animate-spin text-white" />}
+                    Delete Permanently
+                  </button>
+                )}
               </div>
             </div>
           </div>

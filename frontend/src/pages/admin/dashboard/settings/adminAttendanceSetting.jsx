@@ -165,7 +165,8 @@ const AdminAttendanceSettings = () => {
     {
       name: 'totalWorkingHours',
       title: 'Scheduled Working Hours',
-      description: 'Scheduled shift length used for overtime. Full day attendance starts at 7.5 worked hours (450 minutes).',
+      description:
+        'Scheduled shift length used for overtime. Full day attendance starts at 7.5 worked hours (450 minutes).',
       icon: <Calendar className="w-5 h-5 text-success" />,
       help: 'This sets the scheduled shift length for overtime. Full day attendance is credited after 450 worked minutes.',
       placeholder: 'Enter hours (e.g. 8)',
@@ -283,8 +284,7 @@ const AdminAttendanceSettings = () => {
                             <span className="font-medium text-light-text dark:text-dark-text">
                               Present:
                             </span>{' '}
-                            Works ≥ 7.5 hrs, checks in before{' '}
-                            {settings.lateByMinutes} mins
+                            Works ≥ 7.5 hrs, checks in before {settings.lateByMinutes} mins
                           </p>
                         </div>
                         <div className="flex items-start gap-2">
@@ -293,8 +293,8 @@ const AdminAttendanceSettings = () => {
                             <span className="font-medium text-light-text dark:text-dark-text">
                               Late:
                             </span>{' '}
-                            Works ≥ 7.5 hrs, checks in after{' '}
-                            {settings.lateByMinutes} mins (≤ {settings.maxLateCheckIns} times/month)
+                            Works ≥ 7.5 hrs, checks in after {settings.lateByMinutes} mins (≤{' '}
+                            {settings.maxLateCheckIns} times/month)
                           </p>
                         </div>
                         <div className="flex items-start gap-2">
@@ -303,8 +303,8 @@ const AdminAttendanceSettings = () => {
                             <span className="font-medium text-light-text dark:text-dark-text">
                               Half Day:
                             </span>{' '}
-                            Works between {settings.halfDayHours} and 7.5{' '}
-                            hrs or exceeds {settings.maxLateCheckIns} late check-ins
+                            Works between {settings.halfDayHours} and 7.5 hrs or exceeds{' '}
+                            {settings.maxLateCheckIns} late check-ins
                           </p>
                         </div>
                         <div className="flex items-start gap-2">
@@ -363,7 +363,13 @@ const AdminAttendanceSettings = () => {
                         placeholder={section.placeholder}
                         required
                         min={section.unit === 'time' ? undefined : '0'}
-                        step={section.unit === 'time' ? undefined : section.name === 'lateByMinutes' || section.name === 'maxLateCheckIns' ? '1' : '0.25'}
+                        step={
+                          section.unit === 'time'
+                            ? undefined
+                            : section.name === 'lateByMinutes' || section.name === 'maxLateCheckIns'
+                              ? '1'
+                              : '0.25'
+                        }
                       />
                       <span className="absolute right-4 top-3 text-light-text dark:text-dark-text opacity-50 text-sm">
                         {section.unit}
@@ -439,10 +445,7 @@ const AdminAttendanceSettings = () => {
                       Half Day
                     </h4>
                     <div className="space-y-2 text-sm text-light-text dark:text-dark-text">
-                      <p>
-                        • Hours: {settings.halfDayHours || '_'} -{' '}
-                        7.5 hrs
-                      </p>
+                      <p>• Hours: {settings.halfDayHours || '_'} - 7.5 hrs</p>
                       <p>• Or Late Check-ins: {settings.maxLateCheckIns || '_'} times</p>
                       <ArrowRight className="w-4 h-4 text-light-text dark:text-dark-text opacity-50 my-1" />
                       <p className="font-medium text-light-text dark:text-dark-text">

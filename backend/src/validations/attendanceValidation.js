@@ -1,21 +1,28 @@
 import { z } from 'zod';
 
 const objectIdRegex = /^[0-9a-fA-F]{24}$/;
+const nonEmptyNumber = (schema) =>
+  z.preprocess((value) => (typeof value === 'string' && !value.trim() ? undefined : value), schema);
 
 const locationSchema = z
   .object({
-    latitude: z.coerce
-      .number()
-      .min(-90, 'Latitude must be >= -90')
-      .max(90, 'Latitude must be <= 90'),
-    longitude: z.coerce
-      .number()
-      .min(-180, 'Longitude must be >= -180')
-      .max(180, 'Longitude must be <= 180'),
+    latitude: nonEmptyNumber(
+      z.coerce.number().min(-90, 'Latitude must be >= -90').max(90, 'Latitude must be <= 90')
+    ),
+    longitude: nonEmptyNumber(
+      z.coerce.number().min(-180, 'Longitude must be >= -180').max(180, 'Longitude must be <= 180')
+    ),
   })
   .strict();
 
-export const attendanceCheckInSchema = locationSchema;
+export const attendanceCheckInSchema = locationSchema
+  .extend({
+    sessionId: z.string().regex(objectIdRegex, 'Invalid capture session'),
+    accuracy: nonEmptyNumber(z.coerce.number().finite().min(0)),
+    capturedAt: z.string().datetime(),
+    locationObservedAt: z.string().datetime(),
+  })
+  .strict();
 
 export const attendanceRecessSchema = locationSchema;
 

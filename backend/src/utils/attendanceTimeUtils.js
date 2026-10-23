@@ -45,15 +45,16 @@ export const calculateWorkingMinutes = ({
   if (!checkInTime || !checkOutTime) return 0;
 
   const elapsedMs = Math.max(0, new Date(checkOutTime) - new Date(checkInTime));
-  const recessMs = Number(totalRecessDuration) > 0
-    ? Number(totalRecessDuration)
-    : getScheduledBreakDuration({
-        dayStart,
-        startTime: breakStartTime,
-        endTime: breakEndTime,
-        intervalStart: new Date(checkInTime),
-        intervalEnd: new Date(checkOutTime),
-      });
+  const recessMs =
+    Number(totalRecessDuration) > 0
+      ? Number(totalRecessDuration)
+      : getScheduledBreakDuration({
+          dayStart,
+          startTime: breakStartTime,
+          endTime: breakEndTime,
+          intervalStart: new Date(checkInTime),
+          intervalEnd: new Date(checkOutTime),
+        });
 
   return Math.max(0, Math.floor((elapsedMs - recessMs) / 60000));
 };

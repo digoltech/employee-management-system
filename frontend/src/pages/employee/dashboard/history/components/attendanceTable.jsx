@@ -1,6 +1,8 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import React, { useEffect, useRef } from 'react';
 
+import CheckInProof from '../../../../../components/checkInProof';
+
 const AttendanceTable = ({
   filteredRecords,
   sortConfig,
@@ -81,6 +83,7 @@ const AttendanceTable = ({
                 Check-in Time {renderSortIcon('checkInTime')}
               </th>
               <th className="text-left py-4 px-6">Check-in Location</th>
+              <th className="text-left py-4 px-6">Check-in proof</th>
               <th
                 className="text-left py-4 px-6 cursor-pointer"
                 onClick={() => handleSort('checkOutTime')}
@@ -107,6 +110,9 @@ const AttendanceTable = ({
                 <td className="py-4 px-6">{formatIstTime(record.checkInTime)}</td>
                 <td className="py-4 px-6">
                   {formatLocation(record.checkInLocation, 'checkIn', record)}
+                </td>
+                <td className="py-4 px-6">
+                  <CheckInProof attendanceId={record._id} />
                 </td>
                 <td className="py-4 px-6">{formatIstTime(record.checkOutTime)}</td>
                 <td className="py-4 px-6">

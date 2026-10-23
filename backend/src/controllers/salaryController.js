@@ -363,7 +363,9 @@ export const getPayslipHtmlBySalaryId = async (req, res) => {
 // Get all salaries
 export const getAllSalaries = async (req, res) => {
   try {
-    const activeIds = await Employee.find({ employmentStatus: { $nin: ['relieved', 'deleting'] } }).distinct('_id');
+    const activeIds = await Employee.find({
+      employmentStatus: { $nin: ['relieved', 'deleting'] },
+    }).distinct('_id');
     const salaries = await Salary.find({ employee: { $in: activeIds } })
       .populate('employee', 'name email')
       .sort({ paymentDate: -1, createdAt: -1 });
@@ -445,7 +447,11 @@ export const updateSalary = async (req, res) => {
     }
     if (parsedBonuses.value !== undefined) salary.bonuses = parsedBonuses.value;
     if (parsedDeductions.value !== undefined) salary.deductions = parsedDeductions.value;
-    if (parsedBase.value !== undefined || parsedBonuses.value !== undefined || parsedDeductions.value !== undefined) {
+    if (
+      parsedBase.value !== undefined ||
+      parsedBonuses.value !== undefined ||
+      parsedDeductions.value !== undefined
+    ) {
       salary.payrollBreakdown = undefined;
     }
     if (parsedEffectiveFrom.value !== undefined) salary.effectiveFrom = parsedEffectiveFrom.value;

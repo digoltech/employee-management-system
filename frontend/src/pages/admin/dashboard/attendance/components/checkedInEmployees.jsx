@@ -49,12 +49,14 @@ const CheckedInEmployees = ({ selectedDate }) => {
       //   exclude "absent" here because the backend can mark a currently
       //   checked-in employee as absent until they cross the minimum work
       //   threshold.
-      const checkedIn = summary.filter(
-        emp =>
-          emp.hasCheckInPunch &&
-          !emp.hasCheckOutPunch &&
-          !['leave', 'holiday'].includes(emp.resolvedStatus)
-      ).map(emp => ({ ...emp, fetchedAt: Date.now() }));
+      const checkedIn = summary
+        .filter(
+          emp =>
+            emp.hasCheckInPunch &&
+            !emp.hasCheckOutPunch &&
+            !['leave', 'holiday'].includes(emp.resolvedStatus)
+        )
+        .map(emp => ({ ...emp, fetchedAt: Date.now() }));
 
       setCheckedInList(checkedIn);
     } catch (error) {
