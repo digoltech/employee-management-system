@@ -10,12 +10,15 @@ import {
   Watch,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
+import DateDay from '../../../../components/dateDay';
+import EmployeeDetails from '../../../../components/employeeDetails';
 import Modal from '../../../../components/Modal';
 import Header from '../../../../components/pageHeader';
 import { useAuth } from '../../../../context/authContext';
+import { getAttendanceHighlight } from '../../../../utils/attendanceHighlights';
 
 // Tab identifiers — kept as constants to satisfy sonarjs/no-duplicate-string.
 const TAB_ATTENDANCE = 'attendance';
@@ -26,6 +29,11 @@ const TAB_ATTENDANCE_MASTER = 'attendance-master';
 
 // Common UI strings.
 const SHOWING_NO_RESULTS = 'Showing 0 results';
+
+const CHECKOUT_OPTIONS = Array.from({ length: 8 }, (_, index) => {
+  const hour = 18 + index / 2;
+  return { value: hour, label: `${Math.floor(hour) - 12}:${hour % 1 ? '30' : '00'} PM` };
+});
 
 const AnimatedStatusBadge = ({ status, label }) => {
   const statusConfig = {
@@ -367,6 +375,12 @@ const AdminReports = () => {
       employeeName: record.employeeName || record.employee?.name || fallback?.name || '',
       employeeCode:
         record.employeeCode || record.employee?.employeeCode || fallback?.employeeCode || '',
+      role: record.role || fallback?.role || '',
+      designation: record.designation || fallback?.designation || '',
+      department: record.department || fallback?.department || '',
+      email: record.email || fallback?.email || '',
+      lateCheckIn: Boolean(record.lateCheckIn),
+      halfDay: record.halfDay === true,
       date: record.date,
       checkInTime: record.checkInTime,
       checkOutTime: record.checkOutTime,
@@ -719,7 +733,9 @@ const AdminReports = () => {
       } catch (e) {
         // ignore
       }
-      toast.success(`Checkout time set to ${checkoutHour}:00`);
+      toast.success(
+        `Checkout time set to ${CHECKOUT_OPTIONS.find(option => option.value === checkoutHour)?.label}`
+      );
     } catch (error) {
       toast.error(error.message || 'Failed to update checkout time');
     } finally {
@@ -1788,11 +1804,6 @@ const AdminReports = () => {
     });
   };
 
-  const formatDay = value => {
-    if (!value) return '—';
-    return new Date(value).toLocaleDateString('en-IN', { weekday: 'short' });
-  };
-
   const formatTime = value => {
     if (!value) return '—';
     return new Date(value).toLocaleTimeString('en-IN', {
@@ -2060,140 +2071,113 @@ const AdminReports = () => {
         </div>
 
         {/* Table Card */}
-        <div className="relative group/table">
-          <div
-            ref={attendanceTableScrollRef}
-            className="overflow-x-auto rounded-xl border border-light-border dark:border-dark-border"
-          >
-            {loading ? (
-              <div className="p-8 text-center">
-                <p className="text-light-text/60 dark:text-dark-text/60 text-sm">
-                  Loading records...
-                </p>
-              </div>
-            ) : filteredAttendanceData.length > 0 ? (
-              <table className="admin-sticky-columns min-w-full text-sm">
-                <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
-                  <tr>
-                    <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                      Employee
-                    </th>
-                    <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                      Emp Code
-                    </th>
-                    <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                      Date
-                    </th>
-                    <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                      Check In
-                    </th>
-                    <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                      Check Out
-                    </th>
-                    <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                      Break
-                    </th>
-                    <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                      Gross Span
-                    </th>
-                    <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                      Net Hours
-                    </th>
-                    <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                      Status
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pagedAttendanceData.map((record, idx) => (
-                    <tr
-                      key={idx}
-                      className="border-t border-light-border dark:border-dark-border hover:bg-light-bg/70 dark:hover:bg-dark-bg/70 transition-colors"
-                    >
-                      <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                        <div className="font-medium">
-                          {record.employeeId ? (
-                            <Link
-                              to={`/admin/dashboard/employees/${record.employeeId}`}
-                              className="text-inherit hover:text-primary hover:underline transition-colors"
-                            >
-                              {record.employeeName || '—'}
-                            </Link>
-                          ) : (
-                            record.employeeName || '—'
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                        {record.employeeId && record.employeeCode ? (
-                          <Link
-                            to={`/admin/dashboard/employees/${record.employeeId}`}
-                            className="text-inherit hover:text-primary hover:underline transition-colors"
-                          >
-                            {record.employeeCode}
-                          </Link>
-                        ) : (
-                          record.employeeCode || '—'
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                        <div>{formatDate(record.date)}</div>
-                        <div className="text-xs text-light-text/60 dark:text-dark-text/60">
-                          {formatDay(record.date)}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                        {formatTime(record.checkInTime)}
-                      </td>
-                      <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                        {formatTime(record.checkOutTime)}
-                      </td>
-                      <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                        {formatDurationFromMilliseconds(record.totalRecessDuration)}
-                      </td>
-                      <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                        {getGrossSpan(record)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="font-medium text-light-text dark:text-dark-text">
-                          {formatHoursDecimal(record.actualHours)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`px-2 py-1 rounded-full text-xs font-medium capitalize whitespace-nowrap ${getStatusVariant(record.status)}`}
-                        >
-                          {record.statusLabel || formatStatusLabel(record.status) || 'unknown'}
-                        </span>
-                      </td>
+        <div>
+          <div className="relative group/table">
+            <div
+              ref={attendanceTableScrollRef}
+              className="overflow-x-auto rounded-xl border border-light-border dark:border-dark-border"
+            >
+              {loading ? (
+                <div className="p-8 text-center">
+                  <p className="text-light-text/60 dark:text-dark-text/60 text-sm">
+                    Loading records...
+                  </p>
+                </div>
+              ) : filteredAttendanceData.length > 0 ? (
+                <table className="admin-sticky-columns min-w-full text-sm">
+                  <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
+                    <tr>
+                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                        Employee
+                      </th>
+                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                        Date & Day
+                      </th>
+                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                        Check In
+                      </th>
+                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                        Check Out
+                      </th>
+                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                        Break
+                      </th>
+                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                        Gross Span
+                      </th>
+                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                        Net Hours
+                      </th>
+                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                        Status
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <div className="p-8 text-center">
-                <p className="text-light-text/60 dark:text-dark-text/60 text-sm">
-                  No attendance records found
-                </p>
-              </div>
+                  </thead>
+                  <tbody>
+                    {pagedAttendanceData.map((record, idx) => (
+                      <tr
+                        key={idx}
+                        className={`border-t border-light-border dark:border-dark-border hover:bg-light-bg/70 dark:hover:bg-dark-bg/70 transition-colors ${getAttendanceHighlight(record)}`}
+                      >
+                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
+                          <EmployeeDetails employee={record} />
+                        </td>
+                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
+                          <DateDay value={record.date} />
+                        </td>
+                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
+                          {formatTime(record.checkInTime)}
+                        </td>
+                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
+                          {formatTime(record.checkOutTime)}
+                        </td>
+                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
+                          {formatDurationFromMilliseconds(record.totalRecessDuration)}
+                        </td>
+                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
+                          {getGrossSpan(record)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="font-medium text-light-text dark:text-dark-text">
+                            {formatHoursDecimal(record.actualHours)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`px-2 py-1 rounded-full text-xs font-medium capitalize whitespace-nowrap ${getStatusVariant(record.status)}`}
+                          >
+                            {record.statusLabel || formatStatusLabel(record.status) || 'unknown'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <div className="p-8 text-center">
+                  <p className="text-light-text/60 dark:text-dark-text/60 text-sm">
+                    No attendance records found
+                  </p>
+                </div>
+              )}
+            </div>
+            {!loading && filteredAttendanceData.length > 0 && (
+              <>
+                <div
+                  className="absolute left-0 top-0 bottom-0 z-10 w-12 cursor-w-resize"
+                  onMouseEnter={() => startAttendanceAutoScroll('left')}
+                  onMouseLeave={stopAttendanceAutoScroll}
+                  aria-hidden="true"
+                />
+                <div
+                  className="absolute right-0 top-0 bottom-0 z-10 w-12 cursor-e-resize"
+                  onMouseEnter={() => startAttendanceAutoScroll('right')}
+                  onMouseLeave={stopAttendanceAutoScroll}
+                  aria-hidden="true"
+                />
+              </>
             )}
           </div>
-          {!loading && filteredAttendanceData.length > 0 && (
-            <>
-              <div
-                className="absolute left-0 top-0 bottom-0 z-10 w-12 cursor-w-resize"
-                onMouseEnter={() => startAttendanceAutoScroll('left')}
-                onMouseLeave={stopAttendanceAutoScroll}
-                aria-hidden="true"
-              />
-              <div
-                className="absolute right-0 top-0 bottom-0 z-10 w-12 cursor-e-resize"
-                onMouseEnter={() => startAttendanceAutoScroll('right')}
-                onMouseLeave={stopAttendanceAutoScroll}
-                aria-hidden="true"
-              />
-            </>
-          )}
 
           <div className="mt-6 px-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-light-text/70 dark:text-dark-text/70">
             <div>
@@ -2209,7 +2193,7 @@ const AdminReports = () => {
                 type="button"
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50"
+                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Previous
               </button>
@@ -2220,7 +2204,7 @@ const AdminReports = () => {
                 type="button"
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50"
+                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
               </button>
@@ -2420,10 +2404,7 @@ const AdminReports = () => {
                         Employee
                       </th>
                       <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Emp Code
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Date
+                        Date & Day
                       </th>
                       <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
                         Check-In
@@ -2448,17 +2429,16 @@ const AdminReports = () => {
                         key={idx}
                         className="border-t border-light-border dark:border-dark-border hover:bg-light-bg/70 dark:hover:bg-dark-bg/70 transition-colors"
                       >
-                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          <div className="font-medium">{record.employeeName || '—'}</div>
+                        <td className="px-4 py-3">
+                          <EmployeeDetails
+                            employee={record}
+                            fallback={
+                              getEmployeeMeta(record.employee?._id || record.employeeId) || {}
+                            }
+                          />
                         </td>
                         <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          {record.employeeCode || '—'}
-                        </td>
-                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          <div>{formatDate(record.date)}</div>
-                          <div className="text-xs text-light-text/60 dark:text-dark-text/60">
-                            {formatDay(record.date)}
-                          </div>
+                          <DateDay value={record.date} />
                         </td>
                         <td className="px-4 py-3 text-light-text dark:text-dark-text">
                           {formatTime(record.checkInTime)}
@@ -2511,7 +2491,7 @@ const AdminReports = () => {
                 type="button"
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50"
+                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Previous
               </button>
@@ -2522,7 +2502,7 @@ const AdminReports = () => {
                 type="button"
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50"
+                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
               </button>
@@ -2717,7 +2697,7 @@ const AdminReports = () => {
                         Employee
                       </th>
                       <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Date
+                        Date & Day
                       </th>
                       <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
                         View
@@ -2736,22 +2716,16 @@ const AdminReports = () => {
                         key={idx}
                         className="border-t border-light-border dark:border-dark-border hover:bg-light-bg/70 dark:hover:bg-dark-bg/70 transition-colors"
                       >
-                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          <div className="font-medium">
-                            {record.employee?._id || record.employeeId ? (
-                              <Link
-                                to={`/admin/dashboard/employees/${record.employee?._id || record.employeeId}`}
-                                className="text-inherit hover:text-primary hover:underline transition-colors"
-                              >
-                                {record.employee?.name || record.employeeName || '—'}
-                              </Link>
-                            ) : (
-                              record.employee?.name || record.employeeName || '—'
-                            )}
-                          </div>
+                        <td className="px-4 py-3">
+                          <EmployeeDetails
+                            employee={record}
+                            fallback={
+                              getEmployeeMeta(record.employee?._id || record.employeeId) || {}
+                            }
+                          />
                         </td>
                         <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          {formatDate(record.reportDate || record.date)}
+                          <DateDay value={record.reportDate || record.date} />
                         </td>
                         <td className="px-4 py-3 text-light-text dark:text-dark-text">
                           <button
@@ -2808,7 +2782,7 @@ const AdminReports = () => {
                 type="button"
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50"
+                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Previous
               </button>
@@ -2819,7 +2793,7 @@ const AdminReports = () => {
                 type="button"
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50"
+                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
               </button>
@@ -3060,7 +3034,7 @@ const AdminReports = () => {
                         Employee
                       </th>
                       <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Date
+                        Date & Day
                       </th>
                       <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
                         Check-In Hour
@@ -3088,14 +3062,16 @@ const AdminReports = () => {
                         key={idx}
                         className="border-t border-light-border dark:border-dark-border hover:bg-light-bg/70 dark:hover:bg-dark-bg/70 transition-colors"
                       >
-                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          <div className="font-medium">{record.employeeName || '—'}</div>
+                        <td className="px-4 py-3">
+                          <EmployeeDetails
+                            employee={record}
+                            fallback={
+                              getEmployeeMeta(record.employee?._id || record.employeeId) || {}
+                            }
+                          />
                         </td>
                         <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          <div>{formatDate(record.date)}</div>
-                          <div className="text-xs text-light-text/60 dark:text-dark-text/60">
-                            {formatDay(record.date)}
-                          </div>
+                          <DateDay value={record.date} />
                         </td>
                         <td className="px-4 py-3 text-light-text dark:text-dark-text">
                           {getCheckInHourBucket(record.checkInTime)}
@@ -3151,7 +3127,7 @@ const AdminReports = () => {
                 type="button"
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50"
+                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Previous
               </button>
@@ -3162,7 +3138,7 @@ const AdminReports = () => {
                 type="button"
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50"
+                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
               </button>
@@ -3242,12 +3218,9 @@ const AdminReports = () => {
                   <table className="admin-sticky-columns min-w-full text-sm">
                     <thead className="bg-light-bg/70 dark:bg-dark-bg/70">
                       <tr>
-                        <th className="px-4 py-3 text-left">Emp ID</th>
-                        <th className="px-4 py-3 text-left">Name</th>
-                        <th className="px-4 py-3 text-left">Dept.</th>
-                        <th className="px-4 py-3 text-left">Designation</th>
-                        <th className="px-4 py-3 text-left">Date</th>
-                        <th className="px-4 py-3 text-left">Day</th>
+                        <th className="px-4 py-3 text-left">Employee</th>
+
+                        <th className="px-4 py-3 text-left">Date & Day</th>
                         <th className="px-4 py-3 text-left">First Punch</th>
                         <th className="px-4 py-3 text-left">Last Punch</th>
                         <th className="px-4 py-3 text-left">Total Working Hours</th>
@@ -3326,36 +3299,15 @@ const AdminReports = () => {
                         return (
                           <tr
                             key={key + idx}
-                            className="border-t border-light-border dark:border-dark-border"
+                            className={`border-t border-light-border dark:border-dark-border ${getAttendanceHighlight(row)}`}
                           >
                             <td className="px-4 py-3">
-                              {row.employeeId && row.employeeCode ? (
-                                <Link
-                                  to={`/admin/dashboard/employees/${row.employeeId}`}
-                                  className="text-inherit hover:text-primary hover:underline transition-colors"
-                                >
-                                  {row.employeeCode}
-                                </Link>
-                              ) : (
-                                row.employeeCode || '-'
-                              )}
+                              <EmployeeDetails employee={row} />
                             </td>
+
                             <td className="px-4 py-3">
-                              {row.employeeId ? (
-                                <Link
-                                  to={`/admin/dashboard/employees/${row.employeeId}`}
-                                  className="text-inherit hover:text-primary hover:underline transition-colors"
-                                >
-                                  {row.employeeName}
-                                </Link>
-                              ) : (
-                                row.employeeName
-                              )}
+                              <DateDay value={row.date} />
                             </td>
-                            <td className="px-4 py-3">{row.department}</td>
-                            <td className="px-4 py-3">{row.designation}</td>
-                            <td className="px-4 py-3">{row.date}</td>
-                            <td className="px-4 py-3">{row.day}</td>
                             <td className="px-4 py-3">
                               {row.checkInTime ? formatTime(row.checkInTime) : '-'}
                             </td>
@@ -3427,7 +3379,7 @@ const AdminReports = () => {
                     type="button"
                     onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                     disabled={currentPage === 1}
-                    className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50"
+                    className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Previous
                   </button>
@@ -3438,7 +3390,7 @@ const AdminReports = () => {
                     type="button"
                     onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                     disabled={currentPage === totalPages}
-                    className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50"
+                    className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Next
                   </button>
@@ -3555,10 +3507,11 @@ const AdminReports = () => {
                           onChange={e => setSelectedCheckoutHour(Number(e.target.value))}
                           className="flex-1 px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-sm"
                         >
-                          <option value={18}>6:00 PM</option>
-                          <option value={19}>7:00 PM</option>
-                          <option value={20}>8:00 PM</option>
-                          <option value={21}>9:00 PM</option>
+                          {CHECKOUT_OPTIONS.map(option => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
                         </select>
                         <button
                           type="button"

@@ -22,7 +22,11 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   if (
     userRole === 'employee' &&
     !isProfileComplete &&
-    location.pathname !== '/employee/dashboard/home'
+    ![
+      '/employee/dashboard/home',
+      '/employee/dashboard/profile',
+      '/employee/dashboard/settings',
+    ].includes(location.pathname)
   ) {
     return <Navigate to="/employee/dashboard/home" replace />;
   }

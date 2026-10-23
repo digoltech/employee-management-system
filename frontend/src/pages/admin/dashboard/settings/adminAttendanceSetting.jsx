@@ -164,11 +164,11 @@ const AdminAttendanceSettings = () => {
     },
     {
       name: 'totalWorkingHours',
-      title: 'Scheduled Working Hours',
+      title: 'Full Day Working Hours',
       description:
-        'Scheduled shift length used for overtime. Full day attendance starts at 7.5 worked hours (450 minutes).',
+        'Required net working hours for a full day, also used for overtime calculations.',
       icon: <Calendar className="w-5 h-5 text-success" />,
-      help: 'This sets the scheduled shift length for overtime. Full day attendance is credited after 450 worked minutes.',
+      help: 'Saved in the database and used to classify attendance. Break time is excluded.',
       placeholder: 'Enter hours (e.g. 8)',
       unit: 'hours',
       color: 'success',
@@ -284,7 +284,8 @@ const AdminAttendanceSettings = () => {
                             <span className="font-medium text-light-text dark:text-dark-text">
                               Present:
                             </span>{' '}
-                            Works ≥ 7.5 hrs, checks in before {settings.lateByMinutes} mins
+                            Works ≥ {settings.totalWorkingHours || '_'} hrs, checks in before{' '}
+                            {settings.lateByMinutes} mins
                           </p>
                         </div>
                         <div className="flex items-start gap-2">
@@ -293,8 +294,8 @@ const AdminAttendanceSettings = () => {
                             <span className="font-medium text-light-text dark:text-dark-text">
                               Late:
                             </span>{' '}
-                            Works ≥ 7.5 hrs, checks in after {settings.lateByMinutes} mins (≤{' '}
-                            {settings.maxLateCheckIns} times/month)
+                            Works ≥ {settings.totalWorkingHours || '_'} hrs, checks in after{' '}
+                            {settings.lateByMinutes} mins (≤ {settings.maxLateCheckIns} times/month)
                           </p>
                         </div>
                         <div className="flex items-start gap-2">
@@ -303,7 +304,8 @@ const AdminAttendanceSettings = () => {
                             <span className="font-medium text-light-text dark:text-dark-text">
                               Half Day:
                             </span>{' '}
-                            Works between {settings.halfDayHours} and 7.5 hrs or exceeds{' '}
+                            Works between {settings.halfDayHours} and{' '}
+                            {settings.totalWorkingHours || '_'} hrs or exceeds{' '}
                             {settings.maxLateCheckIns} late check-ins
                           </p>
                         </div>
@@ -415,7 +417,7 @@ const AdminAttendanceSettings = () => {
                     </h4>
                     <div className="space-y-2 text-sm text-light-text dark:text-dark-text">
                       <p>• Check-in: Before {settings.lateByMinutes || '_'} mins</p>
-                      <p>• Hours: ≥ 7.5 hrs (450 minutes)</p>
+                      <p>• Hours: ≥ {settings.totalWorkingHours || '_'} hrs</p>
                       <ArrowRight className="w-4 h-4 text-light-text dark:text-dark-text opacity-50 my-1" />
                       <p className="font-medium text-light-text dark:text-dark-text">
                         Result: Full day attendance
@@ -429,7 +431,7 @@ const AdminAttendanceSettings = () => {
                     </h4>
                     <div className="space-y-2 text-sm text-light-text dark:text-dark-text">
                       <p>• Check-in: After {settings.lateByMinutes || '_'} mins</p>
-                      <p>• Hours: ≥ 7.5 hrs (450 minutes)</p>
+                      <p>• Hours: ≥ {settings.totalWorkingHours || '_'} hrs</p>
                       <p>• Late Check-ins: ≤ {settings.maxLateCheckIns || '_'} times</p>
                       <ArrowRight className="w-4 h-4 text-light-text dark:text-dark-text opacity-50 my-1" />
                       <p className="font-medium text-light-text dark:text-dark-text">
@@ -445,7 +447,10 @@ const AdminAttendanceSettings = () => {
                       Half Day
                     </h4>
                     <div className="space-y-2 text-sm text-light-text dark:text-dark-text">
-                      <p>• Hours: {settings.halfDayHours || '_'} - 7.5 hrs</p>
+                      <p>
+                        • Hours: {settings.halfDayHours || '_'} -{' '}
+                        {settings.totalWorkingHours || '_'} hrs
+                      </p>
                       <p>• Or Late Check-ins: {settings.maxLateCheckIns || '_'} times</p>
                       <ArrowRight className="w-4 h-4 text-light-text dark:text-dark-text opacity-50 my-1" />
                       <p className="font-medium text-light-text dark:text-dark-text">

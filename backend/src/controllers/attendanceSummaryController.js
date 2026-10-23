@@ -18,7 +18,7 @@ import {
 } from '../services/holidayPayrollService.js';
 import {
   calculateWorkingMinutes,
-  FULL_DAY_MINUTES,
+  getAttendanceThresholds,
   getWorkedDayStatus,
 } from '../utils/attendanceTimeUtils.js';
 
@@ -31,9 +31,8 @@ const getResolvedPayrollStatus = (attendance, settings) => {
   if (attendance.manualPayrollStatus === 'full-day') return 'full-day';
 
   const workingMinutes = Number(attendance.totalWorkingTime || 0);
-  const minAbsentHours = Number(settings?.minAbsentHours || 180);
-
-  return getWorkedDayStatus(workingMinutes, minAbsentHours);
+  if (attendance.halfDay) return 'half-day';
+  return getWorkedDayStatus(workingMinutes, settings);
 };
 
 // Get Daily Attendance
@@ -80,6 +79,9 @@ export const getDailyAttendance = async (req, res) => {
           date: '$date',
           employeeName: '$employeeDetails.name',
           employeeEmail: '$employeeDetails.email',
+          department: '$employeeDetails.department',
+          role: '$employeeDetails.role',
+          designation: '$employeeDetails.designation',
           employeeId: '$employeeDetails._id',
           employeeCode: '$employeeDetails.employeeCode',
           checkInTime: '$checkInTime',
@@ -99,9 +101,9 @@ export const getDailyAttendance = async (req, res) => {
       },
     ]);
 
-    const fullDayThresholdMinutes = FULL_DAY_MINUTES;
+    const { fullDayMinutes: fullDayThresholdMinutes, absentMinutes: minAbsentHours } =
+      getAttendanceThresholds(settings);
     const halfDayThresholdMinutes = Number(settings?.halfDayHours || 240);
-    const minAbsentHours = Number(settings?.minAbsentHours || 180);
 
     const normalizedSummary = summary.map((emp) => {
       // If checked out, use totalWorkTime; if still checked in, calculate working time from checkInTime to now
@@ -248,7 +250,7 @@ export const getMonthlyAttendance = async (req, res) => {
         employee: { $in: activeIds },
         date: { $gte: startDate, $lte: endDate },
       })
-        .populate('employee', 'name email employeeCode')
+        .populate('employee', 'name email employeeCode department role designation')
         .sort({ date: 1 });
 
       // Build a per-employee holiday set for the requested month so each
@@ -284,7 +286,6 @@ export const getMonthlyAttendance = async (req, res) => {
       const attendanceData = records.map((record) => {
         // Compute resolved status using same logic as getDailyAttendance
         const workingMinutes = Number(record.totalWorkingTime || 0);
-        const minAbsentHours = Number(settings?.minAbsentHours || 180);
 
         const empKey = String(record.employee?._id || '');
         const dateKey = getIstDayKey(new Date(record.date));
@@ -304,7 +305,9 @@ export const getMonthlyAttendance = async (req, res) => {
         } else if (record.manualPayrollStatus === 'full-day') {
           resolvedStatus = 'full-day';
         } else {
-          resolvedStatus = getWorkedDayStatus(workingMinutes, minAbsentHours);
+          resolvedStatus = record.halfDay
+            ? 'half-day'
+            : getWorkedDayStatus(workingMinutes, settings);
         }
 
         return {
@@ -312,6 +315,10 @@ export const getMonthlyAttendance = async (req, res) => {
           employeeId: record.employee?._id?.toString() || '',
           employeeName: record.employee?.name || 'Unknown',
           employeeCode: record.employee?.employeeCode || '',
+          employeeEmail: record.employee?.email || '',
+          department: record.employee?.department || '',
+          role: record.employee?.role || '',
+          designation: record.employee?.designation || '',
           date: record.date,
           checkInTime: record.checkInTime,
           checkOutTime: record.checkOutTime || null,
@@ -514,7 +521,7 @@ export const getAbsenteeList = async (req, res) => {
     // Step 1: Fetch all employees
     const allEmployees = await Employee.find(
       { employmentStatus: { $nin: ['relieved', 'deleting'] } },
-      '_id name email employeeCode'
+      '_id name email employeeCode department role designation'
     );
 
     const settings = await AdminAttendanceSettings.findOne().lean();
@@ -882,7 +889,7 @@ export const getPresentList = async (req, res) => {
 
     const allEmployees = await Employee.find(
       { employmentStatus: { $nin: ['relieved', 'deleting'] } },
-      '_id name email employeeCode'
+      '_id name email employeeCode department role designation'
     );
     const attendanceRecords = await Attendance.find({
       date: { $gte: start, $lte: endOfDay },

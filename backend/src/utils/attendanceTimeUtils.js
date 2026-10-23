@@ -1,12 +1,40 @@
 export const DEFAULT_CHECK_IN_TIME = '09:30';
 export const DEFAULT_BREAK_START_TIME = '13:00';
 export const DEFAULT_BREAK_END_TIME = '14:00';
-export const FULL_DAY_MINUTES = 450;
+export const FULL_DAY_MINUTES = 420;
 
-export const getWorkedDayStatus = (workingMinutes, minAbsentMinutes = 180) => {
+export const getAttendanceThresholds = (settings = {}) => ({
+  fullDayMinutes: Number(settings?.totalWorkingHours ?? settings?.fullDayHours ?? FULL_DAY_MINUTES),
+  absentMinutes: Number(settings?.minAbsentHours ?? 240),
+});
+
+export const getManualFullDayTimes = (attendance, checkInTime, settings = {}) => {
+  const { fullDayMinutes } = getAttendanceThresholds(settings);
+  const sessionDuration = (attendance.recessSessions || []).reduce((total, session) => {
+    const duration =
+      Number(session.duration) ||
+      (session.startTime && session.endTime
+        ? new Date(session.endTime) - new Date(session.startTime)
+        : 0);
+    return total + Math.max(0, duration);
+  }, 0);
+  const totalRecessDuration =
+    Number(attendance.totalRecessDuration) || sessionDuration || 60 * 60 * 1000;
+  return {
+    checkInTime,
+    checkOutTime: new Date(
+      new Date(checkInTime).getTime() + fullDayMinutes * 60000 + totalRecessDuration
+    ),
+    totalWorkingTime: fullDayMinutes,
+    totalRecessDuration,
+  };
+};
+
+export const getWorkedDayStatus = (workingMinutes, settings = {}) => {
+  const { fullDayMinutes, absentMinutes } = getAttendanceThresholds(settings);
   const minutes = Number(workingMinutes || 0);
-  if (minutes < Number(minAbsentMinutes)) return 'absent';
-  if (minutes < FULL_DAY_MINUTES) return 'half-day';
+  if (minutes < absentMinutes) return 'absent';
+  if (minutes < fullDayMinutes) return 'half-day';
   return 'full-day';
 };
 

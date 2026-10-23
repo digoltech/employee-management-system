@@ -7,6 +7,7 @@ import {
   Loader2,
   Lock,
   Mail,
+  Palette,
   Phone,
   Save,
   Settings,
@@ -14,12 +15,17 @@ import {
   User,
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
 import Header from '../../../../components/pageHeader';
+import UISettings from '../../../../components/uiSettings';
+import { useAuth } from '../../../../context/authContext';
 import AdminAttendanceSettings from './adminAttendanceSetting';
 
 const AdminSettings = () => {
+  const { checkProfile } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -35,7 +41,12 @@ const AdminSettings = () => {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordError, setPasswordError] = useState('');
-  const [activeTab, setActiveTab] = useState('profile');
+  const activeTab = ['profile', 'security', 'attendance-settings', 'ui'].includes(
+    searchParams.get('tab')
+  )
+    ? searchParams.get('tab')
+    : 'profile';
+  const setActiveTab = tab => setSearchParams({ tab });
 
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -99,6 +110,7 @@ const AdminSettings = () => {
 
       const data = await response.json();
       setOriginalData(formData);
+      checkProfile(localStorage.getItem('token'), 'admin');
       toast.success(data.message || 'Settings updated successfully.');
     } catch (error) {
       console.error('Error updating admin settings:', error);
@@ -219,7 +231,16 @@ const AdminSettings = () => {
           icon={<Settings className="w-8 h-8 text-primary" />}
         />
         <div className="flex flex-col md:flex-row md:items-center md:justify-center mb-8">
-          <div className="flex space-x-2 p-4 bg-light-card dark:bg-dark-card rounded-lg border border-light-border dark:border-dark-border">
+          <div className="flex flex-wrap gap-2 p-4 bg-light-card dark:bg-dark-card rounded-lg border border-light-border dark:border-dark-border">
+            <button
+              type="button"
+              onClick={() => setActiveTab('ui')}
+              aria-pressed={activeTab === 'ui'}
+              className={`flex items-center gap-2 px-4 py-2 rounded-md transition-all ${activeTab === 'ui' ? 'bg-primary text-white' : 'text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg'}`}
+            >
+              <Palette size={18} />
+              <span>UI</span>
+            </button>
             <button
               onClick={() => setActiveTab('profile')}
               className={`flex items-center gap-2 px-4 py-2 rounded-md transition-all ${
@@ -256,7 +277,9 @@ const AdminSettings = () => {
           </div>
         </div>
 
-        {loading ? (
+        {activeTab === 'ui' ? (
+          <UISettings />
+        ) : loading ? (
           <div className="flex justify-center items-center min-h-[300px]">
             <Loader2 className="w-6 h-6 text-primary animate-spin" />
             <span className="ml-3 text-light-text dark:text-dark-text opacity-70">

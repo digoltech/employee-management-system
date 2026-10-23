@@ -31,6 +31,7 @@ import Settings from '../pages/employee/dashboard/settings';
 import EmployeeSidebar from '../pages/employee/dashboard/sidebar';
 import EmployeeTasks from '../pages/employee/dashboard/tasks';
 import Home from '../pages/home';
+import Profile from '../pages/profile';
 import ProtectedRoute from '../routes/protectedRoute';
 
 const AppRouter = () => {
@@ -46,6 +47,24 @@ const AppRouter = () => {
       <Route path="/unauthorized" element={<h1>Unauthorized Access</h1>} />
 
       {/* Employee Routes */}
+      <Route
+        path="/employee/dashboard/profile"
+        element={
+          <ProtectedRoute allowedRoles={['employee']}>
+            <EmployeeSidebar />
+            <Profile />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/dashboard/profile"
+        element={
+          <ProtectedRoute allowedRoles={['admin']}>
+            <AdminSidebar />
+            <Profile />
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/employee/dashboard/home"
         element={

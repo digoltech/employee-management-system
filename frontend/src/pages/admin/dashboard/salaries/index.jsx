@@ -14,6 +14,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
+import DateDay from '../../../../components/dateDay';
+import EmployeeDetails from '../../../../components/employeeDetails';
 import Header from '../../../../components/pageHeader';
 import { useTheme } from '../../../../context/themeContext';
 import {
@@ -2888,9 +2890,8 @@ const AdminSalaryManagement = () => {
                 <>
                   <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
                     <tr>
-                      <th className="px-4 py-3 text-left font-semibold">Month</th>
                       <th className="px-4 py-3 text-left font-semibold">Employee</th>
-                      <th className="px-4 py-3 text-left font-semibold">Department</th>
+                      <th className="px-4 py-3 text-left font-semibold">Month</th>
                       <th className="px-4 py-3 text-left font-semibold">Full Days</th>
                       <th className="px-4 py-3 text-left font-semibold">Half Days</th>
                       <th className="px-4 py-3 text-left font-semibold">Paid Leaves</th>
@@ -2927,24 +2928,12 @@ const AdminSalaryManagement = () => {
                           key={payroll._id}
                           className="border-t border-light-border/70 dark:border-dark-border/70 hover:bg-light-bg/40 dark:hover:bg-dark-bg/40"
                         >
+                          <td className="px-4 py-3">
+                            <EmployeeDetails employee={employee} />
+                          </td>
                           <td className="px-4 py-3 whitespace-nowrap">
                             {payroll.month}/{payroll.year}
                           </td>
-                          <td className="px-4 py-3 min-w-[220px]">
-                            <button
-                              type="button"
-                              onClick={() => navigate(`/admin/dashboard/employees/${employeeId}`)}
-                              className="text-left"
-                            >
-                              <span className="block font-semibold hover:text-primary">
-                                {employee.name}
-                              </span>
-                              <span className="block text-xs text-light-text/60 dark:text-dark-text/60">
-                                {employee.employeeCode || 'N/A'} · {employee.email}
-                              </span>
-                            </button>
-                          </td>
-                          <td className="px-4 py-3">{employee.department || 'N/A'}</td>
                           <td className="px-4 py-3">{payroll.fullDays || 0}</td>
                           <td className="px-4 py-3">{payroll.halfDays || 0}</td>
                           <td className="px-4 py-3">{payroll.paidLeaves || 0}</td>
@@ -2979,8 +2968,6 @@ const AdminSalaryManagement = () => {
                   <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
                     <tr>
                       <th className="px-4 py-3 text-left font-semibold">Employee</th>
-                      <th className="px-4 py-3 text-left font-semibold">Department</th>
-                      <th className="px-4 py-3 text-left font-semibold">Designation</th>
                       <th className="px-4 py-3 text-left font-semibold">Full Day</th>
                       <th className="px-4 py-3 text-left font-semibold">Half Day</th>
                       <th className="px-4 py-3 text-left font-semibold">Paid Leaves</th>
@@ -3073,18 +3060,7 @@ const AdminSalaryManagement = () => {
                             className="px-4 py-3 cursor-pointer group min-w-[220px]"
                             onClick={() => navigate(`/admin/dashboard/employees/${employee._id}`)}
                           >
-                            <div className="font-medium text-light-text dark:text-dark-text group-hover:text-primary group-hover:underline transition-colors">
-                              {employee.name}
-                            </div>
-                            <div className="text-xs text-light-text/60 dark:text-dark-text/60">
-                              {employee.employeeCode || 'N/A'} · {employee.email}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-light-text/70 dark:text-dark-text/70">
-                            {employee.department || 'N/A'}
-                          </td>
-                          <td className="px-4 py-3 text-light-text/70 dark:text-dark-text/70">
-                            {employee.designation || 'N/A'}
+                            <EmployeeDetails employee={employee} />
                           </td>
                           <td className="px-4 py-3">
                             <button
@@ -3925,7 +3901,8 @@ const AdminSalaryManagement = () => {
                         <table className=" min-w-full text-sm">
                           <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
                             <tr>
-                              <th className="px-4 py-3 text-left font-semibold">Date</th>
+                              <th className="px-4 py-3 text-left font-semibold">Employee</th>
+                              <th className="px-4 py-3 text-left font-semibold">Date & Day</th>
                               <th className="px-4 py-3 text-left font-semibold">Type</th>
                               <th className="px-4 py-3 text-left font-semibold">Amount</th>
                               <th className="px-4 py-3 text-left font-semibold">Status</th>
@@ -3939,7 +3916,7 @@ const AdminSalaryManagement = () => {
                             {!loanDetails ? (
                               <tr>
                                 <td
-                                  colSpan={8}
+                                  colSpan={9}
                                   className="px-4 py-6 text-center text-light-text/60 dark:text-dark-text/60"
                                 >
                                   Select an employee to view loan history.
@@ -3948,7 +3925,7 @@ const AdminSalaryManagement = () => {
                             ) : loanDetails.records.length === 0 ? (
                               <tr>
                                 <td
-                                  colSpan={8}
+                                  colSpan={9}
                                   className="px-4 py-6 text-center text-light-text/60 dark:text-dark-text/60"
                                 >
                                   No loan or advance records for this period.
@@ -3961,14 +3938,10 @@ const AdminSalaryManagement = () => {
                                   className="border-t border-light-border/70 dark:border-dark-border/70"
                                 >
                                   <td className="px-4 py-3">
-                                    {record.transactionDate
-                                      ? new Date(record.transactionDate).toLocaleDateString(
-                                          'en-IN',
-                                          {
-                                            timeZone: 'Asia/Kolkata',
-                                          }
-                                        )
-                                      : 'N/A'}
+                                    <EmployeeDetails employee={loanDetails?.employee || {}} />
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <DateDay value={record.transactionDate} />
                                   </td>
                                   <td className="px-4 py-3">{record.type || 'N/A'}</td>
                                   <td className="px-4 py-3">
@@ -4109,7 +4082,8 @@ const AdminSalaryManagement = () => {
                         <table className="min-w-full text-sm">
                           <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
                             <tr>
-                              <th className="px-4 py-3 text-left font-semibold">Date</th>
+                              <th className="px-4 py-3 text-left font-semibold">Employee</th>
+                              <th className="px-4 py-3 text-left font-semibold">Date & Day</th>
                               <th className="px-4 py-3 text-left font-semibold">Days</th>
                               <th className="px-4 py-3 text-left font-semibold">Type</th>
                               <th className="px-4 py-3 text-left font-semibold">
@@ -4117,7 +4091,6 @@ const AdminSalaryManagement = () => {
                               </th>
                               <th className="px-4 py-3 text-left font-semibold">Amount</th>
                               <th className="px-4 py-3 text-left font-semibold">Remarks</th>
-                              <th className="px-4 py-3 text-left font-semibold">Actions</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -4151,11 +4124,12 @@ const AdminSalaryManagement = () => {
                                     className="border-t border-light-border/70 dark:border-dark-border/70"
                                   >
                                     <td className="px-4 py-3">
-                                      {record.startDate
-                                        ? new Date(record.startDate).toLocaleDateString('en-IN', {
-                                            timeZone: 'Asia/Kolkata',
-                                          })
-                                        : 'N/A'}
+                                      <EmployeeDetails
+                                        employee={paidLeaveDetails?.employee || {}}
+                                      />
+                                    </td>
+                                    <td className="px-4 py-3">
+                                      <DateDay value={record.startDate} />
                                     </td>
                                     <td className="px-4 py-3">{Number(record.paidDays || 0)}</td>
                                     <td className="px-4 py-3">{record.leaveMode || 'N/A'}</td>
@@ -4175,18 +4149,20 @@ const AdminSalaryManagement = () => {
                       <table className="min-w-full text-sm">
                         <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
                           <tr>
-                            <th className="px-4 py-3 text-left font-semibold">Date</th>
+                            <th className="px-4 py-3 text-left font-semibold">Employee</th>
+                            <th className="px-4 py-3 text-left font-semibold">Date & Day</th>
                             <th className="px-4 py-3 text-left font-semibold">Days</th>
                             <th className="px-4 py-3 text-left font-semibold">Rate / Day</th>
                             <th className="px-4 py-3 text-left font-semibold">Amount</th>
                             <th className="px-4 py-3 text-left font-semibold">Remarks</th>
+                            <th className="px-4 py-3 text-left font-semibold">Actions</th>
                           </tr>
                         </thead>
                         <tbody>
                           {!paidLeaveDetails?.encashmentRecords?.length ? (
                             <tr>
                               <td
-                                colSpan={5}
+                                colSpan={7}
                                 className="px-4 py-6 text-center text-light-text/60 dark:text-dark-text/60"
                               >
                                 No leave encashment records for this period.
@@ -4199,11 +4175,10 @@ const AdminSalaryManagement = () => {
                                 className="border-t border-light-border/70 dark:border-dark-border/70"
                               >
                                 <td className="px-4 py-3">
-                                  {record.transactionDate
-                                    ? new Date(record.transactionDate).toLocaleDateString('en-IN', {
-                                        timeZone: 'Asia/Kolkata',
-                                      })
-                                    : 'N/A'}
+                                  <EmployeeDetails employee={paidLeaveDetails?.employee || {}} />
+                                </td>
+                                <td className="px-4 py-3">
+                                  <DateDay value={record.transactionDate} />
                                 </td>
                                 <td className="px-4 py-3">
                                   {Number(record.breakdown?.encashmentDays || 0)}
@@ -4462,7 +4437,8 @@ const AdminSalaryManagement = () => {
                         <table className="min-w-full text-sm">
                           <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
                             <tr>
-                              <th className="px-4 py-3 text-left font-semibold">Date</th>
+                              <th className="px-4 py-3 text-left font-semibold">Employee</th>
+                              <th className="px-4 py-3 text-left font-semibold">Date & Day</th>
                               <th className="px-4 py-3 text-left font-semibold">Type</th>
                               <th className="px-4 py-3 text-left font-semibold">Amount</th>
                               <th className="px-4 py-3 text-left font-semibold">Remarks</th>
@@ -4472,7 +4448,7 @@ const AdminSalaryManagement = () => {
                             {!extraDetails ? (
                               <tr>
                                 <td
-                                  colSpan={4}
+                                  colSpan={5}
                                   className="px-4 py-6 text-center text-light-text/60 dark:text-dark-text/60"
                                 >
                                   Select an employee to view extras.
@@ -4481,7 +4457,7 @@ const AdminSalaryManagement = () => {
                             ) : extraDetails.records.length === 0 ? (
                               <tr>
                                 <td
-                                  colSpan={4}
+                                  colSpan={5}
                                   className="px-4 py-6 text-center text-light-text/60 dark:text-dark-text/60"
                                 >
                                   No extras recorded for this period.
@@ -4494,14 +4470,10 @@ const AdminSalaryManagement = () => {
                                   className="border-t border-light-border/70 dark:border-dark-border/70"
                                 >
                                   <td className="px-4 py-3">
-                                    {record.transactionDate
-                                      ? new Date(record.transactionDate).toLocaleDateString(
-                                          'en-IN',
-                                          {
-                                            timeZone: 'Asia/Kolkata',
-                                          }
-                                        )
-                                      : 'N/A'}
+                                    <EmployeeDetails employee={extraDetails?.employee || {}} />
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <DateDay value={record.transactionDate} />
                                   </td>
                                   <td className="px-4 py-3">
                                     <div className="flex flex-col">

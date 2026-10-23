@@ -15,6 +15,7 @@ import {
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 
+import DateDay from '../../../../components/dateDay';
 import Header from '../../../../components/pageHeader';
 
 const BASE_URL = import.meta.env.VITE_BACKEND_URL;
@@ -363,11 +364,11 @@ const AdminHolidays = () => {
                 <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/70 dark:text-dark-text/70">
                   <tr>
                     <th className="text-left py-3 px-4 font-semibold">Template Name</th>
+                    <th className="px-4 py-3 text-left font-semibold">Created On — Date & Day</th>
                     <th className="text-left py-3 px-4 font-semibold">Year</th>
                     <th className="text-left py-3 px-4 font-semibold">Type</th>
                     <th className="text-left py-3 px-4 font-semibold">Holidays</th>
                     <th className="text-left py-3 px-4 font-semibold">Assigned</th>
-                    <th className="text-left py-3 px-4 font-semibold">Created On</th>
                     <th className="text-center py-3 px-4 font-semibold">Actions</th>
                   </tr>
                 </thead>
@@ -384,6 +385,9 @@ const AdminHolidays = () => {
                             {tpl.description}
                           </div>
                         ) : null}
+                      </td>
+                      <td className="px-4 py-3">
+                        <DateDay value={tpl.createdAt} />
                       </td>
                       <td className="py-3 px-4 text-light-text dark:text-dark-text">{tpl.year}</td>
                       <td className="py-3 px-4">
@@ -415,9 +419,6 @@ const AdminHolidays = () => {
                             </button>
                           );
                         })()}
-                      </td>
-                      <td className="py-3 px-4 text-light-text dark:text-dark-text">
-                        {formatDate(tpl.createdAt)}
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center justify-center gap-2">

@@ -1,7 +1,8 @@
 import { Loader2, XCircle } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
+
+import EmployeeDetails from '../../../../../components/employeeDetails';
 
 const AbsentEmployees = ({ startDate, endDate }) => {
   const [absentList, setAbsentList] = useState([]);
@@ -71,9 +72,7 @@ const AbsentEmployees = ({ startDate, endDate }) => {
           <table className="admin-sticky-columns min-w-full text-left text-light-text dark:text-dark-text">
             <thead className="bg-light-bg/50 dark:bg-dark-bg/50">
               <tr>
-                <th className="px-4 py-2 font-medium">Employee ID</th>
-                <th className="px-4 py-2 font-medium">Employee Name</th>
-                <th className="px-4 py-2 font-medium">Employee Email</th>
+                <th className="px-4 py-3 text-left font-semibold">Employee</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-light-border dark:divide-dark-border">
@@ -82,23 +81,9 @@ const AbsentEmployees = ({ startDate, endDate }) => {
                   key={employee._id}
                   className="hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors"
                 >
-                  <td className="px-4 py-2">
-                    <Link
-                      to={`/admin/dashboard/employees/${employee._id}`}
-                      className="font-medium text-light-text dark:text-dark-text hover:text-primary transition-colors"
-                    >
-                      {employee.employeeCode || 'ID Pending'}
-                    </Link>
+                  <td className="px-4 py-3">
+                    <EmployeeDetails employee={employee} />
                   </td>
-                  <td className="px-4 py-2">
-                    <Link
-                      to={`/admin/dashboard/employees/${employee._id}`}
-                      className="font-medium text-light-text dark:text-dark-text hover:text-primary transition-colors"
-                    >
-                      {employee.name || 'N/A'}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-2">{employee.email || 'N/A'}</td>
                 </tr>
               ))}
             </tbody>

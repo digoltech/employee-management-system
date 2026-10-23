@@ -5,17 +5,17 @@ const AdminAttendanceSettingsSchema = new mongoose.Schema(
     lateByMinutes: {
       type: Number,
       required: true,
-      default: 20, // Default value, admin can change it
+      default: 15, // Default value, admin can change it
     },
     totalWorkingHours: {
       type: Number,
       required: true,
-      default: 480, // Default required working minutes in a day
+      default: 420, // Default required working minutes in a day
     },
     fullDayHours: {
       type: Number,
       required: true,
-      default: 450, // Full-day payroll credit starts at 7 hours 30 minutes
+      default: 420, // Full-day payroll credit starts at 7 worked hours
     },
     halfDayHours: {
       type: Number,
@@ -25,7 +25,7 @@ const AdminAttendanceSettingsSchema = new mongoose.Schema(
     minAbsentHours: {
       type: Number,
       required: true,
-      default: 180, // If employee works less than this minutes, they are absent (3 hours)
+      default: 240, // Under 4 worked hours is absent
     },
     maxLateCheckIns: {
       type: Number,

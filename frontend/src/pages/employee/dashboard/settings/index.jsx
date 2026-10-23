@@ -1,10 +1,12 @@
 import 'react-toastify/dist/ReactToastify.css';
 
-import { Building, CreditCard, Shield, User, UserCog } from 'lucide-react';
+import { Building, CreditCard, Palette, Shield, User, UserCog } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
 import Header from '../../../../components/pageHeader';
+import UISettings from '../../../../components/uiSettings';
 
 const Settings = () => {
   const IST_OFFSET_MINUTES = 330;
@@ -14,7 +16,17 @@ const Settings = () => {
     const shifted = new Date(date.getTime() + IST_OFFSET_MINUTES * 60 * 1000);
     return shifted.toISOString().split('T')[0];
   };
-  const [activeTab, setActiveTab] = useState('personalInfo');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = [
+    'personalInfo',
+    'professionalInfo',
+    'bankAccountInfo',
+    'identificationInfo',
+    'ui',
+  ].includes(searchParams.get('tab'))
+    ? searchParams.get('tab')
+    : 'personalInfo';
+  const setActiveTab = tab => setSearchParams({ tab });
   const [formData, setFormData] = useState({
     personalInfo: {
       name: '',
@@ -109,6 +121,7 @@ const Settings = () => {
   }, []);
 
   const tabs = [
+    { id: 'ui', label: 'UI', icon: Palette, color: 'text-primary' },
     {
       id: 'personalInfo',
       label: 'Personal Info',
@@ -205,7 +218,7 @@ const Settings = () => {
 
         {/* Tabs */}
         <div className="bg-light-card dark:bg-dark-card rounded-2xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border">
-          <div className="flex flex-col md:flex-row gap-4 mb-8">
+          <div className="flex flex-wrap gap-2 mb-8">
             {tabs.map(tab => (
               <button
                 key={tab.id}
@@ -224,7 +237,9 @@ const Settings = () => {
 
           {/* Content */}
           <div className="bg-light-bg dark:bg-dark-bg rounded-xl p-6">
-            {loading ? (
+            {activeTab === 'ui' ? (
+              <UISettings />
+            ) : loading ? (
               <div className="flex justify-center items-center h-64">
                 <div className="text-light-text dark:text-dark-text opacity-70">
                   Loading profile data...

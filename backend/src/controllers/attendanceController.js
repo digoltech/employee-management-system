@@ -255,7 +255,7 @@ export const checkIn = async (req, res) => {
     }
 
     const salaryGraceMinutes = timeToMinutes(payrollSettings?.penalties?.graceTime);
-    const lateByMinutes = salaryGraceMinutes ?? settings.lateByMinutes ?? 20;
+    const lateByMinutes = salaryGraceMinutes ?? settings.lateByMinutes ?? 15;
     const isLate = delayInMinutes > lateByMinutes;
 
     // Persist the photo before accepting attendance. Failed submissions leave no late-arrival records.
@@ -523,8 +523,7 @@ export const checkOut = async (req, res) => {
     });
     attendance.totalWorkingTime = totalWorkingTimeInMinutes; // Save total working time in minutes to database
 
-    attendance.halfDay =
-      getWorkedDayStatus(totalWorkingTimeInMinutes, settings?.minAbsentHours ?? 180) === 'half-day';
+    attendance.halfDay = getWorkedDayStatus(totalWorkingTimeInMinutes, settings) === 'half-day';
 
     await attendance.save();
 
@@ -571,6 +570,9 @@ export const updateAttendance = async (req, res) => {
         breakStartTime: settings?.breakStartTime,
         breakEndTime: settings?.breakEndTime,
       });
+      attendance.halfDay = attendance.manualPayrollStatus
+        ? attendance.manualPayrollStatus === 'half-day'
+        : getWorkedDayStatus(attendance.totalWorkingTime, settings) === 'half-day';
     }
 
     await attendance.save();

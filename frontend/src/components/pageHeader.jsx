@@ -1,84 +1,42 @@
-import { ChevronDown, ClipboardList, LogOut, Menu, Moon, Settings, Sun } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import {
+  ChevronDown,
+  ClipboardList,
+  LogOut,
+  Menu,
+  Moon,
+  Settings,
+  Sun,
+  UserRound,
+} from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
 import { twMerge } from 'tailwind-merge';
 
 import { useAuth } from '../context/authContext';
 import { useTheme } from '../context/themeContext';
+import ThemePicker from './themePicker';
 
 const Header = ({ title = 'Dashboard', description = '', className = '', icon = null }) => {
-  const BASE_URL = import.meta.env.VITE_BACKEND_URL;
   const { theme, toggleTheme } = useTheme();
-  const { logout } = useAuth();
+  const {
+    logout,
+    accountProfile,
+    profileLoading: isLoading,
+    profileError,
+    userRole,
+    email,
+  } = useAuth();
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [userData, setUserData] = useState({
-    username: 'User',
-    role: 'Guest',
-    id: '1236985254',
-    email: 'user@theonebranding.com',
-    employeeCode: '',
-  });
-  const [isLoading, setIsLoading] = useState(true);
-  // eslint-disable-next-line unused-imports/no-unused-vars
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    const fetchUserData = async () => {
-      try {
-        setIsLoading(true);
-        const role = localStorage.getItem('role');
-        const token = localStorage.getItem('token');
-
-        if (!token) throw new Error('No authentication token found');
-        if (!role || !['employee', 'admin'].includes(role)) {
-          throw new Error(`Invalid or missing role: ${role}`);
-        }
-
-        const endpoint =
-          role === 'employee' ? `${BASE_URL}/employee/my-profile` : `${BASE_URL}/admin/my-profile`;
-
-        const response = await fetch(endpoint, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        });
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          throw new Error(`Failed to fetch user data: ${response.status} ${errorText}`);
-        }
-
-        const result = await response.json();
-        const data = result.employee || result.admin || result || {};
-
-        setUserData({
-          username: data.name || data.username || 'User',
-          role: data.role || role || 'Guest',
-          id: data._id || '',
-          email: data.email || 'user@example.com',
-          employeeCode: data.employeeCode || 'N/A',
-        });
-      } catch (err) {
-        setError(err.message);
-        toast.error(err.message, { position: 'top-right', autoClose: 3000 });
-        setUserData({
-          username: 'User',
-          role: 'Guest',
-          id: '',
-          email: 'user@example.com',
-          employeeCode: 'N/A',
-        });
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchUserData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const triggerRef = useRef(null);
+  const dashboardPath = userRole === 'admin' ? '/admin/dashboard' : '/employee/dashboard';
+  const userData = {
+    username: accountProfile?.name || accountProfile?.username || 'My account',
+    email: accountProfile?.email || email || '',
+    employeeCode: accountProfile?.employeeCode || '',
+    role: accountProfile?.role || userRole || '',
+    department: accountProfile?.department || '',
+  };
 
   useEffect(() => {
     const handleClickOutside = event => {
@@ -87,14 +45,24 @@ const Header = ({ title = 'Dashboard', description = '', className = '', icon = 
       }
     };
 
+    const handleEscape = event => {
+      if (event.key === 'Escape' && dropdownOpen) {
+        setDropdownOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, [dropdownOpen]);
 
   const handleSettings = e => {
     e.stopPropagation();
     setDropdownOpen(false);
-    navigate('/employee/dashboard/settings', { state: { userData } });
+    navigate(dashboardPath + '/settings');
   };
 
   const handleLogout = e => {
@@ -106,7 +74,7 @@ const Header = ({ title = 'Dashboard', description = '', className = '', icon = 
   return (
     <header
       className={twMerge(
-        'w-full px-6 py-5 flex items-center justify-between bg-light-bg dark:bg-dark-card text-light-text dark:text-dark-text shadow-md rounded-xl mb-6 transition-all duration-300',
+        'relative z-30 w-full px-4 sm:px-6 py-5 flex flex-wrap gap-4 items-center justify-between bg-light-bg dark:bg-dark-card text-light-text dark:text-dark-text shadow-md rounded-xl mb-6 transition-all duration-300',
         className
       )}
     >
@@ -126,7 +94,7 @@ const Header = ({ title = 'Dashboard', description = '', className = '', icon = 
           </div>
         )}
         <div>
-          <h1 className="text-3xl font-bold transition-colors duration-300">{title}</h1>
+          <h1 className="text-xl sm:text-3xl font-bold transition-colors duration-300">{title}</h1>
           {description && (
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 transition-colors duration-300">
               {description}
@@ -136,7 +104,7 @@ const Header = ({ title = 'Dashboard', description = '', className = '', icon = 
       </div>
 
       {/* Controls */}
-      <div className="flex items-center gap-4 relative">
+      <div className="flex items-center gap-2 sm:gap-4 relative ml-auto">
         {userData.role?.toLowerCase() === 'admin' && (
           <button
             onClick={() => navigate('/admin/dashboard/reports?tab=attendance-master')}
@@ -171,13 +139,17 @@ const Header = ({ title = 'Dashboard', description = '', className = '', icon = 
         {/* Enhanced User dropdown */}
         <div className="relative dropdown-container">
           <button
+            ref={triggerRef}
+            aria-label="Open account menu"
+            aria-expanded={dropdownOpen}
+            aria-controls="account-dropdown"
             onClick={() => setDropdownOpen(prev => !prev)}
             className="flex items-center gap-3 px-4 py-2 bg-light-card dark:bg-dark-card rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-300 shadow-sm hover:shadow-md"
           >
             <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-primary-dark text-white flex items-center justify-center font-semibold uppercase shadow-inner">
               {isLoading ? '...' : userData.username.charAt(0)}
             </div>
-            <div className="flex flex-col text-left">
+            <div className="hidden md:flex flex-col text-left max-w-52">
               <span className="text-base font-medium transition-colors duration-300">
                 {isLoading ? 'Loading...' : userData.username}
               </span>
@@ -195,44 +167,69 @@ const Header = ({ title = 'Dashboard', description = '', className = '', icon = 
             />
           </button>
 
-          {/* Enhanced dropdown menu with animations */}
           {dropdownOpen && (
-            <div className="absolute right-0 mt-3 w-72 bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border rounded-xl shadow-xl z-50 overflow-hidden transition-all duration-300 animate-fadeIn">
-              <div className="px-6 py-5 border-b border-gray-200 dark:border-dark-border bg-gray-50 dark:bg-gray-800">
-                <p className="text-base font-semibold">{userData.username}</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400 truncate mt-1">
-                  {userData.email}{' '}
-                  {userData.employeeCode && userData.employeeCode !== 'N/A'
-                    ? `· ${userData.employeeCode}`
-                    : ''}
-                </p>
-                <div className="flex items-center mt-2">
-                  <span className="inline-block w-2 h-2 rounded-full bg-green-500 mr-2"></span>
-                  <p className="text-sm font-medium text-green-600 dark:text-green-400">
-                    {userData.role.charAt(0).toUpperCase() + userData.role.slice(1)}
+            <div
+              id="account-dropdown"
+              className="absolute right-0 mt-3 w-80 max-w-[calc(100vw-2rem)] max-h-[75vh] overflow-y-auto rounded-xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card shadow-xl z-50"
+            >
+              <div className="p-5 border-b border-light-border dark:border-dark-border">
+                <p className="font-semibold break-words">{userData.username}</p>
+                {profileError ? (
+                  <p className="text-xs text-red-600 dark:text-red-300 mt-2">
+                    Account details unavailable. Open Profile to retry.
                   </p>
+                ) : null}
+                <dl className="mt-3 space-y-2 text-xs">
+                  {[
+                    ['Employee code', userData.employeeCode],
+                    ['Email', userData.email],
+                    ['Role', userData.role],
+                    ['Department', userData.department],
+                  ].map(([label, value]) => (
+                    <div key={label} className="grid grid-cols-[6rem_1fr] gap-2">
+                      <dt className="text-light-text/60 dark:text-dark-text/60">{label}</dt>
+                      <dd className="break-words [overflow-wrap:anywhere]">
+                        {isLoading ? 'Loading…' : value || 'Not assigned'}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <div className="p-4 border-b border-light-border dark:border-dark-border">
+                <p className="text-xs font-medium mb-3">Theme</p>
+                <ThemePicker />
+              </div>
+              <div className="py-2 text-sm">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDropdownOpen(false);
+                    navigate(dashboardPath + '/profile');
+                  }}
+                  className="min-h-11 flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-light-bg dark:hover:bg-dark-bg focus-visible:outline focus-visible:outline-primary"
+                >
+                  <UserRound className="h-4 w-4" />
+                  Profile
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSettings}
+                  className="min-h-11 flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-light-bg dark:hover:bg-dark-bg focus-visible:outline focus-visible:outline-primary"
+                >
+                  <Settings className="h-4 w-4" />
+                  Settings
+                </button>
+                <div className="mt-2 border-t border-light-border dark:border-dark-border pt-2">
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="min-h-11 flex w-full items-center gap-3 px-5 py-3 text-left text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 focus-visible:outline focus-visible:outline-primary"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Logout
+                  </button>
                 </div>
               </div>
-              <ul className="py-2 text-sm">
-                <li>
-                  <button
-                    onClick={handleSettings}
-                    className="flex items-center gap-3 px-6 py-3 hover:bg-gray-100 dark:hover:bg-gray-700 w-full text-left transition-colors duration-200"
-                  >
-                    <Settings className="w-5 h-5" />
-                    <span>Account Settings</span>
-                  </button>
-                </li>
-                <li className="border-t border-gray-200 dark:border-dark-border mt-1">
-                  <button
-                    onClick={handleLogout}
-                    className="flex items-center gap-3 px-6 py-3 hover:bg-red-50 dark:hover:bg-red-900/20 text-red-500 dark:text-red-400 w-full text-left transition-colors duration-200"
-                  >
-                    <LogOut className="w-5 h-5" />
-                    <span>Logout</span>
-                  </button>
-                </li>
-              </ul>
             </div>
           )}
         </div>

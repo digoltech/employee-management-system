@@ -4,6 +4,8 @@ import { Calculator, CheckCircle2, FileSpreadsheetIcon, Loader2, Search, X } fro
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 
+import EmployeeDetails from '../../../../components/employeeDetails';
+
 const AdminPayroll = () => {
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
   const [employees, setEmployees] = useState([]);
@@ -728,10 +730,7 @@ const AdminPayroll = () => {
                         className="border-t border-light-border dark:border-dark-border"
                       >
                         <td className="px-4 py-3">
-                          <p className="font-medium">{employee.name}</p>
-                          <p className="text-xs text-light-text/60 dark:text-dark-text/60">
-                            {employee.email}
-                          </p>
+                          <EmployeeDetails employee={employee} />
                         </td>
                         <td className="px-4 py-3">₹{payroll?.baseSalary?.toFixed(2) || '0.00'}</td>
                         <td className="px-4 py-3">₹{payroll?.totalSalary?.toFixed(2) || '0.00'}</td>

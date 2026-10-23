@@ -2,6 +2,9 @@ import { Clock, Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 
+import DateDay from '../../../../../components/dateDay';
+import EmployeeDetails from '../../../../../components/employeeDetails';
+
 const CheckedInEmployees = ({ selectedDate }) => {
   const [checkedInList, setCheckedInList] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -85,7 +88,7 @@ const CheckedInEmployees = ({ selectedDate }) => {
   }, []);
 
   const getRemainingToPresentSeconds = employee => {
-    const threshold = Number(employee.fullDayThresholdMinutes || 450);
+    const threshold = Number(employee.fullDayThresholdMinutes || 420);
     const remainingMinutes = Number(employee.remainingToPresentMinutes ?? threshold);
     const elapsedSeconds = Math.max(Math.floor((now - employee.fetchedAt) / 1000), 0);
     return Math.max(remainingMinutes * 60 - elapsedSeconds, 0);
@@ -137,8 +140,8 @@ const CheckedInEmployees = ({ selectedDate }) => {
           <table className="admin-sticky-columns min-w-full text-left text-light-text dark:text-dark-text">
             <thead className="bg-light-bg/50 dark:bg-dark-bg/50">
               <tr>
-                <th className="px-4 py-2 font-medium">Employee ID</th>
-                <th className="px-4 py-2 font-medium">Employee Name</th>
+                <th className="px-4 py-3 text-left font-semibold">Employee</th>
+                <th className="px-4 py-3 text-left font-semibold">Date & Day</th>
                 <th className="px-4 py-2 font-medium">Check-in Time</th>
                 <th className="px-4 py-2 font-medium">Status</th>
               </tr>
@@ -149,8 +152,12 @@ const CheckedInEmployees = ({ selectedDate }) => {
                   key={`${employee.employeeId}_${employee.date}`}
                   className="hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors"
                 >
-                  <td className="px-4 py-2">{employee.employeeCode || 'ID Pending'}</td>
-                  <td className="px-4 py-2">{employee.employeeName || 'N/A'}</td>
+                  <td className="px-4 py-3">
+                    <EmployeeDetails employee={employee} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <DateDay value={employee.date || selectedDate} />
+                  </td>
                   <td className="px-4 py-2">{formatTime(employee.originalCheckInTime)}</td>
                   <td className="px-4 py-2">
                     <span

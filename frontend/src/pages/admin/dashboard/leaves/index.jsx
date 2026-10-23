@@ -26,6 +26,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
+import DateDay from '../../../../components/dateDay';
+import EmployeeDetails from '../../../../components/employeeDetails';
 import Header from '../../../../components/pageHeader';
 
 const AdminLeaveManagement = () => {
@@ -659,11 +661,11 @@ const AdminLeaveManagement = () => {
             <thead className="bg-sky-50 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/70 dark:text-dark-text/60">
               <tr>
                 <th className="px-4 py-3 text-left font-semibold">Leave Name</th>
+                <th className="px-4 py-3 text-left font-semibold">Effective Date & Day</th>
                 <th className="px-4 py-3 text-left font-semibold">Auto Allocation</th>
                 <th className="px-4 py-3 text-left font-semibold">Carry Forward</th>
-                <th className="px-4 py-3 text-left font-semibold">Effective Date</th>
                 <th className="px-4 py-3 text-left font-semibold">Leave Encashment</th>
-                <th className="px-4 py-3 text-left font-semibold">Created On</th>
+                <th className="px-4 py-3 text-left font-semibold">Created On — Date & Day</th>
                 <th className="px-4 py-3 text-left font-semibold">Action</th>
               </tr>
             </thead>
@@ -682,6 +684,9 @@ const AdminLeaveManagement = () => {
                   <tr key={template._id} className="text-light-text dark:text-dark-text">
                     <td className="px-4 py-3 font-medium">{template.name}</td>
                     <td className="px-4 py-3">
+                      <DateDay value={template.effectiveDate || template.createdAt} />
+                    </td>
+                    <td className="px-4 py-3">
                       {template.autoAllocationPeriod === 'yearly'
                         ? `Every Calendar Year ${template.autoAllocationCount || 0}`
                         : `Every Month ${template.autoAllocationCount || 0}`}
@@ -692,18 +697,10 @@ const AdminLeaveManagement = () => {
                         : `End Of Every Month ${template.carryForwardCount || 0}`}
                     </td>
                     <td className="px-4 py-3">
-                      {format(
-                        new Date(template.effectiveDate || template.createdAt),
-                        'dd MMM yyyy'
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
                       {template.encashmentAllowed ? 'Allowed' : 'Not Allowed'}
                     </td>
                     <td className="px-4 py-3">
-                      {template.createdAt
-                        ? format(new Date(template.createdAt), 'dd MMM yyyy')
-                        : '—'}
+                      <DateDay value={template.createdAt} />
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
@@ -754,10 +751,7 @@ const AdminLeaveManagement = () => {
           <table className="min-w-full text-sm">
             <thead className="bg-sky-50 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/70 dark:text-dark-text/60">
               <tr>
-                <th className="px-4 py-3 text-left font-semibold">Emp ID</th>
-                <th className="px-4 py-3 text-left font-semibold">Employee Name</th>
-                <th className="px-4 py-3 text-left font-semibold">Department</th>
-                <th className="px-4 py-3 text-left font-semibold">Designation</th>
+                <th className="px-4 py-3 text-left font-semibold">Employee</th>
                 <th className="px-4 py-3 text-left font-semibold">Allotted Templates</th>
               </tr>
             </thead>
@@ -765,7 +759,7 @@ const AdminLeaveManagement = () => {
               {assignmentsLoading ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={2}
                     className="px-4 py-6 text-center text-sm text-light-text/70 dark:text-dark-text/70"
                   >
                     Loading allotments...
@@ -774,10 +768,9 @@ const AdminLeaveManagement = () => {
               ) : employeeAssignments.length > 0 ? (
                 employeeAssignments.map(emp => (
                   <tr key={emp._id} className="text-light-text dark:text-dark-text">
-                    <td className="px-4 py-3 font-medium">{emp.employeeCode || '—'}</td>
-                    <td className="px-4 py-3 font-medium">{emp.name}</td>
-                    <td className="px-4 py-3">{emp.department || '—'}</td>
-                    <td className="px-4 py-3">{emp.designation || '—'}</td>
+                    <td className="px-4 py-3">
+                      <EmployeeDetails employee={emp} />
+                    </td>
                     <td className="px-4 py-3">
                       {Array.isArray(emp.templates) && emp.templates.length > 0 ? (
                         <div className="flex flex-wrap gap-1.5">
@@ -799,7 +792,7 @@ const AdminLeaveManagement = () => {
               ) : (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={2}
                     className="px-4 py-6 text-center text-sm text-light-text/70 dark:text-dark-text/70"
                   >
                     No employee assignments found.

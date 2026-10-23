@@ -3,6 +3,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Slide, toast, ToastContainer } from 'react-toastify';
 
+import CurrentEmployeeDetails from '../../../../components/currentEmployeeDetails';
+import DateDay from '../../../../components/dateDay';
 import Modal from '../../../../components/Modal';
 import Header from '../../../../components/pageHeader';
 
@@ -346,9 +348,8 @@ const EmployeeDailyWork = () => {
                 <table className="min-w-full text-sm">
                   <thead className="bg-light-bg dark:bg-dark-bg">
                     <tr>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Date
-                      </th>
+                      <th className="px-4 py-3 text-left font-semibold">Employee</th>
+                      <th className="px-4 py-3 text-left font-semibold">Date & Day</th>
                       <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
                         View
                       </th>
@@ -363,8 +364,11 @@ const EmployeeDailyWork = () => {
                         key={item._id}
                         className="border-t border-light-border/70 dark:border-dark-border/70"
                       >
-                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          {new Date(item.reportDate).toLocaleDateString('en-GB')}
+                        <td className="px-4 py-3">
+                          <CurrentEmployeeDetails />
+                        </td>
+                        <td className="px-4 py-3">
+                          <DateDay value={item.reportDate} />
                         </td>
                         <td className="px-4 py-3 text-light-text dark:text-dark-text">
                           <button

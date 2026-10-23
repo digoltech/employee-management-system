@@ -2,6 +2,9 @@ import { ClockArrowDown, Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 
+import DateDay from '../../../../../components/dateDay';
+import EmployeeDetails from '../../../../../components/employeeDetails';
+
 const HalfDayEmployees = ({ startDate, endDate }) => {
   const [halfDayList, setHalfDayList] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -41,6 +44,8 @@ const HalfDayEmployees = ({ startDate, endDate }) => {
           return entry.halfDay === true;
         })
         .map(entry => ({
+          ...entry,
+          rawDate: entry.date || entry.originalCheckInTime,
           date:
             entry.checkInTime !== 'N/A'
               ? new Date(entry.checkInTime).toLocaleDateString('en-GB')
@@ -91,9 +96,8 @@ const HalfDayEmployees = ({ startDate, endDate }) => {
           <table className="admin-sticky-columns min-w-full text-left text-light-text dark:text-dark-text">
             <thead className="bg-light-bg/50 dark:bg-dark-bg/50">
               <tr>
-                <th className="px-4 py-2 font-medium">Date</th>
-                <th className="px-4 py-2 font-medium">Employee</th>
-                <th className="px-4 py-2 font-medium">Employee ID</th>
+                <th className="px-4 py-3 text-left font-semibold">Employee</th>
+                <th className="px-4 py-3 text-left font-semibold">Date & Day</th>
                 <th className="px-4 py-2 font-medium">Check In</th>
                 <th className="px-4 py-2 font-medium">Check Out</th>
                 <th className="px-4 py-2 font-medium">Hours Worked</th>
@@ -105,9 +109,12 @@ const HalfDayEmployees = ({ startDate, endDate }) => {
                   key={index}
                   className="hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors"
                 >
-                  <td className="px-4 py-2">{entry.date}</td>
-                  <td className="px-4 py-2">{entry.employeeName}</td>
-                  <td className="px-4 py-2">{entry.employeeCode || 'ID Pending'}</td>
+                  <td className="px-4 py-3">
+                    <EmployeeDetails employee={entry} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <DateDay value={entry.rawDate} />
+                  </td>
                   <td className="px-4 py-2">{entry.checkInTime}</td>
                   <td className="px-4 py-2">{entry.checkOutTime}</td>
                   <td className="px-4 py-2">{entry.hoursWorked}</td>

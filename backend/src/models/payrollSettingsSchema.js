@@ -49,7 +49,7 @@ const payrollSettingsSchema = new mongoose.Schema(
       },
       graceTime: {
         type: String,
-        default: '00:20',
+        default: '00:15',
       },
     },
     extras: {

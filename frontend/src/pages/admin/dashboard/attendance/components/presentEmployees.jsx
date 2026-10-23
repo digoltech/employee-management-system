@@ -3,6 +3,8 @@ import 'react-toastify/dist/ReactToastify.css';
 import { CheckCircle, Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
+
+import EmployeeDetails from '../../../../../components/employeeDetails';
 const PresentEmployees = ({ startDate, endDate }) => {
   const [presentList, setPresentList] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -69,9 +71,7 @@ const PresentEmployees = ({ startDate, endDate }) => {
           <table className="admin-sticky-columns min-w-full text-left text-light-text dark:text-dark-text">
             <thead className="bg-light-bg/50 dark:bg-dark-bg/50">
               <tr>
-                <th className="px-4 py-2 font-medium">Employee ID</th>
-                <th className="px-4 py-2 font-medium">Employee Name</th>
-                <th className="px-4 py-2 font-medium">Employee Email</th>
+                <th className="px-4 py-3 text-left font-semibold">Employee</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-light-border dark:divide-dark-border">
@@ -80,9 +80,9 @@ const PresentEmployees = ({ startDate, endDate }) => {
                   key={employee._id}
                   className="hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors"
                 >
-                  <td className="px-4 py-2">{employee.employeeCode || 'ID Pending'}</td>
-                  <td className="px-4 py-2">{employee.name || 'N/A'}</td>
-                  <td className="px-4 py-2">{employee.email || 'N/A'}</td>
+                  <td className="px-4 py-3">
+                    <EmployeeDetails employee={employee} />
+                  </td>
                 </tr>
               ))}
             </tbody>

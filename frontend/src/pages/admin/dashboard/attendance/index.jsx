@@ -11,10 +11,11 @@ import {
   Timer,
 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
 import CheckInProof from '../../../../components/checkInProof';
+import DateDay from '../../../../components/dateDay';
+import EmployeeDetails from '../../../../components/employeeDetails';
 import LocationMap from '../../../../components/locationMap';
 import Header from '../../../../components/pageHeader';
 import StatCard from '../home/components/statCard';
@@ -80,9 +81,9 @@ const AdminAttendance = () => {
         if (rec.manualPayrollStatus === 'half-day') return 'Half Day';
         if (rec.manualPayrollStatus === 'full-day') return 'Present';
 
-        const minAbsent = Number(rec.minAbsentHours || 180);
+        const minAbsent = Number(rec.minAbsentHours || 240);
         const halfDayThreshold = Number(rec.halfDayThresholdMinutes || rec.halfDayThreshold || 240);
-        const fullDay = Number(rec.fullDayThresholdMinutes || 450);
+        const fullDay = Number(rec.fullDayThresholdMinutes || 420);
 
         // Calculate working minutes (use live elapsed if currently checked-in)
         let workingMinutes = Number(rec.totalWorkTime || 0);
@@ -362,8 +363,8 @@ const AdminAttendance = () => {
                   <table className="admin-sticky-columns min-w-full text-sm text-left">
                     <thead className="bg-light-bg/50 dark:bg-dark-bg/50 text-light-text dark:text-dark-text">
                       <tr>
-                        <th className="px-6 py-4 font-medium">Employee ID</th>
-                        <th className="px-6 py-4 font-medium">Employee Name</th>
+                        <th className="px-4 py-3 text-left font-semibold">Employee</th>
+                        <th className="px-4 py-3 text-left font-semibold">Date & Day</th>
                         <th className="px-6 py-4 font-medium">Status</th>
                         <th className="px-6 py-4 font-medium">Check-in</th>
                         <th className="px-6 py-4 font-medium">Check-in proof</th>
@@ -386,25 +387,12 @@ const AdminAttendance = () => {
                           onMouseEnter={() => setHoveredRow(index)}
                           onMouseLeave={() => setHoveredRow(null)}
                         >
-                          {/* Employee Name & Email */}
-                          <td className="px-6 py-4 text-light-text dark:text-dark-text">
-                            <Link
-                              to={`/admin/dashboard/employees/${record.employeeId}`}
-                              className="font-medium text-light-text dark:text-dark-text hover:text-primary transition-colors"
-                            >
-                              {record.employeeCode || 'ID Pending'}
-                            </Link>
+                          <td className="px-4 py-3">
+                            <EmployeeDetails employee={record} />
                           </td>
-                          <td className="px-6 py-4">
-                            <Link
-                              to={`/admin/dashboard/employees/${record.employeeId}`}
-                              className="font-medium text-light-text dark:text-dark-text hover:text-primary transition-colors"
-                            >
-                              {record.employeeName}
-                            </Link>
+                          <td className="px-4 py-3">
+                            <DateDay value={record.date || selectedDate} />
                           </td>
-
-                          {/* Status */}
                           <td className="px-6 py-4">
                             <span
                               className={`whitespace-nowrap px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(
@@ -414,8 +402,6 @@ const AdminAttendance = () => {
                               {record.realtimeStatus || record.currentStatus || 'Unknown'}
                             </span>
                           </td>
-
-                          {/* Check-in Time */}
                           <td className="px-6 py-4 text-light-text dark:text-dark-text">
                             {(record.checkInTime && record.checkInTime !== 'N/A') ||
                             (record.originalCheckInTime && record.originalCheckInTime !== 'N/A') ? (
@@ -445,11 +431,9 @@ const AdminAttendance = () => {
                               'N/A'
                             )}
                           </td>
-
                           <td className="px-6 py-4">
                             <CheckInProof attendanceId={record._id} />
                           </td>
-                          {/* Check-in Location */}
                           <td className="px-6 py-4 text-light-text dark:text-dark-text">
                             {record.checkInLocation === 'N/A' || !record.checkInLocation ? (
                               'N/A'
@@ -465,8 +449,6 @@ const AdminAttendance = () => {
                               </button>
                             )}
                           </td>
-
-                          {/* Break Time */}
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-2">
                               <Coffee className="w-4 h-4 text-warning" />
@@ -476,7 +458,6 @@ const AdminAttendance = () => {
                               </span>
                             </div>
                           </td>
-
                           <td className="px-6 py-4 text-light-text dark:text-dark-text">
                             {renderBreakLocations(
                               record,
@@ -486,7 +467,6 @@ const AdminAttendance = () => {
                               'break start'
                             )}
                           </td>
-
                           <td className="px-6 py-4 text-light-text dark:text-dark-text">
                             {renderBreakLocations(
                               record,
@@ -496,8 +476,6 @@ const AdminAttendance = () => {
                               'break end'
                             )}
                           </td>
-
-                          {/* Check-out Time */}
                           <td className="px-6 py-4 text-light-text dark:text-dark-text">
                             {record.checkOutTime !== 'N/A' ? (
                               <div className="flex items-center gap-2">
@@ -508,8 +486,6 @@ const AdminAttendance = () => {
                               'N/A'
                             )}
                           </td>
-
-                          {/* Check-out Location */}
                           <td className="px-6 py-4 text-light-text dark:text-dark-text">
                             {record.checkOutLocation === 'N/A' || !record.checkOutLocation ? (
                               'N/A'
@@ -525,8 +501,6 @@ const AdminAttendance = () => {
                               </button>
                             )}
                           </td>
-
-                          {/* Work Hours */}
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-2">
                               <Timer className="w-4 h-4 text-primary" />

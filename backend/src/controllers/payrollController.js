@@ -82,9 +82,8 @@ const resolveAttendanceStatus = (record, settings) => {
   if (record.manualPayrollStatus === 'full-day') return 'full-day';
 
   const workingMinutes = Number(record.totalWorkingTime || 0);
-  const minAbsentHours = Number(settings?.minAbsentHours || 180);
-
-  return getWorkedDayStatus(workingMinutes, minAbsentHours);
+  if (record.halfDay) return 'half-day';
+  return getWorkedDayStatus(workingMinutes, settings);
 };
 
 const countWorkingDays = (month, year) => {
@@ -1276,7 +1275,7 @@ export const getPayrolls = async (req, res) => {
     const isExport = all === 'true' || limit === 'all';
 
     let dbQuery = Payroll.find(query)
-      .populate('employee', 'name email employeeCode department designation')
+      .populate('employee', 'name email employeeCode department role designation')
       .sort({ year: -1, month: -1, createdAt: -1 });
 
     let total = 0;

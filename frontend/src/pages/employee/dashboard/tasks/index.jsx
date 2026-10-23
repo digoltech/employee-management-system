@@ -1,6 +1,5 @@
 import {
   AlertCircle,
-  Calendar,
   CheckCircle,
   Clock,
   Download,
@@ -15,6 +14,8 @@ import {
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 
+import CurrentEmployeeDetails from '../../../../components/currentEmployeeDetails';
+import DateDay from '../../../../components/dateDay';
 import Modal from '../../../../components/Modal';
 import Header from '../../../../components/pageHeader';
 
@@ -257,11 +258,12 @@ const EmployeeTasks = () => {
                 <table className="min-w-full">
                   <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
                     <tr>
+                      <th className="px-4 py-3 text-left font-semibold">Employee</th>
+                      <th className="px-4 py-3 text-left font-semibold">Due Date & Day</th>
                       <th className="px-4 py-3 text-left font-semibold">Title</th>
                       <th className="px-4 py-3 text-left font-semibold">Description</th>
                       <th className="px-4 py-3 text-left font-semibold">Priority</th>
                       <th className="px-4 py-3 text-left font-semibold">Status</th>
-                      <th className="px-4 py-3 text-left font-semibold">Due Date</th>
                       <th className="px-4 py-3 text-left font-semibold">Actions</th>
                     </tr>
                   </thead>
@@ -271,6 +273,12 @@ const EmployeeTasks = () => {
                         key={task._id}
                         className="border-t border-light-border/70 dark:border-dark-border/70 hover:bg-light-bg/20 dark:hover:bg-dark-bg/20"
                       >
+                        <td className="px-4 py-3">
+                          <CurrentEmployeeDetails />
+                        </td>
+                        <td className="px-4 py-3">
+                          <DateDay value={task.dueDate} />
+                        </td>
                         <td className="px-4 py-3 font-medium">
                           <div>{task.title}</div>
                           {(task.attachments?.length > 0 || task.links?.length > 0) && (
@@ -313,10 +321,6 @@ const EmployeeTasks = () => {
                               </span>
                             )}
                           </div>
-                        </td>
-                        <td className="px-4 py-3 text-sm inline-flex items-center gap-2">
-                          <Calendar className="w-4 h-4 text-light-text/60" />
-                          {task.dueDate ? new Date(task.dueDate).toLocaleDateString('en-GB') : '—'}
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex gap-2">

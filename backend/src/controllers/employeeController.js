@@ -623,7 +623,7 @@ export const getAllEmployees = async (req, res) => {
       .skip(skip)
       .limit(limit)
       .sort({ createdAt: -1 })
-      .select('-password -role -otp -otpExpires -isVerified -updatedAt -__v -salary')
+      .select('-password -otp -otpExpires -isVerified -updatedAt -__v -salary')
       .lean();
 
     // Get total count of employees for pagination meta
@@ -656,7 +656,7 @@ export const getMyProfile = async (req, res) => {
     const employee = await Employee.findOne({
       _id,
       employmentStatus: { $nin: ['relieved', 'deleting'] },
-    }).select('-password -isVerified -otp -otpExpires -role -createdAt -updatedAt -__v -salary');
+    }).select('-password -isVerified -otp -otpExpires -createdAt -updatedAt -__v -salary');
 
     if (!employee) {
       return res.status(404).json({ message: 'Employee not found' });
@@ -695,7 +695,7 @@ export const getEmployee = async (req, res) => {
       req.user.role === 'admin' && req.query.includePast === '1'
         ? 'relieved'
         : { $nin: ['relieved', 'deleting'] };
-    const employee = await Employee.findOne(query).select('-password -role -otp -otpExpires');
+    const employee = await Employee.findOne(query).select('-password -otp -otpExpires');
 
     if (!employee) {
       return res.status(404).json({ message: 'Employee not found' });

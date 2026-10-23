@@ -1,7 +1,11 @@
 import { Calendar, ClipboardList, DollarSign } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 
+import DateDay from '../../../../../../components/dateDay';
+import EmployeeDetails from '../../../../../../components/employeeDetails';
+
 const LateCheckinDeduction = ({ employeeId, onDataFetched, month, year }) => {
+  const [employee, setEmployee] = useState({});
   const [lateCheckinData, setLateCheckinData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deductions, setDeductions] = useState({
@@ -11,6 +15,23 @@ const LateCheckinDeduction = ({ employeeId, onDataFetched, month, year }) => {
   });
 
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+
+  useEffect(() => {
+    if (!employeeId) return undefined;
+    const controller = new window.AbortController();
+    setEmployee({});
+    fetch(`${BASE_URL}/employee/find?id=${employeeId}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+      signal: controller.signal,
+    })
+      .then(response => (response.ok ? response.json() : null))
+      .then(data => {
+        if (data && !controller.signal.aborted) setEmployee(data.employee || {});
+        return data;
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [BASE_URL, employeeId]);
 
   const months = [
     'January',
@@ -136,7 +157,8 @@ const LateCheckinDeduction = ({ employeeId, onDataFetched, month, year }) => {
               <table className="admin-sticky-columns w-full text-left text-light-text dark:text-dark-text opacity-70">
                 <thead className="bg-light-card/50 dark:bg-dark-card/50">
                   <tr>
-                    <th className="px-4 py-3 rounded-l-lg">Date</th>
+                    <th className="px-4 py-3 text-left font-semibold">Employee</th>
+                    <th className="px-4 py-3 text-left font-semibold">Date & Day</th>
                     <th className="px-4 py-3">Late By (mins)</th>
                     <th className="px-4 py-3">Predefined Check-in</th>
                     <th className="px-4 py-3 rounded-r-lg">Actual Check-in</th>
@@ -149,12 +171,10 @@ const LateCheckinDeduction = ({ employeeId, onDataFetched, month, year }) => {
                       className="border-b border-light-border  dark:border-dark-border  hover:bg-light-card/50 dark:hover:bg-dark-card/50 transition-colors"
                     >
                       <td className="px-4 py-3">
-                        {new Date(entry.date).toLocaleDateString('en-GB', {
-                          weekday: 'long',
-                          day: '2-digit',
-                          month: '2-digit',
-                          year: 'numeric',
-                        })}
+                        <EmployeeDetails employee={employee} />
+                      </td>
+                      <td className="px-4 py-3">
+                        <DateDay value={entry.date} />
                       </td>
                       <td className="px-4 py-3">
                         <span className="px-2 py-1 bg-danger/10 text-danger rounded-full">

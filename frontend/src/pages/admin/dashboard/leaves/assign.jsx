@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
+import EmployeeDetails from '../../../../components/employeeDetails';
 import Header from '../../../../components/pageHeader';
 
 const AdminAssignLeaveTemplate = () => {
@@ -184,6 +185,7 @@ const AdminAssignLeaveTemplate = () => {
             <table className="min-w-full text-sm">
               <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
                 <tr>
+                  <th className="px-4 py-3 text-left font-semibold">Employee</th>
                   <th className="px-4 py-3 text-left font-semibold">
                     <input
                       type="checkbox"
@@ -193,10 +195,6 @@ const AdminAssignLeaveTemplate = () => {
                       aria-label="Select all"
                     />
                   </th>
-                  <th className="px-4 py-3 text-left font-semibold">Emp ID</th>
-                  <th className="px-4 py-3 text-left font-semibold">Name</th>
-                  <th className="px-4 py-3 text-left font-semibold">Department</th>
-                  <th className="px-4 py-3 text-left font-semibold">Designation</th>
                   <th className="px-4 py-3 text-left font-semibold">Template Assigned</th>
                 </tr>
               </thead>
@@ -204,7 +202,7 @@ const AdminAssignLeaveTemplate = () => {
                 {loading ? (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={3}
                       className="px-4 py-6 text-center text-sm text-light-text/70 dark:text-dark-text/70"
                     >
                       Loading employees...
@@ -216,6 +214,9 @@ const AdminAssignLeaveTemplate = () => {
                     return (
                       <tr key={emp._id} className="text-light-text dark:text-dark-text">
                         <td className="px-4 py-3">
+                          <EmployeeDetails employee={emp} />
+                        </td>
+                        <td className="px-4 py-3">
                           <input
                             type="checkbox"
                             checked={isChecked}
@@ -224,10 +225,6 @@ const AdminAssignLeaveTemplate = () => {
                             aria-label={`Select ${emp.name}`}
                           />
                         </td>
-                        <td className="px-4 py-3">{emp.employeeCode || emp._id}</td>
-                        <td className="px-4 py-3">{emp.name}</td>
-                        <td className="px-4 py-3">{emp.department}</td>
-                        <td className="px-4 py-3">{emp.designation}</td>
                         <td className="px-4 py-3">
                           {emp.templates && emp.templates.length > 0 ? (
                             <div className="flex flex-wrap gap-1.5">
@@ -258,7 +255,7 @@ const AdminAssignLeaveTemplate = () => {
                 ) : (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={3}
                       className="px-4 py-6 text-center text-sm text-light-text/70 dark:text-dark-text/70"
                     >
                       No employees found.

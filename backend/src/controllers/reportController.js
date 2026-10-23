@@ -7,10 +7,11 @@ import { getIstDayKey, getIstDayOfWeek, getIstDayStartFromParts } from '../utils
 import { getEmployeesOnHoliday } from '../services/holidayPayrollService.js';
 import {
   DEFAULT_CHECK_IN_TIME,
-  FULL_DAY_MINUTES,
   getWorkedDayStatus,
   getFullDayCheckoutTime,
   getTimeOnDay,
+  getManualFullDayTimes,
+  calculateWorkingMinutes,
 } from '../utils/attendanceTimeUtils.js';
 
 const parseYmd = (value) => {
@@ -34,9 +35,8 @@ const calculateStatusFromWorkingHours = (attendance, settings) => {
   if (!attendance) return 'absent';
 
   const workingMinutes = attendance.totalWorkingTime || 0;
-  const minAbsentHours = settings?.minAbsentHours || 180;
-
-  return getWorkedDayStatus(workingMinutes, minAbsentHours);
+  if (attendance.halfDay) return 'half-day';
+  return getWorkedDayStatus(workingMinutes, settings);
 };
 
 export const getAttendanceMaster = async (req, res) => {
@@ -58,7 +58,7 @@ export const getAttendanceMaster = async (req, res) => {
       ? { _id: employeeId }
       : { employmentStatus: { $nin: ['relieved', 'deleting'] } };
     const employees = await Employee.find(employeeQuery)
-      .select('_id name employeeCode department designation joinedDate')
+      .select('_id name employeeCode email role department designation joinedDate')
       .lean();
 
     const rangeStart = start <= end ? start : end;
@@ -206,6 +206,10 @@ export const getAttendanceMaster = async (req, res) => {
           employeeId: emp._id,
           employeeCode: emp.employeeCode || '',
           employeeName: emp.name || '',
+          email: emp.email || '',
+          role: emp.role || '',
+          lateCheckIn: !hidePunchTimes && Boolean(attendance?.lateCheckIn),
+          halfDay: !hidePunchTimes && Boolean(attendance?.halfDay),
           department: emp.department || '-',
           designation: emp.designation || '-',
           date: dayStr,
@@ -295,15 +299,7 @@ export const updateAttendanceMasterStatus = async (req, res) => {
     attendance.halfDay = status === 'half-day';
 
     if (status === 'full-day') {
-      attendance.checkInTime = checkInBase;
-      attendance.checkOutTime = getFullDayCheckoutTime({
-        dayStart,
-        checkInTime: checkInBase,
-        totalWorkingMinutes: FULL_DAY_MINUTES,
-        breakStartTime: settings?.breakStartTime,
-        breakEndTime: settings?.breakEndTime,
-      });
-      attendance.totalWorkingTime = FULL_DAY_MINUTES;
+      Object.assign(attendance, getManualFullDayTimes(attendance, checkInBase, settings));
     } else if (status === 'half-day') {
       attendance.checkInTime = checkInBase;
       attendance.checkOutTime = getFullDayCheckoutTime({
@@ -347,6 +343,12 @@ export const updateAttendanceMasterCheckout = async (req, res) => {
     if (!employeeId || !date || checkoutHour === undefined) {
       return res.status(400).json({ message: 'employeeId, date and checkoutHour are required' });
     }
+    const hour = Number(checkoutHour);
+    if (!Number.isFinite(hour) || hour < 18 || hour > 21.5 || !Number.isInteger(hour * 2)) {
+      return res
+        .status(400)
+        .json({ message: 'Checkout time must be between 6:00 PM and 9:30 PM in 30-minute steps' });
+    }
 
     const payroll = await Payroll.findOne({
       employee: employeeId,
@@ -385,13 +387,23 @@ export const updateAttendanceMasterCheckout = async (req, res) => {
       });
     }
 
-    const checkoutDate = new Date(dayStart.getTime() + Number(checkoutHour) * 60 * 60 * 1000);
+    const checkoutDate = new Date(dayStart.getTime() + hour * 60 * 60 * 1000);
     attendance.checkOutTime = checkoutDate;
 
     // Calculate working time if check-in exists
     if (attendance.checkInTime) {
-      const workingMs = attendance.checkOutTime.getTime() - attendance.checkInTime.getTime();
-      attendance.totalWorkingTime = Math.max(0, Math.round(workingMs / 60000));
+      const settings = await AdminAttendanceSettings.findOne().lean();
+      attendance.totalWorkingTime = calculateWorkingMinutes({
+        dayStart,
+        checkInTime: attendance.checkInTime,
+        checkOutTime: checkoutDate,
+        totalRecessDuration: attendance.totalRecessDuration,
+        breakStartTime: settings?.breakStartTime,
+        breakEndTime: settings?.breakEndTime,
+      });
+      attendance.halfDay = attendance.manualPayrollStatus
+        ? attendance.manualPayrollStatus === 'half-day'
+        : getWorkedDayStatus(attendance.totalWorkingTime, settings) === 'half-day';
     }
 
     await attendance.save();

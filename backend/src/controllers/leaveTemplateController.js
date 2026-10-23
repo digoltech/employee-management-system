@@ -155,7 +155,7 @@ export const getEmployeesWithTemplate = async (req, res) => {
 
     const [employees, total] = await Promise.all([
       Employee.find({ employmentStatus: { $nin: ['relieved', 'deleting'] } })
-        .select('_id name employeeCode department designation')
+        .select('_id name email employeeCode department role designation')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(Number(limit)),
@@ -186,6 +186,8 @@ export const getEmployeesWithTemplate = async (req, res) => {
         _id: emp._id,
         employeeCode: emp.employeeCode,
         name: emp.name,
+        email: emp.email,
+        role: emp.role,
         department: emp.department || '—',
         designation: emp.designation || '—',
         templates,

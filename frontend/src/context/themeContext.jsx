@@ -1,30 +1,107 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 
 const ThemeContext = createContext();
+const defaults = { textSize: 'default', tableSpacing: 'comfortable', motion: 'system' };
+const read = (key, fallback) => {
+  try {
+    return localStorage.getItem(key) || fallback;
+  } catch {
+    return fallback;
+  }
+};
+const write = (key, value) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* Preferences still apply for this session. */
+  }
+};
+const readPreferences = () => {
+  try {
+    const saved = JSON.parse(read('ui-preferences', '{}'));
+    return {
+      textSize: ['small', 'default', 'large'].includes(saved?.textSize)
+        ? saved.textSize
+        : defaults.textSize,
+      tableSpacing: ['comfortable', 'compact'].includes(saved?.tableSpacing)
+        ? saved.tableSpacing
+        : defaults.tableSpacing,
+      motion: ['system', 'reduced'].includes(saved?.motion) ? saved.motion : defaults.motion,
+    };
+  } catch {
+    return defaults;
+  }
+};
+const readTheme = () => {
+  const saved = read('theme-preference', read('theme', 'system'));
+  return ['light', 'dark', 'system'].includes(saved) ? saved : 'system';
+};
 
 export const ThemeProvider = ({ children }) => {
-  const [theme, setTheme] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('theme') || 'light';
-    }
-    return 'light';
-  });
+  const [themePreference, setThemePreference] = useState(readTheme);
+  const [preferences, setPreferences] = useState(readPreferences);
+  const [systemDark, setSystemDark] = useState(
+    () => window.matchMedia('(prefers-color-scheme: dark)').matches
+  );
+  const [systemReducedMotion, setSystemReducedMotion] = useState(
+    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+  const theme = themePreference === 'system' ? (systemDark ? 'dark' : 'light') : themePreference;
 
   useEffect(() => {
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
-  }, [theme]);
+    const colorQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onColor = event => setSystemDark(event.matches);
+    const onMotion = event => setSystemReducedMotion(event.matches);
+    const onStorage = event => {
+      if (!event.key || event.key === 'theme-preference') setThemePreference(readTheme());
+      if (!event.key || event.key === 'ui-preferences') setPreferences(readPreferences());
+    };
+    colorQuery.addEventListener('change', onColor);
+    motionQuery.addEventListener('change', onMotion);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      colorQuery.removeEventListener('change', onColor);
+      motionQuery.removeEventListener('change', onMotion);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
 
-  const toggleTheme = () => {
-    setTheme(prevTheme => (prevTheme === 'light' ? 'dark' : 'light'));
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    root.style.colorScheme = theme;
+    root.dataset.uiTextSize = preferences.textSize;
+    root.dataset.uiTableSpacing = preferences.tableSpacing;
+    root.dataset.uiReducedMotion = String(preferences.motion === 'reduced' || systemReducedMotion);
+    write('theme', theme);
+    write('theme-preference', themePreference);
+    write('ui-preferences', JSON.stringify(preferences));
+  }, [theme, themePreference, preferences, systemReducedMotion]);
+
+  const toggleTheme = () => setThemePreference(theme === 'dark' ? 'light' : 'dark');
+  const updatePreference = (key, value) =>
+    setPreferences(current => ({ ...current, [key]: value }));
+  const resetPreferences = () => {
+    setPreferences(defaults);
+    setThemePreference('system');
   };
 
-  return <ThemeContext.Provider value={{ theme, toggleTheme }}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider
+      value={{
+        theme,
+        toggleTheme,
+        themePreference,
+        setThemePreference,
+        preferences,
+        updatePreference,
+        resetPreferences,
+      }}
+    >
+      {children}
+    </ThemeContext.Provider>
+  );
 };
 
 export const useTheme = () => useContext(ThemeContext);

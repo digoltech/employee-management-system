@@ -188,7 +188,10 @@ export const listDailyReports = async (req, res) => {
 
     const [reports, totalReports] = await Promise.all([
       DailyReport.find(query)
-        .populate('employee', 'name email phoneNumber jobRole')
+        .populate(
+          'employee',
+          'name email employeeCode department role designation phoneNumber jobRole'
+        )
         .sort({ reportDate: -1, updatedAt: -1 })
         .skip(skip)
         .limit(limit),
@@ -234,7 +237,10 @@ export const updateDailyReportByAdmin = async (req, res) => {
       reportId,
       { $set: updatePayload },
       { new: true }
-    ).populate('employee', 'name email phoneNumber jobRole');
+    ).populate(
+      'employee',
+      'name email employeeCode department role designation phoneNumber jobRole'
+    );
 
     if (!dailyReport) {
       return res.status(404).json({ message: 'Daily report not found' });

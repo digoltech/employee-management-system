@@ -302,7 +302,7 @@ const getEmployeesOnHoliday = async ({
   const employees = await Employee.find({
     _id: { $in: [...byEmployee.keys()] },
   })
-    .select('_id name email employeeCode')
+    .select('_id name email employeeCode department role designation')
     .lean();
 
   return employees.map((emp) => ({
@@ -311,6 +311,9 @@ const getEmployeesOnHoliday = async ({
       name: emp.name,
       email: emp.email,
       employeeCode: emp.employeeCode,
+      department: emp.department,
+      role: emp.role,
+      designation: emp.designation,
     },
     holidays: byEmployee.get(String(emp._id)) || [],
   }));

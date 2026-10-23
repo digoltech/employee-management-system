@@ -12,12 +12,13 @@ import {
   Search,
   Send,
   Trash2,
-  User,
   X,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 
+import DateDay from '../../../../components/dateDay';
+import EmployeeDetails from '../../../../components/employeeDetails';
 import Modal from '../../../../components/Modal';
 import Header from '../../../../components/pageHeader';
 
@@ -561,11 +562,11 @@ const AdminTasks = () => {
                 <table className="admin-sticky-columns min-w-full">
                   <thead className="bg-light-bg/70 dark:bg-dark-bg/70 border-b border-light-border dark:border-dark-border text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
                     <tr>
+                      <th className="px-4 py-3 text-left font-semibold">Employee / Assignment</th>
+                      <th className="px-4 py-3 text-left font-semibold">Due Date & Day</th>
                       <th className="px-6 py-3 text-left font-semibold">Title</th>
-                      <th className="px-6 py-3 text-left font-semibold">Assignment</th>
                       <th className="px-6 py-3 text-left font-semibold">Priority</th>
                       <th className="px-6 py-3 text-left font-semibold">Status</th>
-                      <th className="px-6 py-3 text-left font-semibold">Due Date</th>
                       <th className="px-6 py-3 text-left font-semibold">Actions</th>
                     </tr>
                   </thead>
@@ -575,6 +576,24 @@ const AdminTasks = () => {
                         key={task._id}
                         className="border-b border-light-border dark:border-dark-border hover:bg-light-bg/40 dark:hover:bg-dark-bg/40"
                       >
+                        <td className="px-4 py-3">
+                          {task.assignedTo ? (
+                            <EmployeeDetails
+                              employee={typeof task.assignedTo === 'object' ? task.assignedTo : {}}
+                              fallback={
+                                employees.find(
+                                  employee =>
+                                    employee._id === (task.assignedTo?._id || task.assignedTo)
+                                ) || {}
+                              }
+                            />
+                          ) : (
+                            <span>{getAssignmentTarget(task)}</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <DateDay value={task.dueDate} />
+                        </td>
                         <td className="px-6 py-4">
                           <p className="font-medium">{task.title}</p>
                           <p className="text-xs text-light-text/60 dark:text-dark-text/60 mt-1">
@@ -598,12 +617,6 @@ const AdminTasks = () => {
                             </div>
                           )}
                         </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-2">
-                            <User className="w-4 h-4 text-light-text/40" />
-                            <span className="text-sm">{getAssignmentTarget(task)}</span>
-                          </div>
-                        </td>
                         <td
                           className={`px-6 py-4 text-sm font-medium ${getPriorityColor(task.priority)}`}
                         >
@@ -622,9 +635,6 @@ const AdminTasks = () => {
                               </span>
                             )}
                           </div>
-                        </td>
-                        <td className="px-6 py-4 text-sm">
-                          {task.dueDate ? new Date(task.dueDate).toLocaleDateString('en-GB') : '—'}
                         </td>
                         <td className="px-6 py-4">
                           <div className="flex gap-2">

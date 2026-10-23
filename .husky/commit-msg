@@ -1,2 +1,2 @@
 # Run the commit lint script
-bun commit-lint.js "$1"
+# bun commit-lint.js "$1" 

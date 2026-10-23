@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 // Create AuthContext
 const AuthContext = createContext();
 
@@ -8,6 +8,11 @@ export const AuthProvider = ({ children }) => {
   const [userId, setUserId] = useState(localStorage.getItem('_id'));
   const [email, setEmail] = useState(localStorage.getItem('email'));
   const [isProfileComplete, setIsProfileComplete] = useState(true);
+  const [employeeProfile, setEmployeeProfile] = useState(null);
+  const [accountProfile, setAccountProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(!!localStorage.getItem('token'));
+  const [profileError, setProfileError] = useState('');
+  const profileRequest = useRef(0);
 
   // function to check if token is expired
   const isTokenExpired = token => {
@@ -23,17 +28,31 @@ export const AuthProvider = ({ children }) => {
   };
 
   const checkProfile = async (token, role) => {
-    if (role !== 'employee' || !token) {
+    const request = ++profileRequest.current;
+    if (!['employee', 'admin'].includes(role) || !token) {
+      setEmployeeProfile(null);
+      setAccountProfile(null);
+      setProfileLoading(false);
       setIsProfileComplete(true);
       return;
     }
+    setProfileLoading(true);
+    setProfileError('');
     try {
-      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/employee/my-profile`, {
+      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/${role}/my-profile`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (response.ok) {
         const data = await response.json();
-        const emp = data.employee || {};
+        if (request !== profileRequest.current) return;
+        const emp = data.employee || data.admin || {};
+        setAccountProfile({ ...emp, role: emp.role || role });
+        if (role === 'admin') {
+          setEmployeeProfile(null);
+          setIsProfileComplete(true);
+          return;
+        }
+        setEmployeeProfile(emp);
         const isMissing =
           !emp.bankName ||
           !emp.branchName ||
@@ -50,11 +69,17 @@ export const AuthProvider = ({ children }) => {
 
         setIsProfileComplete(!isMissing);
       } else {
+        if (request !== profileRequest.current) return;
+        setProfileError('Your profile could not be loaded. Please try again.');
         setIsProfileComplete(true);
       }
     } catch (error) {
+      if (request !== profileRequest.current) return;
+      setProfileError('Your profile could not be loaded. Please try again.');
       console.error('Error checking profile completion:', error);
       setIsProfileComplete(true);
+    } finally {
+      if (request === profileRequest.current) setProfileLoading(false);
     }
   };
 
@@ -65,6 +90,7 @@ export const AuthProvider = ({ children }) => {
 
       if (!token || isTokenExpired(token)) {
         logout();
+        return;
       }
 
       if (token) {
@@ -77,7 +103,6 @@ export const AuthProvider = ({ children }) => {
         setUserRole(role);
         setUserId(_id);
         setEmail(email);
-        checkProfile(token, role);
       } else {
         logout();
       }
@@ -86,6 +111,10 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const login = (token, role, _id, email) => {
+    if (_id !== userId || role !== userRole) {
+      setAccountProfile(null);
+      setEmployeeProfile(null);
+    }
     // Save to localStorage
     localStorage.setItem('token', token);
     localStorage.setItem('role', role);
@@ -103,6 +132,11 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    profileRequest.current += 1;
+    setAccountProfile(null);
+    setProfileLoading(false);
+    setProfileError('');
+    setEmployeeProfile(null);
     // Clear localStorage
     localStorage.removeItem('token');
     localStorage.removeItem('role');
@@ -124,6 +158,10 @@ export const AuthProvider = ({ children }) => {
         userRole,
         userId,
         email,
+        employeeProfile,
+        accountProfile,
+        profileLoading,
+        profileError,
         isProfileComplete,
         setIsProfileComplete,
         checkProfile,

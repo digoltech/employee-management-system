@@ -2,6 +2,9 @@ import { Calendar, Loader2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 
+import DateDay from '../../../../../components/dateDay';
+import EmployeeDetails from '../../../../../components/employeeDetails';
+
 const HolidayEmployees = ({ selectedDate }) => {
   const [holidayList, setHolidayList] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -53,6 +56,7 @@ const HolidayEmployees = ({ selectedDate }) => {
           return [];
         }
         return entryHolidays.map(holiday => ({
+          ...employee,
           employeeId: employee._id,
           name: employee.name,
           email: employee.email,
@@ -96,9 +100,8 @@ const HolidayEmployees = ({ selectedDate }) => {
           <table className="admin-sticky-columns min-w-full text-left text-light-text dark:text-dark-text">
             <thead className="bg-light-bg/50 dark:bg-dark-bg/50">
               <tr>
-                <th className="px-4 py-2 font-medium">Employee ID</th>
-                <th className="px-4 py-2 font-medium">Employee Name</th>
-                <th className="px-4 py-2 font-medium">Employee Email</th>
+                <th className="px-4 py-3 text-left font-semibold">Employee</th>
+                <th className="px-4 py-3 text-left font-semibold">Date & Day</th>
                 <th className="px-4 py-2 font-medium">Holiday</th>
                 <th className="px-4 py-2 font-medium">Source</th>
               </tr>
@@ -122,9 +125,12 @@ const HolidayEmployees = ({ selectedDate }) => {
                     key={rowKey}
                     className="hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors"
                   >
-                    <td className="px-4 py-2">{employee.employeeCode || 'ID Pending'}</td>
-                    <td className="px-4 py-2">{employee.name || 'N/A'}</td>
-                    <td className="px-4 py-2">{employee.email || 'N/A'}</td>
+                    <td className="px-4 py-3">
+                      <EmployeeDetails employee={employee} />
+                    </td>
+                    <td className="px-4 py-3">
+                      <DateDay value={employee.holiday?.date} />
+                    </td>
                     <td className="px-4 py-2">{employee.holiday?.name || 'N/A'}</td>
                     <td className="px-4 py-2">
                       {sourceLabel ? (
