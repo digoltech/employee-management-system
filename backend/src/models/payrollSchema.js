@@ -75,6 +75,7 @@ const payrollSchema = new mongoose.Schema(
     },
     computedLoanAmount: Number,
     computedNetPay: Number,
+    calculationBreakdown: { type: mongoose.Schema.Types.Mixed, default: undefined },
     holidayBreakdown: {
       fixedDates: [
         {

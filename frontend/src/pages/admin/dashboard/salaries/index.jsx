@@ -17,11 +17,18 @@ import { toast, ToastContainer } from 'react-toastify';
 import DateDay from '../../../../components/dateDay';
 import EmployeeDetails from '../../../../components/employeeDetails';
 import Header from '../../../../components/pageHeader';
+import PayrollDetails, {
+  payrollComponentValues,
+  PayrollSummary,
+} from '../../../../components/payrollDetails';
+import PayrollTable from '../../../../components/payrollTable';
 import { useTheme } from '../../../../context/themeContext';
 import {
   buildPayrollRangeQuery,
   filterPayrollRecords,
   matchesEmployeeSelection,
+  mergePayrollRows,
+  payrollMonthRange,
 } from '../salaryFilters';
 
 // String constants used across the file (avoid sonarjs/no-duplicate-string).
@@ -96,16 +103,22 @@ const AdminSalaryManagement = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [month, setMonth] = useState(new Date().getMonth() + 1);
-  const [year, setYear] = useState(new Date().getFullYear());
+  const [month, setMonth] = useState(() => getCurrentIstMonthYear().month);
+  const [year, setYear] = useState(() => getCurrentIstMonthYear().year);
+  const [periodMode, setPeriodMode] = useState('month');
   const [fromDate, setFromDate] = useState(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+    const current = getCurrentIstMonthYear();
+    return String(current.year) + '-' + String(current.month).padStart(2, '0');
   });
-  const [toDate, setToDate] = useState(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, '0')}`;
-  });
+  const [toDate, setToDate] = useState(fromDate);
+  const [detailTarget, setDetailTarget] = useState(null);
+  const rangeRequestRef = useRef(0);
+  const payrollRequestRef = useRef(0);
+  const previewRequestRef = useRef(0);
+  const [isMonthLoading, setIsMonthLoading] = useState(false);
+  const panelRequestRef = useRef(0);
+  const periodSelection = payrollMonthRange(fromDate, toDate);
+  const openBreakdown = (row, component) => setDetailTarget({ ...row, component });
   const [appliedRange, setAppliedRange] = useState(null);
   const [isRangeLoading, setIsRangeLoading] = useState(false);
   const [selectedExportEmployees, setSelectedExportEmployees] = useState([]);
@@ -199,20 +212,25 @@ const AdminSalaryManagement = () => {
     () => ({ Authorization: `Bearer ${localStorage.getItem('token')}` }),
     []
   );
+  const snapshotMonth = selectedEmployee?.payroll?.month || month;
+  const snapshotYear = selectedEmployee?.payroll?.year || year;
   const isSelectedMonthClosed = useMemo(() => {
     const { month: currentMonth, year: currentYear } = getCurrentIstMonthYear();
 
-    if (year < currentYear) return true;
-    if (year > currentYear) return false;
-    return month < currentMonth;
-  }, [month, year]);
+    if (snapshotYear < currentYear) return true;
+    if (snapshotYear > currentYear) return false;
+    return snapshotMonth < currentMonth;
+  }, [snapshotMonth, snapshotYear]);
   const isSelectedMonthFuture = useMemo(() => {
     const current = getCurrentIstMonthYear();
-    return year > current.year || (year === current.year && month > current.month);
-  }, [month, year]);
+    return (
+      snapshotYear > current.year ||
+      (snapshotYear === current.year && snapshotMonth > current.month)
+    );
+  }, [snapshotMonth, snapshotYear]);
   const selectedMonthLabel = useMemo(
-    () => new Date(year, month - 1, 1).toLocaleString('default', { month: 'long' }),
-    [month, year]
+    () => new Date(snapshotYear, snapshotMonth - 1, 1).toLocaleString('default', { month: 'long' }),
+    [snapshotMonth, snapshotYear]
   );
   const isPayrollPaidLocked = selectedEmployee?.payroll?.status === 'paid';
   const toIstMonthYear = date => {
@@ -343,8 +361,9 @@ const AdminSalaryManagement = () => {
   };
 
   const fetchPayrolls = async () => {
+    const request = ++payrollRequestRef.current;
     try {
-      const query = new URLSearchParams({ month, year, limit: 100 });
+      const query = new URLSearchParams({ month, year, all: 'true' });
       const response = await fetch(`${BASE_URL}/payroll?${query.toString()}`, {
         headers: authHeaders,
       });
@@ -353,7 +372,7 @@ const AdminSalaryManagement = () => {
         const message = data?.message || 'Failed to fetch payrolls.';
         throw new Error(message);
       }
-      setPayrolls(data.payrolls || []);
+      if (request === payrollRequestRef.current) setPayrolls(data.payrolls || []);
     } catch (error) {
       toast.error(error.message || 'Failed to fetch payrolls.');
     }
@@ -361,6 +380,7 @@ const AdminSalaryManagement = () => {
 
   const fetchRangePayrolls = async range => {
     if (!range) return;
+    const request = ++rangeRequestRef.current;
     setIsRangeLoading(true);
     try {
       const query = new URLSearchParams(buildPayrollRangeQuery(range));
@@ -369,15 +389,16 @@ const AdminSalaryManagement = () => {
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.message || 'Failed to fetch payroll range.');
-      setRangePayrolls(data.payrolls || []);
+      if (request === rangeRequestRef.current) setRangePayrolls(data.payrolls || []);
     } catch (error) {
       toast.error(error.message || 'Failed to fetch payroll range.');
     } finally {
-      setIsRangeLoading(false);
+      if (request === rangeRequestRef.current) setIsRangeLoading(false);
     }
   };
 
   const fetchPayrollPreview = async () => {
+    const request = ++previewRequestRef.current;
     try {
       const query = new URLSearchParams({ month, year });
       const response = await fetch(`${BASE_URL}/payroll/preview?${query.toString()}`, {
@@ -388,7 +409,7 @@ const AdminSalaryManagement = () => {
         const message = data?.message || 'Failed to fetch payroll preview.';
         throw new Error(message);
       }
-      setPreviewPayrolls(data.payrolls || []);
+      if (request === previewRequestRef.current) setPreviewPayrolls(data.payrolls || []);
     } catch (error) {
       toast.error(error.message || 'Failed to fetch payroll preview.');
     }
@@ -520,16 +541,19 @@ const AdminSalaryManagement = () => {
     }
   };
 
-  const handleSearch = () => {
-    if (!fromDate || !toDate || fromDate > toDate) {
-      toast.error('Select a valid From and To date range.');
+  useEffect(() => {
+    setCurrentPage(1);
+    if (periodMode === 'month') {
+      rangeRequestRef.current++;
+      setAppliedRange(null);
+      setRangePayrolls([]);
+      setIsRangeLoading(false);
       return;
     }
+    if (periodSelection.error) return;
     setRangePayrolls([]);
-    setAppliedRange({ from: fromDate, to: toDate });
-    setIsEmployeeDropdownOpen(false);
-    setCurrentPage(1);
-  };
+    setAppliedRange({ from: periodSelection.from, to: periodSelection.to });
+  }, [periodMode, fromDate, toDate]);
 
   useEffect(() => {
     if (appliedRange) fetchRangePayrolls(appliedRange);
@@ -605,9 +629,14 @@ const AdminSalaryManagement = () => {
       return;
     }
 
-    fetchPayrolls();
-    fetchPayrollPreview();
-    fetchLateCheckInCounts();
+    let active = true;
+    setIsMonthLoading(true);
+    Promise.all([fetchPayrolls(), fetchPayrollPreview()]).finally(() => {
+      if (active) setIsMonthLoading(false);
+    });
+    return () => {
+      active = false;
+    };
   }, [month, year]);
 
   useEffect(() => {
@@ -823,138 +852,14 @@ const AdminSalaryManagement = () => {
     return targetIndex > lastIndex ? 'completed' : 'active';
   };
 
-  const getLoanDeductionForRecord = (record, monthValue, yearValue) => {
-    if (!record?.transactionDate) return 0;
-    if (getLoanScheduleStatus(record, monthValue, yearValue) !== 'active') return 0;
-    const transactionDate = new Date(record.transactionDate);
-    if (Number.isNaN(transactionDate.getTime())) return 0;
+  const mergedPayrollMap = useMemo(
+    () => mergePayrollRows(payrolls, previewPayrolls),
+    [payrolls, previewPayrolls]
+  );
 
-    const targetIndex = toMonthIndex(yearValue, monthValue);
-    const startIndex = toMonthIndex(
-      transactionDate.getUTCFullYear(),
-      transactionDate.getUTCMonth() + 1
-    );
-
-    if (record.type === 'advance') {
-      return targetIndex === startIndex ? Number(record.amount || 0) : 0;
-    }
-
-    if (record.type !== 'loan') return 0;
-    if (targetIndex < startIndex) return 0;
-
-    if (record.tenureMonths && targetIndex >= startIndex + Number(record.tenureMonths)) {
-      return 0;
-    }
-
-    if (record.installmentType === 'monthly') {
-      return Number(record.monthlyInstallment || 0);
-    }
-
-    if (record.installmentType === 'tenure' && record.tenureMonths) {
-      return Number(record.amount || 0) / Number(record.tenureMonths);
-    }
-
-    return 0;
-  };
-
-  const loanAdvanceMap = useMemo(() => {
-    const map = {};
-    loanAdvances.forEach(record => {
-      const employeeId = record.employee?._id || record.employee;
-      if (!employeeId) return;
-      const deduction = getLoanDeductionForRecord(record, month, year);
-      if (!deduction) return;
-      map[employeeId] = (map[employeeId] || 0) + deduction;
-    });
-    return map;
-  }, [loanAdvances, month, year]);
-
-  const getEmployeeSalary = email => {
-    const salaryEntry = salaries.find(
-      salary => salary.employeeEmail === email || salary.employee?.email === email
-    );
-    if (!salaryEntry) return '0.00';
-    return Number(salaryEntry.baseSalary ?? salaryEntry.totalSalary ?? 0).toFixed(2);
-  };
-
-  const payrollMap = useMemo(() => {
-    return payrolls.reduce((acc, payroll) => {
-      acc[payroll.employee?._id || payroll.employee] = payroll;
-      return acc;
-    }, {});
-  }, [payrolls]);
-
-  const previewPayrollMap = useMemo(() => {
-    return previewPayrolls.reduce((acc, payroll) => {
-      acc[payroll.employee?._id || payroll.employee] = payroll;
-      return acc;
-    }, {});
-  }, [previewPayrolls]);
-
-  const mergedPayrollMap = useMemo(() => {
-    const map = { ...payrollMap };
-    Object.entries(previewPayrollMap).forEach(([employeeId, preview]) => {
-      const existing = payrollMap[employeeId];
-      if (!existing || existing.status !== 'paid') {
-        map[employeeId] = preview;
-      }
-    });
-    return map;
-  }, [previewPayrollMap, payrollMap]);
-
-  const autoPenaltyMap = useMemo(() => {
-    const map = {};
-    const allowedLateDays = Number(penaltySettings.allowedDays || 0);
-    const fixedPenalty = Number(penaltySettings.fixedPenaltyPerDay || 0);
-    const wageMultiplier = Number(penaltySettings.dailyWageMultiplier || 0);
-
-    employees.forEach(employee => {
-      if (!penaltySettings.enabled) return;
-      const employeeId = employee._id;
-      const lateCount = Number(lateCheckInCounts[employeeId] || 0);
-      const excessLateCheckIns = Math.max(0, lateCount - allowedLateDays);
-      if (!excessLateCheckIns) return;
-
-      const payroll = mergedPayrollMap[employeeId] || {};
-      const dailyWage = Number(payroll.dailyWage || 0);
-      const penaltyAmount =
-        penaltySettings.method === 'fixed'
-          ? excessLateCheckIns * fixedPenalty
-          : excessLateCheckIns * dailyWage * wageMultiplier;
-
-      if (penaltyAmount) {
-        map[employeeId] = penaltyAmount;
-      }
-    });
-
-    return map;
-  }, [employees, lateCheckInCounts, mergedPayrollMap, penaltySettings]);
-
-  const getPreviewNetPay = (employeeId, payroll) => {
-    const dailyWage = Number(payroll?.dailyWage || 0);
-    const fullDays = Number(payroll?.fullDays || 0);
-    const halfDays = Number(payroll?.halfDays || 0);
-    const paidLeaves = Number(payroll?.paidLeaves || 0);
-    const overtimeAmount = Number(payroll?.overtimeAmount || 0);
-    const extraAmount = Number(getExtraAmountForEmployee(employeeId) || 0);
-    const leaveEncashmentAmount = Number(payroll?.leaveEncashmentAmount || 0);
-    const penalties = Number(autoPenaltyMap[employeeId] ?? 0);
-    const loanAmount = Number(loanAdvanceMap[employeeId] ?? payroll?.computedLoanAmount ?? 0);
-    const grossPay =
-      fullDays * dailyWage +
-      halfDays * dailyWage * 0.5 +
-      paidLeaves * dailyWage +
-      overtimeAmount +
-      extraAmount +
-      leaveEncashmentAmount;
-    const netPay = grossPay - penalties - loanAmount - Number(payroll?.professionalTax || 0);
-
-    return Number.isFinite(netPay) ? netPay : 0;
-  };
-
-  const fetchLatestPayrollForEmployee = async employeeId => {
+  const fetchLatestPayrollForEmployee = async (employeeId, period = { month, year }) => {
     const response = await fetch(
-      `${BASE_URL}/payroll/employee/${employeeId}?month=${month}&year=${year}`,
+      `${BASE_URL}/payroll/employee/${employeeId}?month=${period.month}&year=${period.year}`,
       { headers: authHeaders }
     );
     if (!response.ok) throw new Error('Failed to fetch latest employee payroll.');
@@ -962,64 +867,43 @@ const AdminSalaryManagement = () => {
     return (data.payrolls || [])[0] || null;
   };
 
-  const openPanel = async (employee, event) => {
-    if (event) event.stopPropagation();
-    if (panelCloseTimeoutRef.current) {
-      clearTimeout(panelCloseTimeoutRef.current);
-      panelCloseTimeoutRef.current = null;
-    }
-    const payroll = mergedPayrollMap[employee._id];
+  const openPanel = async (employee, event, row) => {
+    event?.stopPropagation();
+    const request = ++panelRequestRef.current;
+    if (panelCloseTimeoutRef.current) clearTimeout(panelCloseTimeoutRef.current);
+    const payroll = row || { ...mergedPayrollMap[employee._id], month, year };
+    const apply = value => {
+      const amounts = payrollComponentValues(value);
+      setSelectedEmployee({ ...employee, payroll: value });
+      setFormState({
+        fullDays: value.fullDays || 0,
+        halfDays: value.halfDays || 0,
+        paidLeaves: value.paidLeaves || 0,
+        unpaidDays: value.unpaidDays || 0,
+        overtimeHours: value.overtimeHours || 0,
+        penalties: value.penalties || 0,
+        loanAmount: value.loanAmount || 0,
+        extraAmount: value.extraAmount || 0,
+        netPay:
+          Math.abs(Number(value.totalSalary || 0) - (amounts.grossPay - amounts.deductions)) > 0.01
+            ? value.totalSalary
+            : '',
+        status: value.status || 'unpaid',
+      });
+    };
+    apply(payroll);
     setIsPanelMounted(true);
     setIsPanelVisible(false);
     setIsPanelLoading(true);
-    setSelectedEmployee({ ...employee, payroll });
-    setFormState({
-      fullDays: payroll?.fullDays || 0,
-      halfDays: payroll?.halfDays || 0,
-      paidLeaves: payroll?.paidLeaves || 0,
-      unpaidDays: payroll?.unpaidDays || 0,
-      overtimeHours: payroll?.overtimeHours || 0,
-      penalties: payroll?.penalties || 0,
-      loanAmount:
-        loanAdvanceMap[employee._id] ?? payroll?.computedLoanAmount ?? (payroll?.loanAmount || 0),
-      extraAmount: getExtraAmountForEmployee(employee._id),
-      netPay: '',
-      status: payroll?.status || 'unpaid',
-    });
     setIsPanelOpen(true);
+    requestAnimationFrame(() => setIsPanelVisible(true));
     try {
-      requestAnimationFrame(() => setIsPanelVisible(true));
-      const [latestPayroll] = await Promise.all([
-        fetchLatestPayrollForEmployee(employee._id),
-        fetchPanelDeductions(employee._id),
-      ]);
-      const preferredPayroll =
-        latestPayroll && latestPayroll.status === 'paid'
-          ? latestPayroll
-          : mergedPayrollMap[employee._id];
-      if (preferredPayroll) {
-        setSelectedEmployee(prev => (prev ? { ...prev, payroll: preferredPayroll } : prev));
-        setFormState(prev => ({
-          ...prev,
-          fullDays: preferredPayroll?.fullDays || 0,
-          halfDays: preferredPayroll?.halfDays || 0,
-          paidLeaves: preferredPayroll?.paidLeaves || 0,
-          unpaidDays: preferredPayroll?.unpaidDays || 0,
-          overtimeHours: preferredPayroll?.overtimeHours || 0,
-          penalties: preferredPayroll?.penalties || 0,
-          loanAmount:
-            loanAdvanceMap[employee._id] ??
-            preferredPayroll?.computedLoanAmount ??
-            (preferredPayroll?.loanAmount || 0),
-          extraAmount: getExtraAmountForEmployee(employee._id),
-          netPay: '',
-          status: preferredPayroll?.status || 'unpaid',
-        }));
-      }
+      const latest = await fetchLatestPayrollForEmployee(employee._id, payroll);
+      if (request === panelRequestRef.current) apply(latest || payroll);
     } catch (error) {
-      toast.error(error.message || 'Failed to refresh employee payroll status.');
+      if (request === panelRequestRef.current) toast.error(error.message);
     } finally {
-      setIsPanelLoading(false);
+      if (request === panelRequestRef.current) setIsPanelLoading(false);
     }
   };
 
@@ -1122,6 +1006,7 @@ const AdminSalaryManagement = () => {
   };
 
   const closePanel = () => {
+    panelRequestRef.current++;
     setPendingPayrollAction(null);
     setIsPanelOpen(false);
     setIsPanelVisible(false);
@@ -1302,16 +1187,18 @@ const AdminSalaryManagement = () => {
 
   const getPayrollsForExport = async () => {
     if (appliedRange) return filteredRangePayrolls;
-    const query = new URLSearchParams({ month, year, all: 'true' });
+    const query = new URLSearchParams({ month, year, all: 'true', includePreview: 'true' });
     const response = await fetch(`${BASE_URL}/payroll?${query.toString()}`, {
       headers: authHeaders,
     });
-    const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(data?.message || 'Failed to fetch payrolls for export.');
-    const visibleEmployeeIds = new Set(filteredEmployees.map(employee => employee._id));
-    return (data.payrolls || []).filter(payroll =>
-      visibleEmployeeIds.has(payroll.employee?._id || payroll.employee)
-    );
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || 'Failed to fetch payrolls for export.');
+    return filterPayrollRecords(data.payrolls || [], employees, {
+      selectedEmployeeIds: selectedExportEmployees,
+      searchQuery,
+      department: departmentFilter,
+      status: statusFilter,
+    });
   };
 
   const exportPayrollCsv = async () => {
@@ -1324,6 +1211,7 @@ const AdminSalaryManagement = () => {
 
       const headers = [
         'Month/Year',
+        'Source',
         'Employee ID',
         'Name',
         'Department',
@@ -1381,6 +1269,7 @@ const AdminSalaryManagement = () => {
 
         return [
           `${payroll.month}/${payroll.year}`,
+          payroll.isPreview ? 'Calculated preview' : 'Saved payroll',
           employee.employeeCode || 'N/A',
           employee.name || 'N/A',
           employee.department || 'N/A',
@@ -1403,6 +1292,7 @@ const AdminSalaryManagement = () => {
 
       const totalRow = [
         'Total',
+        '', // Source
         '', // Employee ID
         '', // Name
         '', // Department
@@ -1485,7 +1375,7 @@ const AdminSalaryManagement = () => {
 
           return `
             <tr>
-              <td>${payroll.month}/${payroll.year}</td>
+              <td>${payroll.month}/${payroll.year}</td><td>${payroll.isPreview ? 'Calculated preview' : 'Saved payroll'}</td>
               <td>${employee.employeeCode || 'N/A'}</td>
               <td>${employee.name || 'N/A'}</td>
               <td>${employee.department || 'N/A'}</td>
@@ -1510,7 +1400,7 @@ const AdminSalaryManagement = () => {
 
       const totalRowHtml = `
         <tr style="font-weight: bold; background-color: #f5f5f5;">
-          <td>Total</td>
+          <td>Total</td><td></td>
           <td></td>
           <td></td>
           <td></td>
@@ -1549,7 +1439,7 @@ const AdminSalaryManagement = () => {
             <table>
               <thead>
                 <tr>
-                  <th>Month/Yr</th>
+                  <th>Month/Yr</th><th>Source</th>
                   <th>Emp ID</th>
                   <th>Name</th>
                   <th>Department</th>
@@ -1657,57 +1547,6 @@ const AdminSalaryManagement = () => {
   };
 
   useEffect(() => {
-    if (selectedEmployee) {
-      fetchPanelDeductions(selectedEmployee._id);
-    }
-  }, [month, year, selectedEmployee?._id]);
-
-  useEffect(() => {
-    if (!selectedEmployee?._id) return;
-    const syncLatest = async () => {
-      try {
-        const latestPayroll = await fetchLatestPayrollForEmployee(selectedEmployee._id);
-        const fallbackPayroll = mergedPayrollMap[selectedEmployee._id];
-        const preferredPayroll = latestPayroll || fallbackPayroll;
-        setSelectedEmployee(prev =>
-          prev ? { ...prev, payroll: preferredPayroll || prev.payroll } : prev
-        );
-        if (preferredPayroll) {
-          setFormState(prev => ({
-            ...prev,
-            overtimeHours: Number(preferredPayroll?.overtimeHours || 0),
-            penalties: Number(preferredPayroll?.penalties || 0),
-            loanAmount: loanAdvances.find(item => item.employee === selectedEmployee._id)?._id
-              ? prev.loanAmount
-              : Number((preferredPayroll?.computedLoanAmount ?? preferredPayroll?.loanAmount) || 0),
-            extraAmount: getExtraAmountForEmployee(selectedEmployee._id),
-            status: preferredPayroll?.status || prev.status,
-          }));
-        }
-      } catch (error) {
-        const fallbackPayroll = mergedPayrollMap[selectedEmployee._id];
-        setSelectedEmployee(prev =>
-          prev ? { ...prev, payroll: fallbackPayroll || prev.payroll } : prev
-        );
-        if (fallbackPayroll) {
-          setFormState(prev => ({
-            ...prev,
-            overtimeHours: Number(fallbackPayroll?.overtimeHours || 0),
-            penalties: Number(fallbackPayroll?.penalties || 0),
-            loanAmount: Number(
-              (fallbackPayroll?.computedLoanAmount ?? fallbackPayroll?.loanAmount) || 0
-            ),
-            extraAmount: getExtraAmountForEmployee(selectedEmployee._id),
-            status: fallbackPayroll?.status || prev.status,
-          }));
-        }
-      }
-    };
-    syncLatest();
-
-    //}, [selectedEmployee?._id, month, year, payrolls.length]);
-  }, [selectedEmployee?._id, month, year, payrolls, previewPayrolls, extraAllowances]);
-  useEffect(() => {
     if (settingsPanel !== 'extras') {
       setExtraDetails(null);
       return;
@@ -1812,8 +1651,8 @@ const AdminSalaryManagement = () => {
   }, [settingsPanel, loanForm.employeeId, loanAdvances, month, year, employees]);
 
   const getPayrollActionBody = () => ({
-    month,
-    year,
+    month: snapshotMonth,
+    year: snapshotYear,
     fullDays: Number(formState.fullDays || 0),
     halfDays: Number(formState.halfDays || 0),
     paidLeaves: Number(formState.paidLeaves || 0),
@@ -1848,10 +1687,11 @@ const AdminSalaryManagement = () => {
       }
       const data = await response.json();
       toast.success('Payroll processed successfully.');
-      setPayrolls(prev => {
-        const updated = prev.filter(item => item._id !== data.payroll._id);
-        return [data.payroll, ...updated];
-      });
+      if (data.payroll.month === month && data.payroll.year === year)
+        setPayrolls(prev => {
+          const updated = prev.filter(item => item._id !== data.payroll._id);
+          return [data.payroll, ...updated];
+        });
       setSelectedEmployee(prev => (prev ? { ...prev, payroll: data.payroll } : prev));
       await fetchExtraAllowances();
       if (appliedRange) await fetchRangePayrolls(appliedRange);
@@ -1864,15 +1704,12 @@ const AdminSalaryManagement = () => {
     const payrollId = selectedEmployee?.payroll?._id;
     const payslipWindow = window.open('', '_blank');
     try {
-      const response = payrollId
-        ? await fetch(`${BASE_URL}/payroll/payslip/${payrollId}?format=${format}`, {
-            headers: authHeaders,
-          })
-        : await fetch(`${BASE_URL}/payroll/payslip/preview/${selectedEmployee._id}`, {
-            method: 'POST',
-            headers: { ...authHeaders, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...getPayrollActionBody(), format, confirmPreview: true }),
-          });
+      if (!payslipWindow) throw new Error('Allow pop-ups to open the payslip preview.');
+      const response = await fetch(`${BASE_URL}/payroll/payslip/preview/${selectedEmployee._id}`, {
+        method: 'POST',
+        headers: { ...authHeaders, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...getPayrollActionBody(), format, confirmPreview: true }),
+      });
       if (!response.ok) {
         const errorData = await response.json().catch(() => null);
         throw new Error(errorData?.message || 'Failed to generate payslip.');
@@ -1897,7 +1734,7 @@ const AdminSalaryManagement = () => {
   const requestPayrollAction = action => {
     if (isSelectedMonthFuture || isPayrollActionPending) return;
     if (action === 'process' && isPayrollPaidLocked) return;
-    if (!isSelectedMonthClosed || (action !== 'process' && !selectedEmployee?.payroll?._id)) {
+    if (action === 'process' && !isSelectedMonthClosed) {
       setPendingPayrollAction(action);
       return;
     }
@@ -2092,30 +1929,24 @@ const AdminSalaryManagement = () => {
     }
 
     const payroll = selectedEmployee?.payroll;
-    const employeeId = selectedEmployee?._id;
-    const lateCount = Number(lateCheckInCounts[employeeId] || 0);
-    const allowedLateDays = Number(penaltySettings.allowedDays || 0);
-    const excessLateDays = Math.max(0, lateCount - allowedLateDays);
     const dailyWage = Number(payroll?.dailyWage || 0);
-    const perDayPenalty =
-      penaltySettings.method === 'fixed'
-        ? Number(penaltySettings.fixedPenaltyPerDay || 0)
-        : dailyWage * Number(penaltySettings.dailyWageMultiplier || 0);
-    const configuredOvertimeRate = Number(overtimeSettings.hourlyRate || 0);
+    const configuredOvertimeRate =
+      Number(payroll?.overtimeHours) > 0
+        ? Number(payroll.overtimeAmount || 0) / Number(payroll.overtimeHours)
+        : Number(overtimeSettings.hourlyRate || 0);
     const overtimeFromDailyWage =
       (dailyWage / HOURS_PER_DAY) * Number(overtimeSettings.dailyWageMultiplier || 1);
     const overtimeRate =
-      overtimeSettings.rateBasis === 'daily_wage'
-        ? overtimeFromDailyWage
-        : configuredOvertimeRate > 0
-          ? configuredOvertimeRate
-          : overtimeFromDailyWage;
+      Number(payroll?.overtimeHours) > 0
+        ? configuredOvertimeRate
+        : overtimeSettings.rateBasis === 'daily_wage'
+          ? overtimeFromDailyWage
+          : configuredOvertimeRate > 0
+            ? configuredOvertimeRate
+            : overtimeFromDailyWage;
     const overtimeHours = Number(formState.overtimeHours || 0);
     const overtimeAmount = overtimeHours * overtimeRate;
     const extraAmount = Number(formState.extraAmount || 0);
-    const snapshotPenaltyAmount = Number(formState.penalties || 0);
-    const snapshotLoanAmount = Number(formState.loanAmount || 0);
-    const showPenaltySummary = Boolean(penaltySettings.enabled);
 
     const fullDays = Number(formState.fullDays || 0);
     const halfDays = Number(formState.halfDays || 0);
@@ -2195,194 +2026,14 @@ const AdminSalaryManagement = () => {
           ) : null}
         </div>
 
-        {/* 1. Attendance Summary */}
-        <div className="space-y-2.5">
-          <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-light-text/50 dark:text-dark-text/50">
-            Attendance Summary
-          </h3>
-          <div className="grid grid-cols-4 gap-2 bg-light-card/40 dark:bg-dark-card/40 p-3.5 rounded-xl border border-light-border/80 dark:border-dark-border/80 shadow-sm">
-            <div className="text-center">
-              <span className="block text-xl font-bold text-primary">{fullDays}</span>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-light-text/50 dark:text-dark-text/50">
-                Full Days
-              </span>
-            </div>
-            <div className="text-center border-l border-light-border/80 dark:border-dark-border/80">
-              <span className="block text-xl font-bold text-primary">{halfDays}</span>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-light-text/50 dark:text-dark-text/50">
-                Half Days
-              </span>
-            </div>
-            <div className="text-center border-l border-light-border/80 dark:border-dark-border/80">
-              <span className="block text-xl font-bold text-primary">{paidLeaves}</span>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-light-text/50 dark:text-dark-text/50">
-                Paid Leaves
-              </span>
-            </div>
-            <div className="text-center border-l border-light-border/80 dark:border-dark-border/80">
-              <span className="block text-xl font-bold text-red-500">{unpaidDays}</span>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-light-text/50 dark:text-dark-text/50">
-                Unpaid Days
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* 2. Earnings Details */}
-        <div className="space-y-2.5">
-          <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-light-text/50 dark:text-dark-text/50">
-            Earnings & Additions
-          </h3>
-          <div className="rounded-xl border border-light-border/80 dark:border-dark-border/80 p-4 bg-light-card/25 dark:bg-dark-card/25 space-y-3 shadow-sm">
-            <div className="flex items-center justify-between text-sm">
-              <div className="flex flex-col">
-                <span className="font-medium">Base Salary (Worked Days)</span>
-                <span className="text-xs text-light-text/60 dark:text-dark-text/60 font-mono">
-                  {fullDays}d full + {halfDays}d half @ ₹{dailyWage}/day
-                </span>
-              </div>
-              <span className="font-semibold text-light-text dark:text-dark-text">
-                ₹{((fullDays + halfDays * 0.5) * dailyWage).toFixed(2)}
-              </span>
-            </div>
-
-            {paidLeavesGross > 0 && (
-              <div className="flex items-center justify-between text-sm border-t border-light-border/40 dark:border-dark-border/40 pt-2.5">
-                <div className="flex flex-col">
-                  <span className="font-medium">Paid Leaves Gross</span>
-                  <span className="text-xs text-light-text/60 dark:text-dark-text/60 font-mono">
-                    {paidLeaves}d leaves @ ₹{dailyWage}/day
-                  </span>
-                </div>
-                <span className="font-semibold text-light-text dark:text-dark-text">
-                  ₹{paidLeavesGross.toFixed(2)}
-                </span>
-              </div>
-            )}
-
-            {overtimeHours > 0 && (
-              <div className="flex items-center justify-between text-sm border-t border-light-border/40 dark:border-dark-border/40 pt-2.5">
-                <div className="flex flex-col">
-                  <span className="font-medium">Overtime Amount</span>
-                  <span className="text-xs text-light-text/60 dark:text-dark-text/60 font-mono">
-                    {overtimeHours.toFixed(2)} hrs @ ₹{overtimeRate.toFixed(2)}/hr
-                  </span>
-                </div>
-                <span className="font-semibold text-light-text dark:text-dark-text">
-                  ₹{overtimeAmount.toFixed(2)}
-                </span>
-              </div>
-            )}
-
-            {extraAmount > 0 && (
-              <div className="flex items-center justify-between text-sm border-t border-light-border/40 dark:border-dark-border/40 pt-2.5">
-                <div className="flex flex-col">
-                  <span className="font-medium">Extra Allowances</span>
-                  <span className="text-xs text-light-text/60 dark:text-dark-text/60">
-                    Additional monthly adjustments
-                  </span>
-                </div>
-                <span className="font-semibold text-light-text dark:text-dark-text">
-                  ₹{extraAmount.toFixed(2)}
-                </span>
-              </div>
-            )}
-
-            {leaveEncashmentAmount > 0 && (
-              <div className="flex items-center justify-between text-sm border-t border-light-border/40 dark:border-dark-border/40 pt-2.5">
-                <div className="flex flex-col">
-                  <span className="font-medium">{LEAVE_ENCASHMENT_LABEL}</span>
-                  <span className="text-xs text-light-text/60 dark:text-dark-text/60">
-                    Encashment of accumulated leave
-                  </span>
-                </div>
-                <span className="font-semibold text-light-text dark:text-dark-text">
-                  ₹{leaveEncashmentAmount.toFixed(2)}
-                </span>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between text-sm border-t border-light-border dark:border-dark-border pt-3 mt-1">
-              <span className="font-bold text-light-text dark:text-dark-text">Gross Pay</span>
-              <span className="font-bold text-primary text-base">₹{grossPay.toFixed(2)}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* 3. Deductions Details */}
-        <div className="space-y-2.5">
-          <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-light-text/50 dark:text-dark-text/50">
-            Deductions & Adjustments
-          </h3>
-          <div className="rounded-xl border border-light-border/80 dark:border-dark-border/80 p-4 bg-light-card/25 dark:bg-dark-card/25 space-y-3 shadow-sm">
-            {snapshotPenaltyAmount > 0 ? (
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex flex-col">
-                  <span className="font-medium">Late Check-in Penalties</span>
-                  {showPenaltySummary && (
-                    <span className="text-xs text-light-text/60 dark:text-dark-text/60 font-mono">
-                      {lateCount} lates ({excessLateDays} excess) @ ₹{perDayPenalty.toFixed(2)}/day
-                    </span>
-                  )}
-                </div>
-                <span className="font-semibold text-red-500">
-                  ₹{snapshotPenaltyAmount.toFixed(2)}
-                </span>
-              </div>
-            ) : (
-              <div className="flex items-center justify-between text-sm text-light-text/45 dark:text-dark-text/45">
-                <span>No Penalties Applied</span>
-                <span className="font-mono">₹0.00</span>
-              </div>
-            )}
-
-            {snapshotLoanAmount > 0 && (
-              <div className="flex items-center justify-between text-sm border-t border-light-border/40 dark:border-dark-border/40 pt-2.5">
-                <div className="flex flex-col">
-                  <span className="font-medium">Loan / Advance Repayments</span>
-                  <span className="text-xs text-light-text/60 dark:text-dark-text/60">
-                    Monthly installment deduction
-                  </span>
-                </div>
-                <span className="font-semibold text-red-500">₹{snapshotLoanAmount.toFixed(2)}</span>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between text-sm border-t border-light-border dark:border-dark-border pt-3 mt-1">
-              <span className="font-bold text-light-text dark:text-dark-text">
-                Total Deductions
-              </span>
-              <span className="font-bold text-red-500 text-base">₹{deductions.toFixed(2)}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* 4. Net Salary Summary Card */}
-        <div className="rounded-xl border border-primary/25 dark:border-primary/30 p-5 bg-primary/5 dark:bg-primary/5 shadow-inner space-y-4">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-light-text/50 dark:text-dark-text/50">
-              <span>Gross Pay</span>
-              <span>Deductions</span>
-            </div>
-            <div className="flex items-center justify-between text-sm font-bold font-mono">
-              <span className="text-primary">₹{grossPay.toFixed(2)}</span>
-              <span className="text-red-500">- ₹{deductions.toFixed(2)}</span>
-            </div>
-          </div>
-          <div className="border-t border-primary/10 dark:border-primary/20 pt-4 flex items-center justify-between">
-            <div>
-              <span className="block text-xs font-bold uppercase tracking-widest text-light-text/60 dark:text-dark-text/60">
-                Net Pay / Total Salary
-              </span>
-              <span className="text-[10px] text-light-text/40 dark:text-dark-text/40">
-                Processed salary for the selected month
-              </span>
-            </div>
-            <span className="text-3xl font-extrabold text-primary font-mono tracking-tight">
-              ₹{totalSalary.toFixed(2)}
-            </span>
-          </div>
-        </div>
+        <PayrollSummary
+          row={{ ...payroll, employee: selectedEmployee, month: snapshotMonth, year: snapshotYear }}
+          onOpen={openBreakdown}
+        />
+        <p className="text-xs text-light-text/60 dark:text-dark-text/60">
+          The breakdown reflects saved or currently calculated payroll. Unsaved manual edits below
+          are only applied when processing payroll; processed PDF previews always use saved figures.
+        </p>
 
         {/* 5. Payslip Branding Accordion */}
         <details className="group border border-light-border dark:border-dark-border rounded-xl bg-light-card/40 dark:bg-dark-card/40 transition-all duration-300">
@@ -2582,7 +2233,7 @@ const AdminSalaryManagement = () => {
           ) : null}
           {isSelectedMonthFuture ? (
             <p className="text-xs text-center font-medium text-light-text/50 dark:text-dark-text/50">
-              Payroll cannot be processed before {selectedMonthLabel} {year} starts.
+              Payroll cannot be processed before {selectedMonthLabel} {snapshotYear} starts.
             </p>
           ) : !isSelectedMonthClosed ? (
             <p className="text-xs text-center font-medium text-light-text/50 dark:text-dark-text/50">
@@ -2597,7 +2248,7 @@ const AdminSalaryManagement = () => {
               className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-white dark:bg-dark-card border border-light-border dark:border-dark-border text-sm font-semibold hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors shadow-sm"
             >
               <FileSpreadsheet className="w-4 h-4" />
-              Generate Payslip
+              Preview Payslip
             </button>
             <button
               onClick={() => requestPayrollAction('full')}
@@ -2605,7 +2256,7 @@ const AdminSalaryManagement = () => {
               className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-white dark:bg-dark-card border border-light-border dark:border-dark-border text-sm font-semibold hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors shadow-sm"
             >
               <FileSpreadsheet className="w-4 h-4" />
-              Generate Full Payslip
+              Preview Full Payslip
             </button>
             <button
               onClick={() => requestPayrollAction('print')}
@@ -2651,27 +2302,70 @@ const AdminSalaryManagement = () => {
         <div className="rounded-2xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4 mb-6 relative z-30">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="flex flex-col">
-                <label className="text-xs uppercase tracking-[0.2em] text-light-text/60 dark:text-dark-text/60">
-                  From
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="flex flex-col gap-1 text-sm">
+                  Period
+                  <select
+                    aria-label="Payroll period mode"
+                    value={periodMode}
+                    onChange={event => setPeriodMode(event.target.value)}
+                    className="min-h-11 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card px-3"
+                  >
+                    <option value="month">Month</option>
+                    <option value="range">Month range</option>
+                  </select>
                 </label>
-                <input
-                  type="date"
-                  value={fromDate}
-                  onChange={e => setFromDate(e.target.value)}
-                  className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card"
-                />
-              </div>
-              <div className="flex flex-col">
-                <label className="text-xs uppercase tracking-[0.2em] text-light-text/60 dark:text-dark-text/60">
-                  To
-                </label>
-                <input
-                  type="date"
-                  value={toDate}
-                  onChange={e => setToDate(e.target.value)}
-                  className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card"
-                />
+                {periodMode === 'month' ? (
+                  <label className="flex flex-col gap-1 text-sm">
+                    Payroll month
+                    <input
+                      type="month"
+                      aria-label="Payroll month"
+                      value={String(year) + '-' + String(month).padStart(2, '0')}
+                      onChange={event => {
+                        if (!event.target.value) return;
+                        const [selectedYear, selectedMonth] = event.target.value
+                          .split('-')
+                          .map(Number);
+                        panelRequestRef.current++;
+                        setYear(selectedYear);
+                        setMonth(selectedMonth);
+                        setCurrentPage(1);
+                        setSelectedEmployee(null);
+                        setIsPanelOpen(false);
+                      }}
+                      className="min-h-11 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card px-3"
+                    />
+                  </label>
+                ) : (
+                  <>
+                    <label className="flex flex-col gap-1 text-sm">
+                      From Month
+                      <input
+                        type="month"
+                        aria-label="From Month"
+                        value={fromDate}
+                        onChange={event => setFromDate(event.target.value)}
+                        className="min-h-11 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card px-3"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                      To Month
+                      <input
+                        type="month"
+                        aria-label="To Month"
+                        value={toDate}
+                        onChange={event => setToDate(event.target.value)}
+                        className="min-h-11 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card px-3"
+                      />
+                    </label>
+                  </>
+                )}
+                {periodMode === 'range' && periodSelection.error ? (
+                  <p role="alert" className="w-full text-sm text-red-600 dark:text-red-300">
+                    {periodSelection.error} Showing the last valid selection.
+                  </p>
+                ) : null}
               </div>
               <div className="flex flex-col relative" ref={employeeDropdownRef}>
                 <label className="text-xs uppercase tracking-[0.2em] text-light-text/60 dark:text-dark-text/60">
@@ -2742,26 +2436,6 @@ const AdminSalaryManagement = () => {
                   </div>
                 )}
               </div>
-              <button
-                onClick={handleSearch}
-                className="self-end px-5 py-2 rounded-lg bg-primary text-white"
-                aria-label="Search payroll range"
-              >
-                Search
-              </button>
-              {appliedRange && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAppliedRange(null);
-                    setRangePayrolls([]);
-                    setCurrentPage(1);
-                  }}
-                  className="self-end px-4 py-2 rounded-lg border border-light-border dark:border-dark-border"
-                >
-                  Clear Range
-                </button>
-              )}
             </div>
             <div className="flex flex-wrap gap-2">
               <button
@@ -2801,32 +2475,7 @@ const AdminSalaryManagement = () => {
                 <option value="paid">Paid</option>
                 <option value="unpaid">Unpaid</option>
               </select>
-              <select
-                value={month}
-                onChange={e => setMonth(Number(e.target.value))}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card"
-                aria-label="Select processing month"
-              >
-                {Array.from({ length: 12 }, (_, index) => (
-                  <option key={index + 1} value={index + 1}>
-                    {new Date(0, index).toLocaleString('default', { month: 'long' })}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={year}
-                onChange={e => setYear(Number(e.target.value))}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card"
-                aria-label="Select processing year"
-              >
-                {Array.from({ length: 6 }, (_, index) => new Date().getFullYear() - index).map(
-                  value => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  )
-                )}
-              </select>
+
               <div className="relative">
                 <button
                   type="button"
@@ -2885,322 +2534,24 @@ const AdminSalaryManagement = () => {
             ref={salaryTableScrollRef}
             className="overflow-x-auto rounded-xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
           >
-            <table className="admin-sticky-columns min-w-full text-sm">
-              {appliedRange ? (
-                <>
-                  <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
-                    <tr>
-                      <th className="px-4 py-3 text-left font-semibold">Employee</th>
-                      <th className="px-4 py-3 text-left font-semibold">Month</th>
-                      <th className="px-4 py-3 text-left font-semibold">Full Days</th>
-                      <th className="px-4 py-3 text-left font-semibold">Half Days</th>
-                      <th className="px-4 py-3 text-left font-semibold">Paid Leaves</th>
-                      <th className="px-4 py-3 text-left font-semibold">Unpaid Days</th>
-                      <th className="px-4 py-3 text-left font-semibold">Worked Pay</th>
-                      <th className="px-4 py-3 text-left font-semibold">Additions</th>
-                      <th className="px-4 py-3 text-left font-semibold">Deductions</th>
-                      <th className="px-4 py-3 text-left font-semibold">Net Pay</th>
-                      <th className="px-4 py-3 text-left font-semibold">Status</th>
-                      <th className="px-4 py-3 text-left font-semibold">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pagedRangePayrolls.map(payroll => {
-                      const employee =
-                        typeof payroll.employee === 'object' && payroll.employee
-                          ? payroll.employee
-                          : employees.find(item => item._id === payroll.employee) || {};
-                      const employeeId = employee?._id || employee;
-                      const workedPay =
-                        Number(payroll.dailyWage || 0) *
-                        (Number(payroll.fullDays || 0) + Number(payroll.halfDays || 0) * 0.5);
-                      const additions =
-                        Number(payroll.paidLeaves || 0) * Number(payroll.dailyWage || 0) +
-                        Number(payroll.overtimeAmount || 0) +
-                        Number(payroll.extraAmount || 0) +
-                        Number(payroll.leaveEncashmentAmount || 0);
-                      const deductions =
-                        Number(payroll.penalties || 0) +
-                        Number(payroll.loanAmount || 0) +
-                        Number(payroll.professionalTax || 0);
-                      return (
-                        <tr
-                          key={payroll._id}
-                          className="border-t border-light-border/70 dark:border-dark-border/70 hover:bg-light-bg/40 dark:hover:bg-dark-bg/40"
-                        >
-                          <td className="px-4 py-3">
-                            <EmployeeDetails employee={employee} />
-                          </td>
-                          <td className="px-4 py-3 whitespace-nowrap">
-                            {payroll.month}/{payroll.year}
-                          </td>
-                          <td className="px-4 py-3">{payroll.fullDays || 0}</td>
-                          <td className="px-4 py-3">{payroll.halfDays || 0}</td>
-                          <td className="px-4 py-3">{payroll.paidLeaves || 0}</td>
-                          <td className="px-4 py-3">{payroll.unpaidDays || 0}</td>
-                          <td className="px-4 py-3">₹{workedPay.toFixed(2)}</td>
-                          <td className="px-4 py-3">₹{additions.toFixed(2)}</td>
-                          <td className="px-4 py-3">₹{deductions.toFixed(2)}</td>
-                          <td className="px-4 py-3 font-semibold">
-                            ₹{Number(payroll.totalSalary || 0).toFixed(2)}
-                          </td>
-                          <td className="px-4 py-3 capitalize">{payroll.status || 'unpaid'}</td>
-                          <td className="px-4 py-3">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setMonth(Number(payroll.month));
-                                setYear(Number(payroll.year));
-                                setAppliedRange(null);
-                              }}
-                              className="px-3 py-2 text-xs rounded-lg border border-light-border dark:border-dark-border"
-                            >
-                              Open Month
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </>
-              ) : (
-                <>
-                  <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
-                    <tr>
-                      <th className="px-4 py-3 text-left font-semibold">Employee</th>
-                      <th className="px-4 py-3 text-left font-semibold">Full Day</th>
-                      <th className="px-4 py-3 text-left font-semibold">Half Day</th>
-                      <th className="px-4 py-3 text-left font-semibold">Paid Leaves</th>
-                      <th className="px-4 py-3 text-left font-semibold">Unpaid Days</th>
-                      <th className="px-4 py-3 text-left font-semibold">Daily Wage</th>
-                      <th className="px-4 py-3 text-left font-semibold">Gross Wage</th>
-                      <th className="px-4 py-3 text-left font-semibold">Base Salary (Master)</th>
-                      <th className="px-4 py-3 text-left font-semibold align-middle">
-                        <button
-                          type="button"
-                          onClick={() => setSettingsPanel('overtime')}
-                          className="inline-flex items-center p-0 leading-tight underline decoration-dotted"
-                        >
-                          Overtime
-                        </button>
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold align-middle">
-                        <button
-                          type="button"
-                          onClick={() => setSettingsPanel('penalties')}
-                          className="inline-flex items-center p-0 leading-tight underline decoration-dotted"
-                        >
-                          Penalties
-                        </button>
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold align-middle">
-                        <button
-                          type="button"
-                          onClick={() => setSettingsPanel('loans')}
-                          className="inline-flex items-center p-0 leading-tight underline decoration-dotted"
-                        >
-                          Loan & Advance
-                        </button>
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold align-middle">
-                        <button
-                          type="button"
-                          onClick={() => setSettingsPanel('extras')}
-                          className="inline-flex items-center p-0 leading-tight underline decoration-dotted"
-                        >
-                          Extras
-                        </button>
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold">Net Pay</th>
-                      <th className="px-4 py-3 text-left font-semibold">Status</th>
-                      <th className="px-4 py-3 text-left font-semibold">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pagedEmployees.map(employee => {
-                      const payroll = mergedPayrollMap[employee._id] || {};
-                      const baseSalary = Number(
-                        payroll.baseSalary || getEmployeeSalary(employee.email) || 0
-                      );
-                      const overtime = Number(payroll.overtimeAmount || 0);
-                      const penalties = Number(
-                        payroll.isPreview
-                          ? (autoPenaltyMap[employee._id] ?? 0)
-                          : payroll.penalties || 0
-                      );
-                      const loanAmount = Number(
-                        payroll.isPreview
-                          ? (loanAdvanceMap[employee._id] ?? payroll.computedLoanAmount ?? 0)
-                          : payroll.loanAmount || 0
-                      );
-                      const employeeExtras = getExtrasForEmployee(employee._id);
-                      const extraSourceSummary = getExtraSourceSummary(employeeExtras);
-                      const extras = Number(getExtraAmountForEmployee(employee._id) || 0);
-                      const extraSourceLabels = [
-                        extraSourceSummary.sundayCompensation.count > 0
-                          ? 'Sunday Compensation'
-                          : null,
-                        extraSourceSummary.manual.count > 0 ? 'Manual Extras' : null,
-                      ].filter(Boolean);
-                      const grossWage =
-                        Number(payroll.dailyWage || 0) *
-                        (Number(payroll.fullDays || 0) + Number(payroll.halfDays || 0) * 0.5);
-                      const netPay = Number(
-                        payroll.isPreview
-                          ? getPreviewNetPay(employee._id, payroll)
-                          : payroll.totalSalary || 0
-                      );
-
-                      return (
-                        <tr
-                          key={employee._id}
-                          className="border-t border-light-border/70 dark:border-dark-border/70 hover:bg-light-bg/40 dark:hover:bg-dark-bg/40"
-                        >
-                          <td
-                            className="px-4 py-3 cursor-pointer group min-w-[220px]"
-                            onClick={() => navigate(`/admin/dashboard/employees/${employee._id}`)}
-                          >
-                            <EmployeeDetails employee={employee} />
-                          </td>
-                          <td className="px-4 py-3">
-                            <button
-                              type="button"
-                              onClick={() => openAttendanceMasterForEmployee(employee)}
-                              className="text-left underline decoration-dotted"
-                              aria-label={`Open attendance master for ${employee.name} full days`}
-                            >
-                              {payroll.fullDays || 0}
-                            </button>
-                          </td>
-                          <td className="px-4 py-3">
-                            <button
-                              type="button"
-                              onClick={() => openAttendanceMasterForEmployee(employee)}
-                              className="text-left underline decoration-dotted"
-                              aria-label={`Open attendance master for ${employee.name} half days`}
-                            >
-                              {payroll.halfDays || 0}
-                            </button>
-                          </td>
-                          <td className="px-4 py-3">
-                            <button
-                              type="button"
-                              onClick={event => openPaidLeavesPanel(employee, event)}
-                              className="text-left underline decoration-dotted"
-                              aria-label={`Open paid leave panel for ${employee.name}`}
-                            >
-                              {payroll.paidLeaves || 0}
-                            </button>
-                          </td>
-                          <td className="px-4 py-3">{payroll.unpaidDays || 0}</td>
-                          <td className="px-4 py-3">
-                            ₹{Number(payroll.dailyWage || 0).toFixed(2)}
-                          </td>
-                          <td className="px-4 py-3">₹{grossWage.toFixed(2)}</td>
-                          <td className="px-4 py-3">
-                            <button
-                              type="button"
-                              onClick={() => navigate(`/admin/dashboard/salaries/${employee._id}`)}
-                              className="text-left underline decoration-dotted"
-                              aria-label={`Open salary profile for ${employee.name}`}
-                            >
-                              ₹{baseSalary.toFixed(2)}
-                            </button>
-                          </td>
-                          <td className="px-4 py-3">
-                            <button
-                              type="button"
-                              onClick={event => openPanel(employee, event)}
-                              className="text-left underline decoration-dotted"
-                              aria-label={`Open payroll snapshot for ${employee.name}`}
-                            >
-                              ₹{overtime.toFixed(2)}
-                            </button>
-                          </td>
-                          <td className="px-4 py-3">
-                            <button
-                              type="button"
-                              onClick={event => openPanel(employee, event)}
-                              className="text-left underline decoration-dotted"
-                              aria-label={`Open payroll snapshot for ${employee.name}`}
-                            >
-                              ₹{penalties.toFixed(2)}
-                            </button>
-                          </td>
-                          <td className="px-4 py-3">
-                            <button
-                              type="button"
-                              onClick={event => openLoansPanel(employee, event)}
-                              className="text-left underline decoration-dotted"
-                              aria-label={`Open loan panel for ${employee.name}`}
-                            >
-                              ₹{loanAmount.toFixed(2)}
-                            </button>
-                          </td>
-                          <td className="px-4 py-3">
-                            {(() => {
-                              return (
-                                <button
-                                  type="button"
-                                  onClick={event => openExtrasPanel(employee, event)}
-                                  className="text-left underline decoration-dotted"
-                                  aria-label={`Open extras panel for ${employee.name}`}
-                                >
-                                  <span className="flex flex-col items-start leading-tight">
-                                    <span>₹{extras.toFixed(2)}</span>
-                                    {extraSourceLabels.length > 0 ? (
-                                      <span className="text-[11px] font-medium text-info">
-                                        {extraSourceLabels.join(' + ')}
-                                      </span>
-                                    ) : null}
-                                  </span>
-                                </button>
-                              );
-                            })()}
-                          </td>
-                          <td className="px-4 py-3 font-semibold">₹{netPay.toFixed(2)}</td>
-                          <td className="px-4 py-3">
-                            <span
-                              className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                                payroll.status === 'paid'
-                                  ? 'bg-success/20 text-success'
-                                  : 'bg-warning/20 text-warning'
-                              }`}
-                            >
-                              {payroll.status || 'unpaid'}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={() => openPanel(employee)}
-                                className="inline-flex items-center gap-1 px-3 py-2 text-xs rounded-lg border border-light-border dark:border-dark-border bg-white/70 dark:bg-dark-card/70"
-                              >
-                                <Calculator className="w-4 h-4" />
-                                Payroll
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </>
-              )}
-            </table>
+            <PayrollTable
+              loading={isMonthLoading || isRangeLoading}
+              rows={
+                appliedRange
+                  ? pagedRangePayrolls
+                  : pagedEmployees.map(employee => ({
+                      ...mergedPayrollMap[employee._id],
+                      employee,
+                      month,
+                      year,
+                    }))
+              }
+              employees={employees}
+              onBreakdown={openBreakdown}
+              onSnapshot={openPanel}
+              onSettings={setSettingsPanel}
+            />
           </div>
-          <div
-            className="absolute left-0 top-0 bottom-0 z-10 w-12 cursor-w-resize"
-            onMouseEnter={() => startSalaryTableAutoScroll('left')}
-            onMouseLeave={stopSalaryTableAutoScroll}
-            aria-hidden="true"
-          />
-          <div
-            className="absolute right-0 top-0 bottom-0 z-10 w-12 cursor-e-resize"
-            onMouseEnter={() => startSalaryTableAutoScroll('right')}
-            onMouseLeave={stopSalaryTableAutoScroll}
-            aria-hidden="true"
-          />
         </div>
 
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-light-text/70 dark:text-dark-text/70">
@@ -3275,7 +2626,7 @@ const AdminSalaryManagement = () => {
                   : 'Generate payslip before processing?'}
             </h2>
             <p className="mt-3 text-sm text-light-text/70 dark:text-dark-text/70">
-              {selectedEmployee.name} · {selectedMonthLabel} {year}
+              {selectedEmployee.name} · {selectedMonthLabel} {snapshotYear}
             </p>
             <p className="mt-3 text-sm text-light-text/70 dark:text-dark-text/70">
               {pendingPayrollAction === 'process'
@@ -4539,6 +3890,11 @@ const AdminSalaryManagement = () => {
         </div>
       )}
 
+      <PayrollDetails
+        target={detailTarget}
+        onSelect={component => setDetailTarget(current => ({ ...current, component }))}
+        onClose={() => setDetailTarget(null)}
+      />
       <ToastContainer
         position="top-right"
         autoClose={2000}

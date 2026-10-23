@@ -54,6 +54,7 @@ export const generatePayslipHtml = ({
   payroll,
   format = 'compact',
   isPreview = false,
+  previewSource = 'calculated',
 }) => {
   const isFull = format === 'full' && payroll;
   const dailyWage = Number(payroll?.dailyWage || 0);
@@ -197,7 +198,7 @@ export const generatePayslipHtml = ({
       <div style="font-size: 13px; margin-top: 8px;">${isFull ? 'Full Payslip' : 'Payslip'} for ${monthName} ${salary.salaryYear}</div>
     </div>
     <div class="body">
-      ${isPreview ? '<div style="padding:12px; margin-bottom:18px; border:1px solid #f59e0b; background:#fffbeb; color:#92400e; font-weight:700;">DRAFT PREVIEW — Payroll has not been processed. Review amounts before payment.</div>' : ''}
+      ${isPreview ? `<div aria-hidden="true" style="position:fixed; top:43%; left:5%; width:90%; text-align:center; transform:rotate(-28deg); font-size:48px; font-weight:800; color:rgba(100,116,139,0.16); pointer-events:none; z-index:1000; -webkit-print-color-adjust:exact; print-color-adjust:exact;">PREVIEW — NOT FOR PAYMENT</div><div style="padding:12px; margin-bottom:18px; border:1px solid #f59e0b; background:#fffbeb; color:#92400e; font-weight:700;">${previewSource === 'saved' ? 'PREVIEW — Saved processed payroll figures. No payroll changes have been made.' : 'DRAFT PREVIEW — Payroll has not been processed. Review amounts before payment.'}</div>` : ''}
       <div class="grid">
         <div><div class="label">Employee Name</div><div class="value">${employee.name}</div></div>
         <div><div class="label">Employee Email</div><div class="value">${employee.email}</div></div>

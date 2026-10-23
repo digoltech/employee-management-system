@@ -1,3 +1,8 @@
+import {
+  buildCalculationBreakdown,
+  reconcileBreakdown,
+  loanContribution,
+} from '../utils/payrollBreakdown.js';
 import mongoose from 'mongoose';
 import Payroll from '../models/payrollSchema.js';
 import PayrollHistory from '../models/payrollHistorySchema.js';
@@ -29,20 +34,20 @@ import { calculateWorkingMinutes, getWorkedDayStatus } from '../utils/attendance
 
 const HOURS_PER_DAY = 8;
 
-const resolvePayslipSettings = async () => {
+const resolvePayslipSettings = async ({ persist = true } = {}) => {
   let settings = await PayslipSettings.findOne();
   if (!settings) {
     settings = new PayslipSettings(getDefaultPayslipSettings());
-    await settings.save();
+    if (persist) await settings.save();
   }
   return settings;
 };
 
-const resolvePayrollSettings = async () => {
+const resolvePayrollSettings = async ({ persist = true } = {}) => {
   let settings = await PayrollSettings.findOne();
   if (!settings) {
     settings = new PayrollSettings();
-    await settings.save();
+    if (persist) await settings.save();
   }
   return settings;
 };
@@ -106,62 +111,11 @@ const toMonthIndex = (year, month) => year * 12 + (month - 1);
 
 const getLoanAdvanceDeduction = async (employeeId, month, year, persistChanges = false) => {
   const records = await LoanAdvance.find({ employee: employeeId, status: 'active' }).lean();
-  const targetIndex = toMonthIndex(year, month);
   const completedIds = [];
-
   const total = records.reduce((sum, record) => {
-    const transactionDate = record.transactionDate ? toIstDate(record.transactionDate) : null;
-    if (!transactionDate) return sum;
-
-    const startIndex = toMonthIndex(
-      transactionDate.getUTCFullYear(),
-      transactionDate.getUTCMonth() + 1
-    );
-
-    if (record.type === 'advance') {
-      if (targetIndex === startIndex) {
-        return sum + Number(record.amount || 0);
-      }
-      if (targetIndex > startIndex) {
-        completedIds.push(record._id);
-      }
-      return sum;
-    }
-
-    if (record.type !== 'loan') {
-      return sum;
-    }
-
-    if (targetIndex < startIndex) return sum;
-
-    const totalAmount = Number(record.amount || 0);
-    const monthlyInstallment = Number(record.monthlyInstallment || 0);
-    const installmentMonths = record.tenureMonths
-      ? Number(record.tenureMonths)
-      : totalAmount && monthlyInstallment
-        ? Math.ceil(totalAmount / monthlyInstallment)
-        : 0;
-    const lastIndex = installmentMonths ? startIndex + installmentMonths - 1 : startIndex;
-
-    if (installmentMonths && targetIndex > lastIndex) {
-      completedIds.push(record._id);
-      return sum;
-    }
-
-    if (record.tenureMonths && targetIndex >= startIndex + Number(record.tenureMonths)) {
-      return sum;
-    }
-
-    if (record.installmentType === 'monthly') {
-      if (!monthlyInstallment) return sum;
-      return sum + monthlyInstallment;
-    }
-
-    if (record.installmentType === 'tenure' && record.tenureMonths) {
-      return sum + Number(record.amount || 0) / Number(record.tenureMonths);
-    }
-
-    return sum;
+    const contribution = loanContribution(record, month, year);
+    if (contribution.completed) completedIds.push(record._id);
+    return sum + contribution.amount;
   }, 0);
 
   if (persistChanges && completedIds.length) {
@@ -478,6 +432,7 @@ const computePayroll = async ({
   payrollSettings,
   processedBy,
   persistSundayCompensation = false,
+  includeBreakdown = false,
 }) => {
   const autoLoanAmount = await getLoanAdvanceDeduction(
     employee._id,
@@ -650,10 +605,10 @@ const computePayroll = async ({
     endDate: { $gte: start },
   });
 
-  const approvedPaidLeaves = await Promise.all(
+  const paidLeaveEntries = await Promise.all(
     approvedLeaves.map(async (leave) => {
       if (Number.isFinite(leave.paidDays) && leave.paidDays > 0) {
-        return leave.paidDays;
+        return { leave, days: leave.paidDays };
       }
 
       const fallbackDays = await getPayrollLeaveDaysForRange({
@@ -662,9 +617,13 @@ const computePayroll = async ({
         endDate: leave.endDate,
       });
 
-      return leave.isPaidLeave ? fallbackDays : 0;
+      return { leave, days: leave.isPaidLeave ? fallbackDays : 0 };
     })
-  ).then((values) => values.reduce((sum, value) => sum + Number(value || 0), 0));
+  );
+  const approvedPaidLeaves = paidLeaveEntries.reduce(
+    (sum, entry) => sum + Number(entry.days || 0),
+    0
+  );
 
   const calculatedPaidLeaves = approvedPaidLeaves + manualLeaveDays;
   const calculatedUnpaidDays = Math.max(
@@ -691,6 +650,7 @@ const computePayroll = async ({
       : configuredOvertimeRate > 0
         ? configuredOvertimeRate
         : fallbackOvertimeRate;
+  const overtimeEntries = [];
   const autoOvertimeMinutes = isOvertimeEnabled
     ? attendanceRecords.reduce((total, record) => {
         if (getIstDayOfWeek(new Date(record.date)) === 0) {
@@ -715,6 +675,14 @@ const computePayroll = async ({
           0,
           workingMinutes - requiredWorkingMinutes - totalBufferMinutes
         );
+        if (overtimeMinutes)
+          overtimeEntries.push({
+            date: record.date,
+            minutes: overtimeMinutes,
+            workedMinutes: workingMinutes,
+            rate: overtimeRate,
+            sourceId: record._id,
+          });
         return total + overtimeMinutes;
       }, 0)
     : 0;
@@ -759,7 +727,7 @@ const computePayroll = async ({
     totalAmount: Number((holidayDays.size * dailyWage).toFixed(2)),
   };
 
-  return {
+  const values = {
     workingDays,
     fullDays: resolvedFullDays,
     halfDays: resolvedHalfDays,
@@ -796,6 +764,61 @@ const computePayroll = async ({
       })),
     },
   };
+  if (includeBreakdown) {
+    const [lateRecords, loans, extraRecords] = await Promise.all([
+      LateCheckIn.find({
+        employee: employee._id,
+        date: { $gte: start, $lte: end },
+        lateByMinutes: { $gt: 0 },
+      })
+        .sort({ date: 1, _id: 1 })
+        .lean(),
+      LoanAdvance.find({ employee: employee._id, status: 'active' }).lean(),
+      ExtraAllowance.find({
+        employee: employee._id,
+        status: 'active',
+        transactionDate: { $gte: start, $lte: end },
+      }).lean(),
+    ]);
+    values.calculationBreakdown = buildCalculationBreakdown({
+      values,
+      month,
+      year,
+      attendance: attendanceRecords.map((record) => ({
+        ...record.toObject(),
+        resolvedStatus: resolveAttendanceStatus(record, adminAttendanceSettings),
+      })),
+      paidLeaveEntries,
+      overtimeEntries,
+      lateRecords,
+      loans,
+      extras: extraRecords.filter(
+        (record) =>
+          record.reference !== 'Leave Encashment' && record.breakdown?.kind !== 'leave-encashment'
+      ),
+      sundayEntries: persistSundayCompensation ? [] : sundayCompensationEntries,
+      encashmentEntries: leaveEncashmentEntries,
+      holidayDays,
+      attendanceRules: adminAttendanceSettings,
+      overrides: Object.fromEntries(
+        Object.entries({
+          fullDays,
+          halfDays,
+          paidLeaves,
+          unpaidDays,
+          overtimeHours,
+          penalties,
+          loanAmount,
+          extraAmount,
+          netPay,
+        }).filter(([, value]) => value !== undefined)
+      ),
+      payrollSettings: toPlainObject(payrollSettings),
+      requiredWorkingMinutes,
+      bufferMinutes: totalBufferMinutes,
+    });
+  }
+  return values;
 };
 
 const upsertPayroll = async ({
@@ -831,6 +854,7 @@ const upsertPayroll = async ({
     payrollSettings,
     processedBy,
     persistSundayCompensation: true,
+    includeBreakdown: true,
   });
 
   const {
@@ -944,6 +968,7 @@ const upsertPayroll = async ({
       processedAt: new Date(),
       processedBy,
       holidayBreakdown: payrollValues.holidayBreakdown,
+      calculationBreakdown: payrollValues.calculationBreakdown,
     },
     { new: true, upsert: true }
   );
@@ -1223,8 +1248,150 @@ export const processPayrollForAll = async (req, res) => {
   }
 };
 
+const validPayrollPeriod = (month, year) =>
+  Number.isInteger(month) &&
+  month >= 1 &&
+  month <= 12 &&
+  Number.isInteger(year) &&
+  year >= 1900 &&
+  year <= 9999;
+
+export const getPayrollBreakdown = async (req, res) => {
+  try {
+    const month = Number(req.query.month),
+      year = Number(req.query.year);
+    if (!mongoose.Types.ObjectId.isValid(req.params.employeeId) || !validPayrollPeriod(month, year))
+      return res
+        .status(400)
+        .json({ message: 'A valid employee and payroll month/year are required' });
+    const employee = await Employee.findById(req.params.employeeId);
+    if (!employee) return res.status(404).json({ message: 'Employee not found' });
+    const saved = await Payroll.findOne({ employee: employee._id, month, year }).lean();
+    let breakdown;
+    if (saved?.calculationBreakdown?.version === 1) {
+      breakdown = { ...saved.calculationBreakdown, source: 'saved' };
+    } else {
+      const values = await computePayroll({
+        employee,
+        month,
+        year,
+        payrollSettings: await resolvePayrollSettings({ persist: false }),
+        includeBreakdown: true,
+      });
+      breakdown = saved
+        ? reconcileBreakdown(values.calculationBreakdown, saved, 'historical')
+        : values.calculationBreakdown;
+    }
+    return res.status(200).json({
+      employee: {
+        _id: employee._id,
+        name: employee.name,
+        employeeCode: employee.employeeCode,
+        email: employee.email,
+        department: employee.department,
+        role: employee.role,
+        designation: employee.designation,
+      },
+      payrollId: saved?._id || null,
+      breakdown,
+    });
+  } catch (error) {
+    return res
+      .status(500)
+      .json({ message: 'Unable to load payroll breakdown', error: error.message });
+  }
+};
+
+const getPeriodPayrollRows = async (query) => {
+  const startMonth = Number(query.month || query.startMonth),
+    startYear = Number(query.year || query.startYear);
+  const endMonth = Number(query.month || query.endMonth),
+    endYear = Number(query.year || query.endYear);
+  const first = toMonthIndex(startYear, startMonth),
+    last = toMonthIndex(endYear, endMonth);
+  if (
+    !validPayrollPeriod(startMonth, startYear) ||
+    !validPayrollPeriod(endMonth, endYear) ||
+    first > last ||
+    last - first >= 120
+  )
+    return null;
+  const employeeQuery = { employmentStatus: { $nin: ['relieved', 'deleting'] } };
+  if (query.employeeIds)
+    employeeQuery._id = {
+      $in: String(query.employeeIds)
+        .split(',')
+        .filter((id) => mongoose.Types.ObjectId.isValid(id)),
+    };
+  const employees = await Employee.find(employeeQuery).select(
+    '_id name employeeCode email department role designation joinedDate'
+  );
+  const months = [];
+  for (let index = first; index <= last; index++)
+    months.push({ month: (index % 12) + 1, year: Math.floor(index / 12) });
+  const saved = await Payroll.find({
+    employee: { $in: employees.map((employee) => employee._id) },
+    $or: months,
+  }).lean();
+  const byKey = new Map(
+    saved.map((row) => [String(row.employee) + '_' + row.year + '_' + row.month, row])
+  );
+  const settings = await resolvePayrollSettings({ persist: false });
+  const rows = [];
+  // Bound concurrent computation by month; do not launch the entire range at once.
+  for (const period of months) {
+    for (const employee of employees) {
+      const row = byKey.get(String(employee._id) + '_' + period.year + '_' + period.month);
+      if (row) rows.push({ ...row, employee });
+      else if (
+        hasPayrollMonthStarted(period.month, period.year) &&
+        (!employee.joinedDate ||
+          new Date(employee.joinedDate) <= getMonthRange(period.month, period.year).end)
+      ) {
+        const values = await computePayroll({ employee, ...period, payrollSettings: settings });
+        rows.push({
+          ...values,
+          employee,
+          ...period,
+          status: 'unpaid',
+          isPreview: true,
+          computedLoanAmount: values.loanAmount,
+          computedNetPay: values.totalSalary,
+        });
+      }
+    }
+  }
+  return rows
+    .filter((row) => !query.status || row.status === query.status)
+    .sort(
+      (a, b) =>
+        b.year - a.year || b.month - a.month || a.employee.name.localeCompare(b.employee.name)
+    );
+};
+
 export const getPayrolls = async (req, res) => {
   try {
+    if (req.query.includePreview === 'true') {
+      const rows = await getPeriodPayrollRows(req.query);
+      if (!rows)
+        return res.status(400).json({ message: 'Select a valid month range of up to 120 months' });
+      const all = req.query.all === 'true' || req.query.limit === 'all';
+      const page = Math.max(1, Number(req.query.page) || 1),
+        limit = Math.max(1, Number(req.query.limit) || 10);
+      return res.status(200).json({
+        message: 'Payroll period fetched',
+        payrolls: all ? rows : rows.slice((page - 1) * limit, page * limit),
+        pagination: all
+          ? null
+          : {
+              currentPage: page,
+              totalPages: Math.ceil(rows.length / limit),
+              totalPayrolls: rows.length,
+              limit,
+            },
+      });
+    }
+
     const {
       month,
       year,
@@ -1316,7 +1483,7 @@ export const getPayrollPreview = async (req, res) => {
   try {
     const { month, year } = req.query;
     const employees = await Employee.find({ employmentStatus: { $nin: ['relieved', 'deleting'] } });
-    const payrollSettings = await resolvePayrollSettings();
+    const payrollSettings = await resolvePayrollSettings({ persist: false });
 
     const previewPayrolls = await Promise.all(
       employees.map(async (employee) => {
@@ -1492,9 +1659,41 @@ export const previewPayrollPayslipHtml = async (req, res) => {
     if (!employee) return res.status(404).json({ message: 'Employee not found' });
     const existingPayroll = await Payroll.findOne({ employee: employeeId, month, year });
     if (existingPayroll) {
-      return res
-        .status(409)
-        .json({ message: 'Payroll has already been processed; use its saved payslip' });
+      const salary = existingPayroll.salaryRecord
+        ? await Salary.findById(existingPayroll.salaryRecord).lean()
+        : null;
+      const settings = await resolvePayslipSettings({ persist: false });
+      const branding = { ...toPlainObject(settings), ...toPlainObject(salary?.payslipSnapshot) };
+      const amounts = calculatePayrollAmounts(existingPayroll);
+      const savedSalary = {
+        ...(salary || {}),
+        employeeName: existingPayroll.employeeName || employee.name,
+        salaryMonth: month,
+        salaryYear: year,
+        totalSalary: existingPayroll.totalSalary,
+        payrollBreakdown: {
+          workedDaysPay: amounts.workedDaysPay,
+          paidLeavePay: amounts.paidLeavePay,
+          overtimePay: existingPayroll.overtimeAmount,
+          extraPay: existingPayroll.extraAmount,
+          leaveEncashmentPay: existingPayroll.leaveEncashmentAmount,
+          penalties: existingPayroll.penalties,
+          loanAmount: existingPayroll.loanAmount,
+          professionalTax: existingPayroll.professionalTax,
+          netPayAdjustment: existingPayroll.totalSalary - amounts.netPay,
+        },
+      };
+      const payslipHtml = generatePayslipHtml({
+        salary: savedSalary,
+        employee,
+        settings: branding,
+        template: pickTemplate(settings),
+        payroll: existingPayroll,
+        format: req.body.format === 'full' ? 'full' : 'compact',
+        isPreview: true,
+        previewSource: 'saved',
+      });
+      return res.status(200).json({ message: 'Saved payroll preview generated', payslipHtml });
     }
 
     const payrollValues = await computePayroll({
@@ -1510,9 +1709,9 @@ export const previewPayrollPayslipHtml = async (req, res) => {
       loanAmount: req.body.loanAmount,
       extraAmount: req.body.extraAmount,
       netPay: req.body.netPay,
-      payrollSettings: await resolvePayrollSettings(),
+      payrollSettings: await resolvePayrollSettings({ persist: false }),
     });
-    const settings = await resolvePayslipSettings();
+    const settings = await resolvePayslipSettings({ persist: false });
     const amounts = calculatePayrollAmounts(payrollValues);
     const salary = {
       employeeName: employee.name,

@@ -10,11 +10,20 @@
   --font-tertiary: 'Poppins';
 }
 
-html[data-ui-text-size='small'] { font-size: 14px; }
-html[data-ui-text-size='default'] { font-size: 16px; }
-html[data-ui-text-size='large'] { font-size: 18px; }
+html[data-ui-text-size='small'] {
+  font-size: 14px;
+}
+html[data-ui-text-size='default'] {
+  font-size: 16px;
+}
+html[data-ui-text-size='large'] {
+  font-size: 18px;
+}
 html[data-ui-table-spacing='compact'] main table th,
-html[data-ui-table-spacing='compact'] main table td { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+html[data-ui-table-spacing='compact'] main table td {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
 html[data-ui-reduced-motion='true'] *,
 html[data-ui-reduced-motion='true'] *::before,
 html[data-ui-reduced-motion='true'] *::after {
@@ -284,19 +293,39 @@ button.secondary {
 }
 
 /* Apply solid backgrounds to every cell, including the sticky employee columns. */
-.admin-sticky-columns tbody tr.attendance-row-late { --attendance-row-bg: #fef9c3; }
-.admin-sticky-columns tbody tr.attendance-row-half-day { --attendance-row-bg: #ffedd5; }
-.admin-sticky-columns tbody tr.attendance-row-pending { --attendance-row-bg: #dcfce7; }
-.admin-sticky-columns tbody tr.attendance-row-early-checkout { --attendance-row-bg: #fee2e2; }
-.admin-sticky-columns tbody tr.attendance-row-holiday { --attendance-row-bg: #dbeafe; }
-.dark .admin-sticky-columns tbody tr.attendance-row-late { --attendance-row-bg: #493f18; }
-.dark .admin-sticky-columns tbody tr.attendance-row-half-day { --attendance-row-bg: #4b301c; }
-.dark .admin-sticky-columns tbody tr.attendance-row-pending { --attendance-row-bg: #193d2c; }
-.dark .admin-sticky-columns tbody tr.attendance-row-early-checkout { --attendance-row-bg: #4c2429; }
-.dark .admin-sticky-columns tbody tr.attendance-row-holiday { --attendance-row-bg: #1e3a5f; }
-.admin-sticky-columns tbody tr[class*="attendance-row-"] > td,
-.dark .admin-sticky-columns tbody tr[class*="attendance-row-"] > td,
-.admin-sticky-columns tbody tr[class*="attendance-row-"]:hover > td,
-.dark .admin-sticky-columns tbody tr[class*="attendance-row-"]:hover > td {
+.admin-sticky-columns tbody tr.attendance-row-late {
+  --attendance-row-bg: #fef9c3;
+}
+.admin-sticky-columns tbody tr.attendance-row-half-day {
+  --attendance-row-bg: #ffedd5;
+}
+.admin-sticky-columns tbody tr.attendance-row-pending {
+  --attendance-row-bg: #dcfce7;
+}
+.admin-sticky-columns tbody tr.attendance-row-early-checkout {
+  --attendance-row-bg: #fee2e2;
+}
+.admin-sticky-columns tbody tr.attendance-row-holiday {
+  --attendance-row-bg: #dbeafe;
+}
+.dark .admin-sticky-columns tbody tr.attendance-row-late {
+  --attendance-row-bg: #493f18;
+}
+.dark .admin-sticky-columns tbody tr.attendance-row-half-day {
+  --attendance-row-bg: #4b301c;
+}
+.dark .admin-sticky-columns tbody tr.attendance-row-pending {
+  --attendance-row-bg: #193d2c;
+}
+.dark .admin-sticky-columns tbody tr.attendance-row-early-checkout {
+  --attendance-row-bg: #4c2429;
+}
+.dark .admin-sticky-columns tbody tr.attendance-row-holiday {
+  --attendance-row-bg: #1e3a5f;
+}
+.admin-sticky-columns tbody tr[class*='attendance-row-'] > td,
+.dark .admin-sticky-columns tbody tr[class*='attendance-row-'] > td,
+.admin-sticky-columns tbody tr[class*='attendance-row-']:hover > td,
+.dark .admin-sticky-columns tbody tr[class*='attendance-row-']:hover > td {
   background: var(--attendance-row-bg);
 }

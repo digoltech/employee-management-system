@@ -10,12 +10,14 @@ import {
   getPayrollPayslipHtml,
   previewPayrollPayslipHtml,
   getPayrollHistory,
+  getPayrollBreakdown,
 } from '../controllers/payrollController.js';
 
 const router = express.Router();
 
 // Get payroll preview (All employees for a month)
 router.get('/preview', verifyToken, checkRole(['admin']), getPayrollPreview);
+router.get('/breakdown/:employeeId', verifyToken, checkRole(['admin']), getPayrollBreakdown);
 
 // Process payroll for single employee
 router.post('/process/:employeeId', verifyToken, checkRole(['admin']), processPayrollForEmployee);

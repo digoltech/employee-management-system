@@ -4,10 +4,36 @@ export const buildPayrollRangeQuery = ({ from, to }) => ({
   endMonth: Number(to.slice(5, 7)),
   endYear: Number(to.slice(0, 4)),
   all: 'true',
+  includePreview: 'true',
 });
+
+export const payrollMonthRange = (from, to) => {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(from) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(to))
+    return { error: 'Select both payroll months.' };
+  if (from > to) return { error: 'From Month must be before or equal to To Month.' };
+  const [fromYear, fromMonth] = from.split('-').map(Number);
+  const [toYear, toMonth] = to.split('-').map(Number);
+  if ((toYear - fromYear) * 12 + toMonth - fromMonth >= 120)
+    return { error: 'Select a range of up to 120 months.' };
+  return {
+    from: `${from}-01`,
+    to: `${to}-${String(new Date(toYear, toMonth, 0).getDate()).padStart(2, '0')}`,
+  };
+};
 
 export const matchesEmployeeSelection = (employeeId, selectedIds) =>
   selectedIds.length === 0 || selectedIds.includes(employeeId);
+
+export const mergePayrollRows = (saved, previews) => {
+  const rows = {};
+  previews.forEach(row => {
+    rows[row.employee?._id || row.employee] = row;
+  });
+  saved.forEach(row => {
+    rows[row.employee?._id || row.employee] = row;
+  });
+  return rows;
+};
 
 export const filterPayrollRecords = (payrolls, employees, filters) => {
   const query = filters.searchQuery.trim().toLowerCase();

@@ -5,6 +5,8 @@ import {
   buildPayrollRangeQuery,
   filterPayrollRecords,
   matchesEmployeeSelection,
+  mergePayrollRows,
+  payrollMonthRange,
 } from '../src/pages/admin/dashboard/salaryFilters.js';
 
 const employees = [
@@ -28,6 +30,18 @@ const payrolls = [
   { _id: 'september', employee: employees[1], month: 9, year: 2026, status: 'unpaid' },
 ];
 
+test('saved payroll remains authoritative for both unpaid and paid rows', () => {
+  const saved = payrolls.map(row => ({ ...row, totalSalary: 1234 }));
+  const previews = [
+    ...saved.map(row => ({ ...row, totalSalary: 9999, isPreview: true })),
+    { employee: 'e3', totalSalary: 5678, isPreview: true },
+  ];
+  const rows = mergePayrollRows(saved, previews);
+  assert.equal(rows.e1.totalSalary, 1234);
+  assert.equal(rows.e2.totalSalary, 1234);
+  assert.equal(rows.e3.isPreview, true);
+});
+
 test('range query includes every month from June through September', () => {
   assert.deepEqual(buildPayrollRangeQuery({ from: '2026-06-01', to: '2026-09-11' }), {
     startMonth: 6,
@@ -35,7 +49,22 @@ test('range query includes every month from June through September', () => {
     endMonth: 9,
     endYear: 2026,
     all: 'true',
+    includePreview: 'true',
   });
+});
+
+test('month ranges resolve complete months, including leap years and cross-year selection', () => {
+  assert.deepEqual(payrollMonthRange('2025-12', '2026-01'), {
+    from: '2025-12-01',
+    to: '2026-01-31',
+  });
+  assert.deepEqual(payrollMonthRange('2024-02', '2024-02'), {
+    from: '2024-02-01',
+    to: '2024-02-29',
+  });
+  assert.ok(payrollMonthRange('2026-09', '2026-08').error);
+  assert.ok(payrollMonthRange('', '2026-08').error);
+  assert.ok(payrollMonthRange('2026-13', '2026-08').error);
 });
 
 test('employee selection filters rows and combines with search and status', () => {
