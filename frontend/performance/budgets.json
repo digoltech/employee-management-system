@@ -1,0 +1,6 @@
+{
+  "initialJavascriptGzipBytes": 100000,
+  "initialCssGzipBytes": 18000,
+  "maxRouteJavascriptGzipBytes": 100000,
+  "maxRouteCssGzipBytes": 35000
+}

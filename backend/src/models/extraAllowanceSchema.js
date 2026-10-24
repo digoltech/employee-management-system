@@ -36,4 +36,9 @@ const extraAllowanceSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+extraAllowanceSchema.index(
+  { employee: 1, status: 1, transactionDate: 1 },
+  { name: 'perf_allowance_employee_status_date' }
+);
+
 export default mongoose.model('ExtraAllowance', extraAllowanceSchema);

@@ -1,11 +1,60 @@
-import Lottie from 'lottie-react';
 import { BarChart, Globe, Lock, Menu, Shield, Users, X, Zap } from 'lucide-react';
-import React from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
-import heroAnimation from '../../assets/animations/hero_animation.json';
+const Lottie = lazy(() => import('lottie-react'));
 
 const Home = () => {
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
+  const [heroAnimation, setHeroAnimation] = useState(null);
+  const animationContainerRef = useRef(null);
+
+  useEffect(() => {
+    const container = animationContainerRef.current;
+    if (!container) return undefined;
+
+    let isMounted = true;
+    const loadAnimation = async () => {
+      try {
+        const animationModule = await import('../../assets/animations/hero_animation.json');
+        if (isMounted) setHeroAnimation(animationModule.default);
+      } catch (error) {
+        console.error('Unable to load the homepage animation.', error);
+      }
+    };
+    const requestIdle =
+      window.requestIdleCallback ||
+      ((callback, options = {}) => window.setTimeout(callback, options.timeout || 1200));
+    const cancelIdle = window.cancelIdleCallback || window.clearTimeout;
+    let idleRequestId;
+    const scheduleAnimation = () => {
+      idleRequestId = requestIdle(loadAnimation, { timeout: 2500 });
+    };
+
+    if (!window.IntersectionObserver) {
+      scheduleAnimation();
+      return () => {
+        isMounted = false;
+        cancelIdle(idleRequestId);
+      };
+    }
+
+    const observer = new window.IntersectionObserver(
+      entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          observer.disconnect();
+          scheduleAnimation();
+        }
+      },
+      { rootMargin: '160px' }
+    );
+    observer.observe(container);
+
+    return () => {
+      isMounted = false;
+      observer.disconnect();
+      cancelIdle(idleRequestId);
+    };
+  }, []);
 
   // const stats = [
   //   { value: '10,000+', label: 'Happy Clients' },
@@ -133,8 +182,15 @@ const Home = () => {
 
               {/* Right Column */}
               <div className="relative">
-                <div className="w-full h-[550px] rounded-lg shadow-lg relative overflow-hidden">
-                  <Lottie animationData={heroAnimation} loop={true} />
+                <div
+                  ref={animationContainerRef}
+                  className="w-full h-[550px] rounded-lg shadow-lg relative overflow-hidden"
+                >
+                  {heroAnimation && (
+                    <Suspense fallback={null}>
+                      <Lottie animationData={heroAnimation} loop />
+                    </Suspense>
+                  )}
                 </div>
               </div>
             </div>

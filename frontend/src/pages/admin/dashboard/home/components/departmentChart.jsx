@@ -1,5 +1,6 @@
-import Chart from 'chart.js/auto';
 import React, { useEffect, useRef } from 'react';
+
+import Chart from '../../../../../utils/registerCharts';
 
 const DepartmentChart = ({ data, config }) => {
   const chartRef = useRef(null);

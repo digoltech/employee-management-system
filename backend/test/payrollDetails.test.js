@@ -242,6 +242,25 @@ test('processing captures an immutable breakdown, saved preview ignores override
   expect(await snapshotDatabase()).toBe(before);
 });
 
+test('process-all preloads existing payroll and skips already processed employees', async () => {
+  const firstResponse = await request('/process-all', { month: 9, year: 2026, status: 'unpaid' });
+  const firstResult = await firstResponse.json();
+
+  expect(firstResponse.status).toBe(200);
+  expect(firstResult.payrolls).toHaveLength(1);
+  expect(firstResult.skipped).toHaveLength(0);
+  expect(await Payroll.countDocuments({ employee: employee._id, month: 9, year: 2026 })).toBe(1);
+
+  const secondResponse = await request('/process-all', { month: 9, year: 2026, status: 'unpaid' });
+  const secondResult = await secondResponse.json();
+
+  expect(secondResponse.status).toBe(200);
+  expect(secondResult.payrolls).toHaveLength(0);
+  expect(secondResult.skipped).toHaveLength(1);
+  expect(String(secondResult.skipped[0].payrollId)).toBe(String(firstResult.payrolls[0]._id));
+  expect(await Payroll.countDocuments({ employee: employee._id, month: 9, year: 2026 })).toBe(1);
+});
+
 test('historical records preserve totals and label missing evidence without backfilling', async () => {
   const saved = await Payroll.create({
     employee: employee._id,

@@ -64,6 +64,23 @@ export const getAttendanceMaster = async (req, res) => {
     const rangeStart = start <= end ? start : end;
     const rangeEnd = start <= end ? end : start;
 
+    // Build calendar values once; report rows reuse these across employees.
+    const reportDays = [];
+    const reportDayIndexByKey = new Map();
+    const dayCursor = new Date(rangeStart);
+    while (dayCursor <= rangeEnd) {
+      const dayStr = toYmd(dayCursor);
+      const dayOfWeek = getIstDayOfWeek(dayCursor);
+      reportDayIndexByKey.set(dayStr, reportDays.length);
+      reportDays.push({
+        dayStr,
+        day: weekdayNames[dayOfWeek],
+        isSunday: dayOfWeek === 0,
+        payrollMonthKey: dayStr.slice(0, 7),
+      });
+      dayCursor.setUTCDate(dayCursor.getUTCDate() + 1);
+    }
+
     const payrollMonthKeys = new Set();
     const monthCursor = new Date(rangeStart);
     while (monthCursor <= rangeEnd) {
@@ -135,24 +152,23 @@ export const getAttendanceMaster = async (req, res) => {
         return;
       }
 
-      const cursor = new Date(
+      const joinedDateKey =
         joinedDate && !Number.isNaN(joinedDate.getTime()) && joinedDate > rangeStart
-          ? joinedDate
-          : rangeStart
-      );
-      while (cursor <= rangeEnd) {
-        const dayStr = toYmd(cursor);
+          ? toYmd(joinedDate)
+          : null;
+      const firstDayIndex = joinedDateKey
+        ? reportDayIndexByKey.get(joinedDateKey) ?? reportDays.length
+        : 0;
+      for (let dayIndex = firstDayIndex; dayIndex < reportDays.length; dayIndex += 1) {
+        const { dayStr, day, isSunday, payrollMonthKey } = reportDays[dayIndex];
         const key = `${String(emp._id)}_${dayStr}`;
         const attendance = byKey.get(key);
-        const isSunday = getIstDayOfWeek(cursor) === 0;
 
         // Match payroll working-day behavior: skip Sundays unless employee actually checked in.
         if (isSunday && !attendance?.checkInTime) {
-          cursor.setUTCDate(cursor.getUTCDate() + 1);
           continue;
         }
 
-        const payrollMonthKey = `${dayStr.slice(0, 4)}-${dayStr.slice(5, 7)}`;
         const payrollStatus =
           payrollByEmployeeMonth.get(`${String(emp._id)}_${payrollMonthKey}`) || 'unpaid';
 
@@ -179,7 +195,6 @@ export const getAttendanceMaster = async (req, res) => {
           isSunday && (resolvedStatus === 'absent' || resolvedStatus === 'leave');
 
         if (isSundayAbsentOrLeave) {
-          cursor.setUTCDate(cursor.getUTCDate() + 1);
           continue;
         }
 
@@ -213,7 +228,7 @@ export const getAttendanceMaster = async (req, res) => {
           department: emp.department || '-',
           designation: emp.designation || '-',
           date: dayStr,
-          day: weekdayNames[getIstDayOfWeek(cursor)],
+          day,
           checkInTime: hidePunchTimes ? null : attendance?.checkInTime || null,
           checkOutTime: hidePunchTimes ? null : attendance?.checkOutTime || null,
           totalWorkingTime: attendance?.totalWorkingTime || 0,
@@ -230,7 +245,6 @@ export const getAttendanceMaster = async (req, res) => {
           holidayName: holidayInfo?.name || null,
           holidaySource: holidayInfo?.source || null,
         });
-        cursor.setUTCDate(cursor.getUTCDate() + 1);
       }
     });
 

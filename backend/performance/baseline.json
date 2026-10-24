@@ -1,0 +1,27 @@
+{
+  "description": "Local MongoDB in-memory query baseline; not a production endpoint SLA.",
+  "dataset": {
+    "employees": 120,
+    "attendance": 10800,
+    "salaries": 480,
+    "payroll": 480,
+    "leave": 1440,
+    "lateCheckIns": 2160,
+    "loans": 360,
+    "allowances": 1440,
+    "iterations": 15
+  },
+  "queries": [
+    { "name": "auth employee lookup", "p50Ms": 21.07, "p95Ms": 29.42 },
+    { "name": "attendance employee month", "p50Ms": 20.57, "p95Ms": 44.66 },
+    { "name": "attendance report range", "p50Ms": 37.96, "p95Ms": 148.99 },
+    { "name": "latest salary revision", "p50Ms": 21.65, "p95Ms": 33.89 },
+    { "name": "salary employee history", "p50Ms": 20.22, "p95Ms": 35.38 },
+    { "name": "payroll employee period", "p50Ms": 21.47, "p95Ms": 31.52 },
+    { "name": "approved leave overlap", "p50Ms": 21.29, "p95Ms": 28.29 },
+    { "name": "late check-in count", "p50Ms": 21.43, "p95Ms": 29.66 },
+    { "name": "active allowances for month", "p50Ms": 21.94, "p95Ms": 56.68 },
+    { "name": "payroll period list", "p50Ms": 21.18, "p95Ms": 58.59 }
+  ],
+  "regressionFactor": 2
+}

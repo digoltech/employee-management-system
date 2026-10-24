@@ -4,6 +4,7 @@ import { toast, ToastContainer } from 'react-toastify';
 
 import DateDay from '../../../../../components/dateDay';
 import EmployeeDetails from '../../../../../components/employeeDetails';
+import fetchDeduplicated from '../../../../../utils/fetchDeduplicated';
 
 const CheckedOutEmployees = ({ selectedDate }) => {
   const [checkedOutList, setCheckedOutList] = useState([]);
@@ -52,9 +53,12 @@ const CheckedOutEmployees = ({ selectedDate }) => {
     setLoading(true);
     try {
       const formattedDate = formatDate(selectedDate);
-      const response = await fetch(`${BASE_URL}/attendance-summary/date?date=${formattedDate}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-      });
+      const response = await fetchDeduplicated(
+        `${BASE_URL}/attendance-summary/date?date=${formattedDate}`,
+        {
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+        }
+      );
 
       if (!response.ok) throw new Error('Failed to fetch attendance data.');
 

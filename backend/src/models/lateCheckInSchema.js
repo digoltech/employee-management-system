@@ -12,5 +12,10 @@ const lateCheckInSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+lateCheckInSchema.index(
+  { employee: 1, date: 1, lateByMinutes: 1 },
+  { name: 'perf_late_checkin_employee_date' }
+);
+
 const LateCheckIn = mongoose.model('LateCheckIn', lateCheckInSchema);
 export default LateCheckIn;

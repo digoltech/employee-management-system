@@ -449,7 +449,7 @@ const Leaves = () => {
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="bg-light-card dark:bg-dark-card rounded-2xl w-full max-w-md ring-1 ring-light-border dark:ring-dark-border shadow-card flex flex-col max-h-[90vh]">
-            <div className="flex items-center gap-3 px-8 pt-8 pb-4 shrink-0">
+            <div className="flex shrink-0 items-center gap-3 px-4 pt-6 pb-4 sm:px-8 sm:pt-8">
               <div className="bg-primary/10 p-2 rounded-lg">
                 <CalendarDays className="w-6 h-6 text-primary" />
               </div>
@@ -458,7 +458,7 @@ const Leaves = () => {
               </h2>
             </div>
             <form onSubmit={handleNewRequest} className="flex flex-col flex-1 min-h-0">
-              <div className="flex-1 overflow-y-auto px-8 pb-2 space-y-6">
+              <div className="flex-1 space-y-6 overflow-y-auto px-4 pb-2 sm:px-8">
                 <div className="space-y-2">
                   <label className="block text-sm font-medium text-light-text dark:text-dark-text">
                     Leave Type
@@ -613,7 +613,7 @@ const Leaves = () => {
                     return null;
                   })()}
               </div>
-              <div className="flex gap-3 px-8 py-4 border-t border-light-border dark:border-dark-border shrink-0">
+              <div className="flex shrink-0 flex-wrap justify-end gap-3 px-4 py-4 border-t border-light-border dark:border-dark-border sm:flex-nowrap sm:px-8">
                 <button
                   type="submit"
                   disabled={loading}

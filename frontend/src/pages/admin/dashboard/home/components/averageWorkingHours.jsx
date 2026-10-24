@@ -1,10 +1,10 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import Chart from 'chart.js/auto';
 import { addWeeks, endOfWeek, format, startOfWeek, subWeeks } from 'date-fns';
 import { BarChart3, ChevronLeft, ChevronRight, Info, LineChart, PieChart } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 
 import { useTheme } from '../../../../../context/themeContext';
+import Chart from '../../../../../utils/registerCharts';
 
 const AverageWorkingHours = () => {
   const chartRef = useRef(null);

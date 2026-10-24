@@ -100,7 +100,7 @@ const AdminEmployeeProfile = () => {
 
   const TabButton = ({ label, tab }) => (
     <button
-      className={`px-6 py-3 text-sm font-medium transition-all duration-200 border-b-2 hover:text-primary ${
+      className={`shrink-0 px-3 sm:px-6 py-3 text-sm font-medium transition-all duration-200 border-b-2 hover:text-primary ${
         activeTab === tab
           ? 'border-primary text-primary bg-light-card dark:bg-dark-card'
           : 'border-transparent text-light-text dark:text-dark-text hover:bg-light-card dark:hover:bg-dark-card hover:border-primary/30'
@@ -115,8 +115,8 @@ const AdminEmployeeProfile = () => {
   return (
     <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg">
       <div className="max-w-7xl mx-auto">
-        <div className="flex items-center justify-between gap-4 mb-8">
-          <div className="flex items-center gap-4">
+        <div className="mb-8 flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
             <button
               onClick={() => navigate(-1)}
               className="p-2.5 rounded-lg bg-light-card dark:bg-dark-card hover:bg-light-card/80 dark:hover:bg-dark-card/80 transition-all duration-200 border border-light-border dark:border-dark-border hover:border-light-border/80 dark:hover:border-dark-border/80"
@@ -124,14 +124,14 @@ const AdminEmployeeProfile = () => {
             >
               <ArrowLeft className="w-5 h-5 text-light-text dark:text-dark-text" />
             </button>
-            <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">
+            <h1 className="min-w-0 break-words text-2xl font-bold text-light-text dark:text-dark-text">
               Employee Profile
             </h1>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
             <button
               onClick={() => navigate(`/admin/dashboard/reports?tab=attendance&employee=${id}`)}
-              className="px-4 py-2 rounded-lg bg-primary hover:bg-primary/80 transition-all duration-200 text-white font-medium flex items-center gap-2"
+              className="flex w-full items-center justify-center gap-2 px-3 py-2 rounded-lg bg-primary hover:bg-primary/80 transition-all duration-200 text-white font-medium sm:w-auto sm:px-4"
               aria-label="View attendance reports for this employee"
             >
               <FileBarChart2 className="w-4 h-4" />
@@ -139,7 +139,7 @@ const AdminEmployeeProfile = () => {
             </button>
             <button
               onClick={() => setShowDeleteModal(true)}
-              className="px-4 py-2 rounded-lg bg-danger hover:bg-danger/80 transition-all duration-200 text-white font-medium"
+              className="w-full px-3 py-2 rounded-lg bg-danger hover:bg-danger/80 transition-all duration-200 text-white font-medium sm:w-auto sm:px-4"
               aria-label="Delete employee"
             >
               Delete Employee
@@ -157,7 +157,7 @@ const AdminEmployeeProfile = () => {
           </div>
         )}
 
-        <div className="flex gap-2 mb-6 border-b border-light-border/50 dark:border-dark-border/50">
+        <div className="mb-6 flex max-w-full gap-2 overflow-x-auto border-b border-light-border/50 dark:border-dark-border/50">
           <TabButton label="Information" tab="information" />
           <TabButton label="Leave Requests" tab="leaves" />
           <TabButton label="Holidays" tab="holidays" />

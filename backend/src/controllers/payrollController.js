@@ -33,6 +33,25 @@ import { getEmployeeHolidayDateSet } from '../services/holidayPayrollService.js'
 import { calculateWorkingMinutes, getWorkedDayStatus } from '../utils/attendanceTimeUtils.js';
 
 const HOURS_PER_DAY = 8;
+const PAYROLL_PREVIEW_CONCURRENCY = 4;
+
+const mapWithConcurrency = async (items, concurrency, mapper) => {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+  const workerCount = Math.min(items.length, concurrency);
+
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      while (nextIndex < items.length) {
+        const index = nextIndex;
+        nextIndex += 1;
+        results[index] = await mapper(items[index], index);
+      }
+    })
+  );
+
+  return results;
+};
 
 const resolvePayslipSettings = async ({ persist = true } = {}) => {
   let settings = await PayslipSettings.findOne();
@@ -430,40 +449,38 @@ const computePayroll = async ({
   extraAmount,
   netPay,
   payrollSettings,
+  attendanceSettings,
   processedBy,
   persistSundayCompensation = false,
   includeBreakdown = false,
 }) => {
-  const autoLoanAmount = await getLoanAdvanceDeduction(
-    employee._id,
-    month,
-    year,
-    persistSundayCompensation
-  );
+  const { start, end } = getMonthRange(month, year);
+  const [
+    autoLoanAmount,
+    holidayData,
+    attendanceRecords,
+    adminAttendanceSettings,
+    salaryRecord,
+    leaveTemplateAssignments,
+  ] = await Promise.all([
+    getLoanAdvanceDeduction(employee._id, month, year, persistSundayCompensation),
+    getEmployeeHolidayDateSet({ employeeId: employee._id, month, year }),
+    Attendance.find({ employee: employee._id, date: { $gte: start, $lte: end } }).lean(),
+    attendanceSettings !== undefined
+      ? Promise.resolve(attendanceSettings)
+      : AdminAttendanceSettings.findOne().lean(),
+    Salary.findOne({ employee: employee._id }).sort({ createdAt: -1 }).lean(),
+    LeaveTemplateAssignment.find({ employee: employee._id }).populate('template').lean(),
+  ]);
   const hasManualLoanAmount = loanAmount !== undefined && loanAmount !== null;
   const totalLoanAmount = hasManualLoanAmount
     ? Number(loanAmount || 0)
     : Number(autoLoanAmount || 0);
-  const { start, end } = getMonthRange(month, year);
   const nonSundayDays = countWorkingDays(month, year);
 
-  const {
-    fixedDates,
-    floatingDates,
-    all: holidayDays,
-  } = await getEmployeeHolidayDateSet({
-    employeeId: employee._id,
-    month,
-    year,
-  });
+  const { fixedDates, floatingDates, all: holidayDays } = holidayData;
 
   const workingDays = Math.max(0, nonSundayDays - holidayDays.size);
-
-  const attendanceRecords = await Attendance.find({
-    employee: employee._id,
-    date: { $gte: start, $lte: end },
-  });
-  const adminAttendanceSettings = await AdminAttendanceSettings.findOne().lean();
   const requiredWorkingMinutes = Number(
     adminAttendanceSettings?.totalWorkingHours || HOURS_PER_DAY * 60
   );
@@ -478,10 +495,6 @@ const computePayroll = async ({
     totalBufferMinutes = Math.max(0, Number(bufferMinutesValue || 0));
   }
   const isOvertimeEnabled = payrollSettings?.overtime?.enabled !== false;
-
-  const salaryRecord = await Salary.findOne({ employee: employee._id })
-    .sort({ createdAt: -1 })
-    .lean();
 
   const baseSalary = Number(salaryRecord?.contractBaseSalary ?? salaryRecord?.baseSalary ?? 0);
   const dailyWage = workingDays ? baseSalary / workingDays : 0;
@@ -504,10 +517,6 @@ const computePayroll = async ({
     (sum, entry) => sum + Number(entry.amount || 0),
     0
   );
-
-  const leaveTemplateAssignments = await LeaveTemplateAssignment.find({
-    employee: employee._id,
-  }).populate('template');
 
   let leaveEncashmentEntries = [];
 
@@ -603,7 +612,7 @@ const computePayroll = async ({
     status: 'approved',
     startDate: { $lte: end },
     endDate: { $gte: start },
-  });
+  }).lean();
 
   const paidLeaveEntries = await Promise.all(
     approvedLeaves.map(async (leave) => {
@@ -785,7 +794,7 @@ const computePayroll = async ({
       month,
       year,
       attendance: attendanceRecords.map((record) => ({
-        ...record.toObject(),
+        ...record,
         resolvedStatus: resolveAttendanceStatus(record, adminAttendanceSettings),
       })),
       paidLeaveEntries,
@@ -835,9 +844,12 @@ const upsertPayroll = async ({
   extraAmount,
   netPay,
   status = 'unpaid',
+  payrollSettings: providedPayrollSettings,
+  attendanceSettings,
+  payslipSettings: providedPayslipSettings,
   processedBy,
 }) => {
-  const payrollSettings = await resolvePayrollSettings();
+  const payrollSettings = providedPayrollSettings || (await resolvePayrollSettings());
   const payrollValues = await computePayroll({
     employee,
     month,
@@ -852,6 +864,7 @@ const upsertPayroll = async ({
     extraAmount,
     netPay,
     payrollSettings,
+    attendanceSettings,
     processedBy,
     persistSundayCompensation: true,
     includeBreakdown: true,
@@ -868,7 +881,7 @@ const upsertPayroll = async ({
     payrollValues.overtimeAmount +
     paidLeavePay;
 
-  const settings = await resolvePayslipSettings();
+  const settings = providedPayslipSettings || (await resolvePayslipSettings());
   const template = pickTemplate(settings);
 
   let salary = await Salary.findOne({
@@ -1204,16 +1217,31 @@ export const processPayrollForAll = async (req, res) => {
       });
     }
 
-    const employees = await Employee.find({ employmentStatus: { $nin: ['relieved', 'deleting'] } });
+    const [employees, payrollSettings, attendanceSettings, payslipSettings] = await Promise.all([
+      Employee.find({ employmentStatus: { $nin: ['relieved', 'deleting'] } }).lean(),
+      resolvePayrollSettings(),
+      AdminAttendanceSettings.findOne().lean(),
+      resolvePayslipSettings(),
+    ]);
+    const existingPayrolls = employees.length
+      ? await Payroll.find({
+          employee: { $in: employees.map((employee) => employee._id) },
+          month,
+          year,
+        })
+          .select('_id employee')
+          .lean()
+      : [];
+    const payrollByEmployee = new Map();
+    existingPayrolls.forEach((payroll) => {
+      const key = String(payroll.employee);
+      if (!payrollByEmployee.has(key)) payrollByEmployee.set(key, payroll);
+    });
 
     const payrolls = [];
     const skipped = [];
     for (const employee of employees) {
-      const existingPayroll = await Payroll.findOne({
-        employee: employee._id,
-        month: Number(month),
-        year: Number(year),
-      });
+      const existingPayroll = payrollByEmployee.get(String(employee._id));
 
       if (existingPayroll) {
         skipped.push({ employee: employee._id, payrollId: existingPayroll._id });
@@ -1225,6 +1253,9 @@ export const processPayrollForAll = async (req, res) => {
         month,
         year,
         status,
+        payrollSettings,
+        attendanceSettings,
+        payslipSettings,
         processedBy: req.user?._id,
       });
 
@@ -1323,9 +1354,9 @@ const getPeriodPayrollRows = async (query) => {
         .split(',')
         .filter((id) => mongoose.Types.ObjectId.isValid(id)),
     };
-  const employees = await Employee.find(employeeQuery).select(
-    '_id name employeeCode email department role designation joinedDate'
-  );
+  const employees = await Employee.find(employeeQuery)
+    .select('_id name employeeCode email department role designation joinedDate')
+    .lean();
   const months = [];
   for (let index = first; index <= last; index++)
     months.push({ month: (index % 12) + 1, year: Math.floor(index / 12) });
@@ -1337,6 +1368,8 @@ const getPeriodPayrollRows = async (query) => {
     saved.map((row) => [String(row.employee) + '_' + row.year + '_' + row.month, row])
   );
   const settings = await resolvePayrollSettings({ persist: false });
+  let attendanceSettings;
+  let attendanceSettingsLoaded = false;
   const rows = [];
   // Bound concurrent computation by month; do not launch the entire range at once.
   for (const period of months) {
@@ -1348,7 +1381,16 @@ const getPeriodPayrollRows = async (query) => {
         (!employee.joinedDate ||
           new Date(employee.joinedDate) <= getMonthRange(period.month, period.year).end)
       ) {
-        const values = await computePayroll({ employee, ...period, payrollSettings: settings });
+        if (!attendanceSettingsLoaded) {
+          attendanceSettings = await AdminAttendanceSettings.findOne().lean();
+          attendanceSettingsLoaded = true;
+        }
+        const values = await computePayroll({
+          employee,
+          ...period,
+          payrollSettings: settings,
+          attendanceSettings,
+        });
         rows.push({
           ...values,
           employee,
@@ -1482,11 +1524,16 @@ export const getPayrolls = async (req, res) => {
 export const getPayrollPreview = async (req, res) => {
   try {
     const { month, year } = req.query;
-    const employees = await Employee.find({ employmentStatus: { $nin: ['relieved', 'deleting'] } });
-    const payrollSettings = await resolvePayrollSettings({ persist: false });
+    const [employees, payrollSettings, attendanceSettings] = await Promise.all([
+      Employee.find({ employmentStatus: { $nin: ['relieved', 'deleting'] } }).lean(),
+      resolvePayrollSettings({ persist: false }),
+      AdminAttendanceSettings.findOne().lean(),
+    ]);
 
-    const previewPayrolls = await Promise.all(
-      employees.map(async (employee) => {
+    const previewPayrolls = await mapWithConcurrency(
+      employees,
+      PAYROLL_PREVIEW_CONCURRENCY,
+      async (employee) => {
         const payrollValues = await computePayroll({
           employee,
           month: Number(month),
@@ -1496,6 +1543,7 @@ export const getPayrollPreview = async (req, res) => {
           loanAmount: undefined,
           extraAmount: undefined,
           payrollSettings,
+          attendanceSettings,
         });
 
         return {
@@ -1523,7 +1571,7 @@ export const getPayrollPreview = async (req, res) => {
           computedNetPay: payrollValues.totalSalary,
           isPreview: true,
         };
-      })
+      }
     );
 
     return res.status(200).json({

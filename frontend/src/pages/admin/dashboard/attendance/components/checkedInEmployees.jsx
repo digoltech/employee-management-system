@@ -1,9 +1,11 @@
 import { Clock, Loader2 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 
 import DateDay from '../../../../../components/dateDay';
 import EmployeeDetails from '../../../../../components/employeeDetails';
+import useVisibleInterval from '../../../../../hooks/useVisibleInterval';
+import fetchDeduplicated from '../../../../../utils/fetchDeduplicated';
 
 const CheckedInEmployees = ({ selectedDate }) => {
   const [checkedInList, setCheckedInList] = useState([]);
@@ -36,9 +38,12 @@ const CheckedInEmployees = ({ selectedDate }) => {
     setLoading(true);
     try {
       const formattedDate = formatDate(selectedDate);
-      const response = await fetch(`${BASE_URL}/attendance-summary/date?date=${formattedDate}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-      });
+      const response = await fetchDeduplicated(
+        `${BASE_URL}/attendance-summary/date?date=${formattedDate}`,
+        {
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+        }
+      );
 
       if (!response.ok) throw new Error('Failed to fetch attendance data.');
 
@@ -70,22 +75,14 @@ const CheckedInEmployees = ({ selectedDate }) => {
     }
   };
 
-  useEffect(() => {
-    if (selectedDate) {
-      fetchCheckedInList();
-      const refreshId = setInterval(fetchCheckedInList, 30000);
-      return () => clearInterval(refreshId);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDate]);
+  useVisibleInterval(
+    fetchCheckedInList,
+    selectedDate ? 30000 : null,
+    Boolean(selectedDate),
+    selectedDate
+  );
 
-  useEffect(() => {
-    const timerId = setInterval(() => {
-      setNow(Date.now());
-    }, 1000);
-
-    return () => clearInterval(timerId);
-  }, []);
+  useVisibleInterval(() => setNow(Date.now()), 1000);
 
   const getRemainingToPresentSeconds = employee => {
     const threshold = Number(employee.fullDayThresholdMinutes || 420);

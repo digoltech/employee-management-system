@@ -74,12 +74,12 @@ const Header = ({ title = 'Dashboard', description = '', className = '', icon = 
   return (
     <header
       className={twMerge(
-        'relative z-30 w-full px-4 sm:px-6 py-5 flex flex-wrap gap-4 items-center justify-between bg-light-bg dark:bg-dark-card text-light-text dark:text-dark-text shadow-md rounded-xl mb-6 transition-all duration-300',
+        'relative z-30 flex w-full flex-col items-stretch gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 bg-light-bg dark:bg-dark-card text-light-text dark:text-dark-text shadow-md rounded-xl mb-6 transition-all duration-300',
         className
       )}
     >
       {/* Title section with subtle animation */}
-      <div className="flex items-center gap-3 group">
+      <div className="group flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-1 sm:gap-3">
         <button
           onClick={() => window.dispatchEvent(new CustomEvent('toggle-sidebar'))}
           className="p-2.5 rounded-xl hover:bg-gray-250 dark:hover:bg-gray-700 transition-colors lg:hidden mr-1 shadow-sm border border-light-border/40 dark:border-dark-border/40"
@@ -89,12 +89,12 @@ const Header = ({ title = 'Dashboard', description = '', className = '', icon = 
           <Menu className="w-5 h-5 text-light-text dark:text-dark-text" />
         </button>
         {icon && (
-          <div className="text-inherit transition-transform duration-300 group-hover:scale-110">
+          <div className="shrink-0 text-inherit transition-transform duration-300 group-hover:scale-110">
             {icon}
           </div>
         )}
-        <div>
-          <h1 className="text-xl sm:text-3xl font-bold transition-colors duration-300">{title}</h1>
+        <div className="min-w-0">
+          <h1 className="break-words text-xl sm:text-3xl font-bold transition-colors duration-300">{title}</h1>
           {description && (
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 transition-colors duration-300">
               {description}
@@ -104,11 +104,11 @@ const Header = ({ title = 'Dashboard', description = '', className = '', icon = 
       </div>
 
       {/* Controls */}
-      <div className="flex items-center gap-2 sm:gap-4 relative ml-auto">
+      <div className="relative ml-auto flex w-full max-w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:gap-4">
         {userData.role?.toLowerCase() === 'admin' && (
           <button
             onClick={() => navigate('/admin/dashboard/reports?tab=attendance-master')}
-            className="flex items-center gap-2 px-4 py-2 bg-primary/10 text-primary border border-primary/20 rounded-full hover:bg-primary/20 transition-all duration-300 shadow-sm font-medium text-sm"
+            className="flex max-w-full items-center gap-2 px-3 sm:px-4 py-2 bg-primary/10 text-primary border border-primary/20 rounded-full hover:bg-primary/20 transition-all duration-300 shadow-sm font-medium text-sm"
             aria-label="Navigate to Attendance Master"
           >
             <ClipboardList className="w-4 h-4" />

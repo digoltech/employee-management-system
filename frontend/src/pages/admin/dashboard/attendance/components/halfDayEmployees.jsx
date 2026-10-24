@@ -4,6 +4,7 @@ import { toast, ToastContainer } from 'react-toastify';
 
 import DateDay from '../../../../../components/dateDay';
 import EmployeeDetails from '../../../../../components/employeeDetails';
+import fetchDeduplicated from '../../../../../utils/fetchDeduplicated';
 
 const HalfDayEmployees = ({ startDate, endDate }) => {
   const [halfDayList, setHalfDayList] = useState([]);
@@ -22,9 +23,12 @@ const HalfDayEmployees = ({ startDate, endDate }) => {
   const fetchHalfDayList = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${BASE_URL}/attendance-summary/date?date=${startDate}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-      });
+      const response = await fetchDeduplicated(
+        `${BASE_URL}/attendance-summary/date?date=${startDate}`,
+        {
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+        }
+      );
 
       if (!response.ok) {
         console.error('Response not OK:', response.status); // Debug log

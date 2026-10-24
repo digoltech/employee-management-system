@@ -7,6 +7,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import mongoSanitize from 'express-mongo-sanitize';
 import hpp from 'hpp';
+import compression from 'compression';
 
 import authRoute from './routes/authRoute.js';
 import attendanceRoute from './routes/attendanceRoute.js';
@@ -27,6 +28,7 @@ import roleRoute from './routes/roleRoute.js';
 import loanAdvanceRoute from './routes/loanAdvanceRoute.js';
 import extraAllowanceRoute from './routes/extraAllowanceRoute.js';
 import { corsOptions, globalApiLimiter } from './middleware/security.js';
+import { createPerformanceMetrics } from './middleware/performanceMetrics.js';
 import { registerScheduledJobs, yearBoundaryGuard } from './services/scheduledJobs.js';
 import {
   initializeAttendanceEvidence,
@@ -49,6 +51,15 @@ app.use(
 );
 app.use(mongoSanitize());
 app.use(hpp());
+app.use(createPerformanceMetrics());
+app.use(
+  compression({
+    threshold: 1024,
+    filter: (req, res) =>
+      Boolean(res.getHeader('Content-Type')?.toString().includes('application/json')) &&
+      compression.filter(req, res),
+  })
+);
 app.use(express.json({ limit: BODY_LIMIT }));
 app.use(express.urlencoded({ extended: true, limit: BODY_LIMIT }));
 app.use(cookieParser());

@@ -18,6 +18,8 @@ import DateDay from '../../../../components/dateDay';
 import EmployeeDetails from '../../../../components/employeeDetails';
 import LocationMap from '../../../../components/locationMap';
 import Header from '../../../../components/pageHeader';
+import useVisibleInterval from '../../../../hooks/useVisibleInterval';
+import fetchDeduplicated from '../../../../utils/fetchDeduplicated';
 import StatCard from '../home/components/statCard';
 import AbsentEmployees from './components/absentEmployees';
 import CheckedInEmployees from './components/checkedInEmployees';
@@ -31,7 +33,6 @@ const AdminAttendance = () => {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [loading, setLoading] = useState(false);
   const [hoveredRow, setHoveredRow] = useState(null);
-  const [currentTime, setCurrentTime] = useState(new Date());
   const [showMapModal, setShowMapModal] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [locationType, setLocationType] = useState('');
@@ -40,20 +41,16 @@ const AdminAttendance = () => {
 
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
   const fetchAttendanceSummary = async date => {
     setLoading(true);
     try {
       const formattedDate = format(date, 'yyyy-MM-dd');
-      const response = await fetch(`${BASE_URL}/attendance-summary/date?date=${formattedDate}`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-      });
+      const response = await fetchDeduplicated(
+        `${BASE_URL}/attendance-summary/date?date=${formattedDate}`,
+        {
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+        }
+      );
 
       if (!response.ok) throw new Error('Failed to fetch attendance data.');
 
@@ -281,7 +278,7 @@ const AdminAttendance = () => {
             <div className="flex items-center gap-3 bg-light-bg/10 dark:bg-dark-bg/10 px-4 py-2 rounded-lg backdrop-blur-sm mt-2 md:mt-0">
               <Clock className="w-5 h-5 text-light-text dark:text-dark-text animate-pulse" />
               <span className="text-lg font-medium text-light-text dark:text-dark-text font-mono">
-                {format(currentTime, 'HH:mm:ss')}
+                <LiveClock />
               </span>
             </div>
           </div>
@@ -600,6 +597,14 @@ const AdminAttendance = () => {
       />
     </div>
   );
+};
+
+const LiveClock = () => {
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+
+  useVisibleInterval(() => setCurrentTime(new Date()), 1000);
+
+  return format(currentTime, 'HH:mm:ss');
 };
 
 export default AdminAttendance;

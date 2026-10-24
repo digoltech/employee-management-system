@@ -1,0 +1,79 @@
+- main [ref=f8e3]:
+  - generic [ref=f8e6]:
+    - generic [ref=f8e7]:
+      - generic [ref=f8e8]:
+        - generic [ref=f8e9]: EMS
+        - generic [ref=f8e10]:
+          - paragraph [ref=f8e11]: Console
+          - heading "Admin Hub" [level=2] [ref=f8e12]
+      - button [ref=f8e13] [cursor=pointer]
+    - navigation [ref=f8e15]:
+      - link "Home" [ref=f8e18] [cursor=pointer]:
+        - /url: /admin/dashboard/home
+      - link "Attendance" [ref=f8e26] [cursor=pointer]:
+        - /url: /admin/dashboard/attendance
+      - link "Manage Employees" [ref=f8e32] [cursor=pointer]:
+        - /url: /admin/dashboard/employees
+      - link "Payroll Management" [ref=f8e42] [cursor=pointer]:
+        - /url: /admin/dashboard/salaries
+      - link "Leave Management" [ref=f8e50] [cursor=pointer]:
+        - /url: /admin/dashboard/leaves
+      - link "Tasks" [ref=f8e58] [cursor=pointer]:
+        - /url: /admin/dashboard/tasks
+      - link "Manage Holidays" [ref=f8e66] [cursor=pointer]:
+        - /url: /admin/dashboard/holidays
+      - generic [ref=f8e73]:
+        - link "Reports" [ref=f8e74] [cursor=pointer]:
+          - /url: /admin/dashboard/reports?tab=attendance
+        - button "Toggle Reports" [ref=f8e80] [cursor=pointer]
+      - link "Settings" [ref=f8e85] [cursor=pointer]:
+        - /url: /admin/dashboard/settings
+    - button "Logout" [ref=f8e92] [cursor=pointer]
+  - generic [ref=f8e98]:
+    - generic [ref=f8e99]:
+      - generic [ref=f8e100]:
+        - button "Toggle Sidebar" [ref=f8e101] [cursor=pointer]
+        - generic [ref=f8e107]:
+          - heading "Dashboard Home" [level=1] [ref=f8e108]
+          - paragraph [ref=f8e109]: Manage your dashboard and get insights into your data.
+      - generic [ref=f8e110]:
+        - button "Navigate to Attendance Master" [ref=f8e111] [cursor=pointer]
+        - button "Switch to dark mode" [ref=f8e115] [cursor=pointer]
+        - button "Open account menu" [ref=f8e120] [cursor=pointer]:
+          - generic [ref=f8e121]: M
+    - paragraph [ref=f8e125]: Error fetching attendance stats.
+    - generic [ref=f8e127]:
+      - generic [ref=f8e128]:
+        - heading "Working Hours Dashboard" [level=3] [ref=f8e129]
+        - generic [ref=f8e130]:
+          - button "Previous week" [ref=f8e131] [cursor=pointer]
+          - generic [ref=f8e134]: 19/10/2026 - 25/10/2026
+          - button "Next week" [ref=f8e135] [cursor=pointer]
+      - generic [ref=f8e138]:
+        - generic [ref=f8e203] [cursor=pointer]:
+          - paragraph [ref=f8e204]: Total Weekly Hours (All Employees)
+          - paragraph [ref=f8e205]: 0h
+        - generic [ref=f8e211] [cursor=pointer]:
+          - paragraph [ref=f8e212]: Average Daily Hours Per Employee
+          - paragraph [ref=f8e213]: 0h
+        - generic [ref=f8e218] [cursor=pointer]:
+          - paragraph [ref=f8e219]: Chart Type
+          - paragraph [ref=f8e220]:
+            - generic [ref=f8e221]:
+              - button "Bar chart" [ref=f8e222]
+              - button "Line chart" [ref=f8e225]
+              - button "Radar chart" [ref=f8e229]
+      - generic [ref=f8e175]:
+        - generic [ref=f8e176]: Average working hours per weekday
+        - generic [ref=f8e178]: Updated 24/10/2026
+    - generic [ref=f8e179]:
+      - region [ref=f8e180]:
+        - generic [ref=f8e187]:
+          - heading "Employee holidays" [level=2] [ref=f8e188]
+          - paragraph [ref=f8e189]: Assigned fixed holidays and redeemed floating holidays, across all dates.
+        - tablist "Holiday period" [ref=f8e191]:
+          - tab "Upcoming 0" [selected] [ref=f8e192] [cursor=pointer]
+          - tab "Past 0" [ref=f8e193] [cursor=pointer]
+        - tabpanel [ref=f8e194]:
+          - alert [ref=f8e195]: Failed to fetch
+      - generic [ref=f8e198]: "Error: Failed to fetch"

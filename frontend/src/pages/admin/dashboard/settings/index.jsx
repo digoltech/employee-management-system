@@ -290,7 +290,7 @@ const AdminSettings = () => {
           <div className="space-y-8">
             {/* Profile Section */}
             {activeTab === 'profile' && (
-              <div className="bg-light-card dark:bg-dark-card p-8 rounded-xl border border-light-border dark:border-dark-border shadow-lg">
+              <div className="bg-light-card dark:bg-dark-card p-4 sm:p-8 rounded-xl border border-light-border dark:border-dark-border shadow-lg">
                 <div className="flex items-center gap-3 mb-8">
                   <div className="p-3 bg-primary/20 rounded-lg">
                     <User className="w-6 h-6 text-primary" />
@@ -408,7 +408,7 @@ const AdminSettings = () => {
 
             {/* Password Section */}
             {activeTab === 'security' && (
-              <div className="bg-light-card dark:bg-dark-card p-8 rounded-xl border border-light-border dark:border-dark-border shadow-lg">
+              <div className="bg-light-card dark:bg-dark-card p-4 sm:p-8 rounded-xl border border-light-border dark:border-dark-border shadow-lg">
                 <div className="flex items-center gap-3 mb-8">
                   <div className="p-3 bg-primary/20 rounded-lg">
                     <Lock className="w-6 h-6 text-primary" />

@@ -49,5 +49,11 @@ const salarySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+salarySchema.index({ employee: 1, createdAt: -1 }, { name: 'perf_salary_employee_latest' });
+salarySchema.index(
+  { employee: 1, salaryYear: 1, salaryMonth: 1, createdAt: -1 },
+  { name: 'perf_salary_employee_period' }
+);
+
 const Salary = mongoose.model('Salary', salarySchema);
 export default Salary;

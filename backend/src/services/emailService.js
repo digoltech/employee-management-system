@@ -1,4 +1,4 @@
-import fs from 'fs';
+import { readFile } from 'node:fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import sendEmail from './sendEmail.js';
@@ -12,42 +12,50 @@ const injectData = (template, data) => {
 };
 
 const adminEmail = 'info.theonebranding@gmail.com';
+const templateCache = new Map();
+
+const getTemplate = (templateName) => {
+  const templatePath = path.join(__dirname, 'templates', templateName);
+  if (!templateCache.has(templatePath)) {
+    const templatePromise = readFile(templatePath, 'utf-8').catch((error) => {
+      templateCache.delete(templatePath);
+      throw error;
+    });
+    templateCache.set(templatePath, templatePromise);
+  }
+  return templateCache.get(templatePath);
+};
 
 const sendResetPasswordEmail = async (email, name, otp) => {
-  const templatePath = path.join(__dirname, 'templates', 'resetPassword.html');
-  const template = fs.readFileSync(templatePath, 'utf-8');
+  const template = await getTemplate('resetPassword.html');
   const htmlContent = injectData(template, { name, otp });
 
   await sendEmail(email, 'Reset Your Password', htmlContent);
 };
 
 const sendResetPasswordSuccessEmail = async (email, name) => {
-  const templatePath = path.join(__dirname, 'templates', 'successResetPassword.html');
-  const template = fs.readFileSync(templatePath, 'utf-8');
+  const template = await getTemplate('successResetPassword.html');
   const htmlContent = injectData(template, { name });
 
   await sendEmail(email, 'Password Reset Successfully', htmlContent);
 };
 
 const sendLeaveRequestEmail = async (email, reason, startDate, endDate) => {
-  const templatePath = path.join(__dirname, 'templates', 'leaveRequest.html');
-  const template = fs.readFileSync(templatePath, 'utf-8');
+  const template = await getTemplate('leaveRequest.html');
   const htmlContent = injectData(template, { email, reason, startDate, endDate });
 
   await sendEmail(adminEmail, 'Leave Request Submitted', htmlContent);
 };
 
 const sendLeaveStatusEmail = async (email, reason, startDate, endDate, status) => {
-  const templatePath = path.join(__dirname, 'templates', 'leaveStatus.html');
-  const template = fs.readFileSync(templatePath, 'utf-8');
+  const template = await getTemplate('leaveStatus.html');
   const htmlContent = injectData(template, { email, reason, startDate, endDate, status });
 
   await sendEmail(email, 'Leave Request Status Update', htmlContent);
 };
 
 const sendInvitationRequestEmail = async (email) => {
-  const templatePath = path.join(__dirname, 'templates', 'invitationRequest.html');
-  const template = fs.readFileSync(templatePath, 'utf-8');
+  const template = await getTemplate('invitationRequest.html');
   const htmlContent = injectData(template, { email });
 
   await sendEmail(email, 'Invitation Request', htmlContent);
@@ -60,8 +68,7 @@ const sendDailyReportSubmittedEmail = async ({
   reportDate,
   reportText,
 }) => {
-  const templatePath = path.join(__dirname, 'templates', 'dailyReportSubmitted.html');
-  const template = fs.readFileSync(templatePath, 'utf-8');
+  const template = await getTemplate('dailyReportSubmitted.html');
 
   let subject = 'Daily Work Report';
   let body = reportText || '';
@@ -86,8 +93,7 @@ const sendDailyReportSubmittedEmail = async ({
 };
 
 const sendOnboardingInvitationEmail = async (email, name, employeeCode, password, joinedDate) => {
-  const templatePath = path.join(__dirname, 'templates', 'onboardingInvitation.html');
-  const template = fs.readFileSync(templatePath, 'utf-8');
+  const template = await getTemplate('onboardingInvitation.html');
   const formattedDate = joinedDate ? new Date(joinedDate).toLocaleDateString('en-GB') : 'N/A';
   const htmlContent = injectData(template, {
     name,

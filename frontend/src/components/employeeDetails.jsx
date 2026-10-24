@@ -19,7 +19,7 @@ export default function EmployeeDetails({ employee = {}, fallback = {}, link = t
     ['Designation', field('designation')],
   ];
   return (
-    <div className="min-w-[12rem] space-y-1 whitespace-normal text-light-text dark:text-dark-text">
+    <div className="min-w-0 space-y-1 whitespace-normal break-words [overflow-wrap:anywhere] text-light-text dark:text-dark-text">
       <div className="font-medium">
         {link && id ? (
           <Link

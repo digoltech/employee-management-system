@@ -49,7 +49,7 @@ const CategorySection = ({ title, children, icon: Icon }) => (
       <Icon className="w-5 h-5 text-light-text dark:text-dark-text" />
       {title}
     </h2>
-    <div className="grid grid-cols-2 gap-4">{children}</div>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
   </div>
 );
 
@@ -71,11 +71,11 @@ const InfoCard = ({
   onManage,
   onClick,
 }) => (
-  <div className="flex items-center gap-3 p-4 rounded-lg bg-light-card/50 dark:bg-dark-card/50 border border-light-border/50 dark:border-dark-border/50 hover:border-light-border/80 dark:hover:border-dark-border/80 transition-all">
-    <div className={`p-2 rounded-lg ${color}`}>
+  <div className="flex min-w-0 items-center gap-2 p-3 sm:gap-3 sm:p-4 rounded-lg bg-light-card/50 dark:bg-dark-card/50 border border-light-border/50 dark:border-dark-border/50 hover:border-light-border/80 dark:hover:border-dark-border/80 transition-all">
+    <div className={`shrink-0 p-2 rounded-lg ${color}`}>
       <Icon className="w-5 h-5" />
     </div>
-    <div className="flex-1">
+    <div className="min-w-0 flex-1">
       <p className="text-xs font-medium text-light-text dark:text-dark-text">{label}</p>
       {editable && inputType === 'select' ? (
         <>

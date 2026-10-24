@@ -98,4 +98,9 @@ const payrollSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Supports employee/month lookups during payroll processing and preview reads.
+payrollSchema.index({ employee: 1, year: 1, month: 1 }, { name: 'perf_payroll_employee_period' });
+// Supports the admin payroll list's newest-period-first sort.
+payrollSchema.index({ year: -1, month: -1, createdAt: -1 }, { name: 'perf_payroll_period_list' });
+
 export default mongoose.model('Payroll', payrollSchema);

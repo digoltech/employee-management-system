@@ -5,7 +5,6 @@
 import 'leaflet/dist/leaflet.css';
 import 'react-toastify/dist/ReactToastify.css';
 
-import confetti from 'canvas-confetti';
 import L from 'leaflet';
 import { Clock, Coffee, LogIn, LogOut, StopCircle, Timer } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
@@ -16,6 +15,7 @@ import MobileCheckInHandoff from '../../../../components/mobileCheckInHandoff';
 import Header from '../../../../components/pageHeader';
 import SelfieCheckIn from '../../../../components/selfieCheckIn';
 import { useLocation } from '../../../../context/locationContext';
+import useVisibleInterval from '../../../../hooks/useVisibleInterval';
 import { isMobileDevice } from '../../../../utils/selfieCapture';
 
 import CheckoutModal from './components/checkoutModal';
@@ -87,6 +87,30 @@ const calculateDisplayBreakTime = (
   return totalRecessDurationMs > 0 ? formatDuration(totalRecessDurationMs) : totalRecessDuration;
 };
 
+const BreakTimeValue = ({
+  status,
+  recessStartTime,
+  totalRecessDurationMs,
+  totalRecessDuration,
+}) => {
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
+
+  useVisibleInterval(
+    () => setCurrentTime(Date.now()),
+    status === STATUS_IN_RECESS && recessStartTime ? 1000 : null,
+    false,
+    `${status}:${recessStartTime || ''}`
+  );
+
+  return calculateDisplayBreakTime(
+    status,
+    recessStartTime,
+    currentTime,
+    totalRecessDurationMs,
+    totalRecessDuration
+  );
+};
+
 // eslint-disable-next-line sonarjs/cognitive-complexity
 const Attendance = () => {
   const navigate = useNavigate();
@@ -102,7 +126,6 @@ const Attendance = () => {
   const [loading, setLoading] = useState(false);
   const [showSelfie, setShowSelfie] = useState(false);
   const [mobile] = useState(() => isMobileDevice());
-  const [currentTime, setCurrentTime] = useState(new Date());
   const [isLate, setIsLate] = useState(false);
   const [countdown, setCountdown] = useState(10);
   const [showModal, setShowModal] = useState(false);
@@ -203,7 +226,8 @@ const Attendance = () => {
     }
   };
 
-  const triggerConfetti = () => {
+  const triggerConfetti = async () => {
+    const { default: confetti } = await import('canvas-confetti');
     const end = Date.now() + 3 * 1000;
 
     const frame = () => {
@@ -224,11 +248,6 @@ const Attendance = () => {
     };
     frame();
   };
-
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   const fetchAttendanceStatus = async () => {
     try {
@@ -385,12 +404,12 @@ const Attendance = () => {
     }
   };
 
-  useEffect(() => {
-    if (status === STATUS_CHECKED_IN) {
-      const interval = setInterval(fetchAttendanceStatus, 120000);
-      return () => clearInterval(interval);
-    }
-  }, [status]);
+  useVisibleInterval(
+    fetchAttendanceStatus,
+    status === STATUS_CHECKED_IN ? 120000 : null,
+    false,
+    status
+  );
 
   useEffect(() => {
     fetchAttendanceStatus();
@@ -417,14 +436,6 @@ const Attendance = () => {
 
   const isDisabled = buttonStatus => getIsDisabled(buttonStatus, status, loading);
 
-  const displayBreakTime = calculateDisplayBreakTime(
-    status,
-    recessStartTime,
-    currentTime,
-    totalRecessDurationMs,
-    totalRecessDuration
-  );
-
   return (
     <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg transition-colors duration-300">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -434,12 +445,7 @@ const Attendance = () => {
           icon={<Clock className="w-8 h-8 text-light-text dark:text-dark-text" />}
         />
 
-        <HeaderSection
-          status={status}
-          currentTime={currentTime}
-          isLate={isLate}
-          getStatusColor={getStatusColor}
-        />
+        <HeaderSection status={status} isLate={isLate} getStatusColor={getStatusColor} />
 
         {!mobile && !checkInTime && <MobileCheckInHandoff onCheckedIn={fetchAttendanceStatus} />}
         {showSelfie && (
@@ -493,7 +499,14 @@ const Attendance = () => {
           <StatsCard
             icon={status === 'In Recess' ? StopCircle : Coffee}
             title="Break Time"
-            value={displayBreakTime}
+            value={
+              <BreakTimeValue
+                status={status}
+                recessStartTime={recessStartTime}
+                totalRecessDurationMs={totalRecessDurationMs}
+                totalRecessDuration={totalRecessDuration}
+              />
+            }
             colorClass="bg-warning text-slate-900 ring-1 ring-warning/50 hover:bg-warning/90 shadow-sm"
             subText={
               status === 'In Recess'

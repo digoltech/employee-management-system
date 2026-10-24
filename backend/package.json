@@ -6,7 +6,12 @@
   "scripts": {
     "start": "bun src/index.js",
     "dev": "bun --watch src/index.js",
-    "test": "bun test",
+    "perf:baseline": "bun scripts/performanceBaseline.js",
+    "perf:runtime": "bun scripts/runtimeBaseline.js",
+    "perf:runtime:record": "bun scripts/runtimeBaseline.js --record",
+    "perf:runtime:check": "bun scripts/runtimeBaseline.js --check",
+    "db:performance-indexes": "bun scripts/createPerformanceIndexes.js",
+    "test": "bun test --max-concurrency=1",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write ."
@@ -32,6 +37,7 @@
   "dependencies": {
     "bcrypt": "^6.0.0",
     "body-parser": "^1.20.3",
+    "compression": "^1.8.2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "crypto": "^1.0.1",

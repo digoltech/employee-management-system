@@ -75,7 +75,9 @@ export async function saveStampedSelfie(buffer, employeeCode, body, acceptedAt) 
     normalized = await image
       .rotate()
       .resize({ width: 960, height: 1280, fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 82 })
+      .toColourspace('srgb')
+      .removeAlpha()
+      .raw()
       .toBuffer({ resolveWithObject: true });
   } catch {
     throw evidenceError('Upload a valid camera JPEG (at least 240 × 240, at most 16 megapixels).');
@@ -91,7 +93,9 @@ export async function saveStampedSelfie(buffer, employeeCode, body, acceptedAt) 
   const footer = Buffer.from(
     `<svg width="${width}" height="132"><rect width="100%" height="100%" fill="#111827"/>${lines.map((line, index) => `<text x="16" y="${27 + index * 29}" fill="white" font-family="sans-serif" font-size="18">${escapeXml(line)}</text>`).join('')}</svg>`
   );
-  const jpeg = await sharp(normalized.data)
+  const jpeg = await sharp(normalized.data, {
+    raw: { width: normalized.info.width, height: normalized.info.height, channels: 3 },
+  })
     .resize({ width })
     .extend({ bottom: 132, background: '#111827' })
     .composite([{ input: footer, gravity: 'south' }])

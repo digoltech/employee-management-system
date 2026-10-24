@@ -32,6 +32,11 @@ const leaveSchema = new mongoose.Schema(
   { timestamps: true } // Automatically add createdAt and updatedAt fields
 );
 
+leaveSchema.index(
+  { employee: 1, status: 1, startDate: 1, endDate: 1 },
+  { name: 'perf_leave_employee_overlap' }
+);
+
 const Leave = mongoose.model('Leave', leaveSchema);
 
 export default Leave;

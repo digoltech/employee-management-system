@@ -50,4 +50,6 @@ const loanAdvanceSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+loanAdvanceSchema.index({ employee: 1, status: 1 }, { name: 'perf_loan_employee_status' });
+
 export default mongoose.model('LoanAdvance', loanAdvanceSchema);

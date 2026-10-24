@@ -1,8 +1,10 @@
 import Nodemailer from 'nodemailer';
 
-const sendEmail = async (email, subject, htmlContent, attachments = []) => {
-  try {
-    const transporter = Nodemailer.createTransport({
+let transporter;
+
+export function getEmailTransporter() {
+  if (!transporter) {
+    transporter = Nodemailer.createTransport({
       host: process.env.EMAIL_HOST,
       port: process.env.EMAIL_PORT,
       secure: true, // Secure for port 465, false for others
@@ -13,14 +15,23 @@ const sendEmail = async (email, subject, htmlContent, attachments = []) => {
       tls: {
         rejectUnauthorized: false, // Allow self-signed certificates
       },
-      debug: true, // Show debug logs in console
-      connectionTimeout: 30000, // Extend timeout to 30 seconds
-      socketTimeout: 30000, // Add socket timeout
+      pool: true,
+      maxConnections: 2,
+      maxMessages: 100,
+      connectionTimeout: 30000,
+      socketTimeout: 30000,
     });
-    transporter.on('log', (info) => {
-      console.log(info.message);
-    });
+  }
+  return transporter;
+}
 
+export function closeEmailTransporter() {
+  transporter?.close();
+  transporter = undefined;
+}
+
+const sendEmail = async (email, subject, htmlContent, attachments = []) => {
+  try {
     const mailOptions = {
       from: `"The One Branding" <no-reply@theonebranding.com>`, // Better email formatting
       to: email,
@@ -30,10 +41,7 @@ const sendEmail = async (email, subject, htmlContent, attachments = []) => {
       // text: `Hi ${name},\n\nYour OTP is: ${otp}\n\nThis OTP will expire in 15 minutes.\n\nThe One Branding Team`, // Plain text content
     };
 
-    const info = await transporter.sendMail(mailOptions);
-    console.log(info);
-
-    // console.log('Email sent:', info.response);
+    await getEmailTransporter().sendMail(mailOptions);
   } catch (error) {
     // console.error('Error sending email:', error);
     throw new Error('Email could not be sent', error);

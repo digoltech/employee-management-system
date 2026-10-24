@@ -1048,27 +1048,21 @@ export const getAverageWorkingHoursByDayOfWeek = async (req, res) => {
       date: { $gte: start, $lte: endOfDay },
     }).populate('employee', 'name email');
 
-    const workingHoursByDay = {};
-    const employeeCountByDay = {};
-
-    // Map to store only the latest working hours per employee per day
-    const uniqueEmployeeWorkHours = new Map();
+    const totalWorkingHoursByDay = new Array(7).fill(0);
+    const employeeCountByDay = new Array(7).fill(0);
+    const seenEmployeeDays = new Set();
 
     attendanceRecords.forEach((record) => {
       const dayOfWeek = getIstDayOfWeek(record.date);
-      const employeeId = record.employee._id.toString();
+      const employeeId = String(record.employee._id);
       const workingHours = (record.totalWorkingTime || 0) / 60; // Convert minutes to hours
 
-      if (!workingHoursByDay[dayOfWeek]) {
-        workingHoursByDay[dayOfWeek] = {};
-        employeeCountByDay[dayOfWeek] = new Set();
-      }
-
       // Store only the latest working hours per employee per day
-      if (!uniqueEmployeeWorkHours.has(`${dayOfWeek}-${employeeId}`)) {
-        uniqueEmployeeWorkHours.set(`${dayOfWeek}-${employeeId}`, workingHours);
-        workingHoursByDay[dayOfWeek][employeeId] = workingHours;
-        employeeCountByDay[dayOfWeek].add(employeeId);
+      const employeeDayKey = `${dayOfWeek}-${employeeId}`;
+      if (!seenEmployeeDays.has(employeeDayKey)) {
+        seenEmployeeDays.add(employeeDayKey);
+        totalWorkingHoursByDay[dayOfWeek] += workingHours;
+        employeeCountByDay[dayOfWeek] += 1;
       }
     });
 
@@ -1083,11 +1077,8 @@ export const getAverageWorkingHoursByDayOfWeek = async (req, res) => {
     ];
 
     const averageWorkingHours = daysOfWeek.map((day, index) => {
-      const totalEmployees = employeeCountByDay[index] ? employeeCountByDay[index].size : 0;
-      const totalWorkingHours = Object.values(workingHoursByDay[index] || {}).reduce(
-        (acc, cur) => acc + cur,
-        0
-      );
+      const totalEmployees = employeeCountByDay[index];
+      const totalWorkingHours = totalWorkingHoursByDay[index];
 
       return {
         day,

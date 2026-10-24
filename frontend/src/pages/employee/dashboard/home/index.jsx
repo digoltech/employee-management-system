@@ -1,16 +1,3 @@
-import {
-  BarController,
-  BarElement,
-  CategoryScale,
-  Chart as ChartJS,
-  Legend,
-  LinearScale,
-  LineController,
-  LineElement,
-  PointElement,
-  Title,
-  Tooltip,
-} from 'chart.js';
 import { CheckCircle, FileText, Loader2 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
@@ -19,19 +6,7 @@ import HolidayTimeline from '../../../../components/holidayTimeline';
 import Header from '../../../../components/pageHeader';
 import { useAuth } from '../../../../context/authContext';
 import { useTheme } from '../../../../context/themeContext';
-
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  BarElement,
-  LineController,
-  BarController,
-  Title,
-  Tooltip,
-  Legend
-);
+import ChartJS from '../../../../utils/registerCharts';
 
 // IST helpers ----------------------------------------------------------------
 // Attendance dates from the API are UTC ISO strings. The dashboard needs the

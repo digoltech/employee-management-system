@@ -1,0 +1,33 @@
+- main [ref=f10e3]:
+  - generic [ref=f10e4]:
+    - generic [ref=f10e5]:
+      - generic [ref=f10e6]:
+        - generic [ref=f10e7]: EMS
+        - generic [ref=f10e8]:
+          - paragraph [ref=f10e9]: Console
+          - heading "Admin Hub" [level=2] [ref=f10e10]
+      - button [ref=f10e11] [cursor=pointer]
+    - navigation [ref=f10e13]:
+      - link "Home" [ref=f10e16] [cursor=pointer]:
+        - /url: /admin/dashboard/home
+      - link "Attendance" [ref=f10e24] [cursor=pointer]:
+        - /url: /admin/dashboard/attendance
+      - link "Manage Employees" [ref=f10e30] [cursor=pointer]:
+        - /url: /admin/dashboard/employees
+      - link "Payroll Management" [ref=f10e40] [cursor=pointer]:
+        - /url: /admin/dashboard/salaries
+      - link "Leave Management" [ref=f10e48] [cursor=pointer]:
+        - /url: /admin/dashboard/leaves
+      - link "Tasks" [ref=f10e56] [cursor=pointer]:
+        - /url: /admin/dashboard/tasks
+      - link "Manage Holidays" [ref=f10e64] [cursor=pointer]:
+        - /url: /admin/dashboard/holidays
+      - generic [ref=f10e71]:
+        - link "Reports" [ref=f10e72] [cursor=pointer]:
+          - /url: /admin/dashboard/reports?tab=attendance
+        - button "Toggle Reports" [ref=f10e78] [cursor=pointer]
+      - link "Settings" [ref=f10e83] [cursor=pointer]:
+        - /url: /admin/dashboard/settings
+    - button "Logout" [ref=f10e90] [cursor=pointer]
+  - main [ref=f10e95]:
+    - generic [ref=f10e96]: Loading page…

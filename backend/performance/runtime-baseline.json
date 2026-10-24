@@ -1,0 +1,39 @@
+{
+  "runtime": {
+    "node": "24.3.0",
+    "bun": "1.3.6",
+    "sharp": "0.35.5"
+  },
+  "dataset": {
+    "attendanceRows": 500,
+    "selfie": "1920x1080 generated JPEG",
+    "iterations": 30
+  },
+  "memory": {
+    "rssBytes": 294768640,
+    "heapUsedBytes": 23026545
+  },
+  "benchmarks": [
+    {
+      "name": "500-row JSON gzip level 6",
+      "p50Ms": 2.05,
+      "p95Ms": 2.61,
+      "inputBytes": 290598,
+      "outputBytes": 10289
+    },
+    {
+      "name": "selfie current two JPEG pipeline",
+      "p50Ms": 29.02,
+      "p95Ms": 39,
+      "inputBytes": 12508,
+      "outputBytes": 4843
+    },
+    {
+      "name": "selfie raw intermediate pipeline",
+      "p50Ms": 25.56,
+      "p95Ms": 30.16,
+      "inputBytes": 12508,
+      "outputBytes": 4843
+    }
+  ]
+}

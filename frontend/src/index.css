@@ -106,6 +106,27 @@ body {
   box-sizing: border-box;
 }
 
+/* Dashboard routes render beside a fixed sidebar, so their content needs to be
+   allowed to shrink inside both grid and flex layouts at narrow widths. */
+main {
+  width: 100%;
+  min-width: 0;
+}
+
+main > * {
+  min-width: 0;
+}
+
+main :where(.grid, .flex) > * {
+  min-width: 0;
+}
+
+main :where(.overflow-x-auto) {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
 img,
 svg,
 video,

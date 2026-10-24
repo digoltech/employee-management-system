@@ -267,13 +267,15 @@ export const listTemplates = async ({ year, type } = {}) => {
     return [];
   }
 
-  const counts = await Promise.all(
-    templates.map((template) => TemplateAssignment.countDocuments({ template: template._id }))
-  );
+  const assignmentCounts = await TemplateAssignment.aggregate([
+    { $match: { template: { $in: templates.map((template) => template._id) } } },
+    { $group: { _id: '$template', count: { $sum: 1 } } },
+  ]);
+  const countByTemplate = new Map(assignmentCounts.map(({ _id, count }) => [String(_id), count]));
 
-  return templates.map((template, index) => ({
+  return templates.map((template) => ({
     ...template,
-    assignmentCount: counts[index],
+    assignmentCount: countByTemplate.get(String(template._id)) || 0,
   }));
 };
 

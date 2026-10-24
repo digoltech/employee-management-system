@@ -14,6 +14,7 @@ import AdminAttendanceSettings from '../src/models/adminAttendanceSettingsSchema
 import attendanceRoute from '../src/routes/attendanceRoute.js';
 import {
   cleanupAttendancePhotos,
+  deletePhoto,
   deleteEmployeePhotos,
   evidenceStatus,
   initializeAttendanceEvidence,
@@ -149,6 +150,26 @@ describe('private selfie attendance', () => {
     expect((await submit(body(captureSession))).status).toBe(200);
     expect(await Attendance.countDocuments({ employee: employee._id })).toBe(1);
     expect((await CheckInSession.findById(captureSession._id)).state).toBe('consumed');
+  });
+
+  test('applies EXIF orientation before stamping and writes a clean JPEG', async () => {
+    const orientedJpeg = await sharp(jpeg).withMetadata({ orientation: 6 }).jpeg().toBuffer();
+    const saved = await saveStampedSelfie(
+      orientedJpeg,
+      employee.employeeCode,
+      { latitude: 0, longitude: 0, accuracy: 5 },
+      new Date('2026-03-01T12:00:00.000Z')
+    );
+    try {
+      const stored = await readFile(photoPath(saved.storageKey));
+      const metadata = await sharp(stored).metadata();
+      expect(metadata.width).toBe(640);
+      expect(metadata.height).toBe(612);
+      expect(metadata.format).toBe('jpeg');
+      expect(metadata.orientation).toBeUndefined();
+    } finally {
+      await deletePhoto(saved.storageKey);
+    }
   });
 
   test('rejects coordinates-only, missing photo, expired sessions and corrupt JPEGs', async () => {
