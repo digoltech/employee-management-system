@@ -34,12 +34,9 @@ export function createPerformanceMetrics({
       requests: stats.requests,
       meanDurationMs: Number((stats.totalDurationMs / stats.requests).toFixed(2)),
       p95DurationMs: Number(
-        [...stats.durationsMs]
-          .sort((left, right) => left - right)
-          [
-            // eslint-disable-next-line no-unexpected-multiline
-            Math.ceil(stats.durationsMs.length * 0.95) - 1
-          ].toFixed(2)
+          [...stats.durationsMs]
+          .sort((left, right) => left - right)[Math.ceil(stats.durationsMs.length * 0.95) - 1]
+          .toFixed(2)
       ),
       maxDurationMs: Number(stats.maxDurationMs.toFixed(2)),
       meanResponseBytes: Math.round(stats.responseBytes / stats.requests),
