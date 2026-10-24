@@ -118,7 +118,11 @@ const imageResult = (name, durations, outputBytes) => {
   };
 };
 const results = {
-  runtime: { node: process.versions.node, bun: process.versions.bun || null, sharp: sharp.versions.sharp },
+  runtime: {
+    node: process.versions.node,
+    bun: process.versions.bun || null,
+    sharp: sharp.versions.sharp,
+  },
   dataset: { attendanceRows: rows.length, selfie: '1920x1080 generated JPEG', iterations },
   memory: { rssBytes: process.memoryUsage().rss, heapUsedBytes: process.memoryUsage().heapUsed },
   benchmarks: [

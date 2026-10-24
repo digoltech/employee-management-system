@@ -157,7 +157,7 @@ export const getAttendanceMaster = async (req, res) => {
           ? toYmd(joinedDate)
           : null;
       const firstDayIndex = joinedDateKey
-        ? reportDayIndexByKey.get(joinedDateKey) ?? reportDays.length
+        ? (reportDayIndexByKey.get(joinedDateKey) ?? reportDays.length)
         : 0;
       for (let dayIndex = firstDayIndex; dayIndex < reportDays.length; dayIndex += 1) {
         const { dayStr, day, isSunday, payrollMonthKey } = reportDays[dayIndex];

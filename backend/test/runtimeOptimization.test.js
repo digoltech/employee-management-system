@@ -44,7 +44,11 @@ describe('backend runtime middleware', () => {
 
   test('compresses sizable JSON and keeps route telemetry free of IDs and query values', async () => {
     const lines = [];
-    const metrics = createPerformanceMetrics({ enabled: true, reportIntervalMs: 60000, logger: (line) => lines.push(line) });
+    const metrics = createPerformanceMetrics({
+      enabled: true,
+      reportIntervalMs: 60000,
+      logger: (line) => lines.push(line),
+    });
     const app = express();
     app.use(metrics);
     app.use(
@@ -56,7 +60,9 @@ describe('backend runtime middleware', () => {
       })
     );
     app.get('/report/:id', (_req, res) =>
-      res.json({ rows: Array.from({ length: 300 }, (_, index) => ({ index, name: `Employee ${index}` })) })
+      res.json({
+        rows: Array.from({ length: 300 }, (_, index) => ({ index, name: `Employee ${index}` })),
+      })
     );
     server = app.listen(0, '127.0.0.1');
     await new Promise((resolve) => server.once('listening', resolve));
@@ -71,7 +77,9 @@ describe('backend runtime middleware', () => {
     await new Promise((resolve) => setImmediate(resolve));
     metrics.flush();
     metrics.close();
-    const metricLine = lines.map((line) => JSON.parse(line)).find((entry) => entry.type === 'backend_runtime_metrics');
+    const metricLine = lines
+      .map((line) => JSON.parse(line))
+      .find((entry) => entry.type === 'backend_runtime_metrics');
     expect(metricLine.routes[0].route).toContain('/report/:id');
     expect(JSON.stringify(metricLine)).not.toContain('sensitive-id');
     expect(JSON.stringify(metricLine)).not.toContain('private');

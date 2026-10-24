@@ -2,7 +2,8 @@ import { AlertTriangle, CheckSquare, UserX } from 'lucide-react';
 import React from 'react';
 
 const Tabs = ({ activeTab, setActiveTab }) => {
-  const baseClass = 'shrink-0 pb-4 px-3 sm:px-4 font-semibold transition-all flex items-center gap-2';
+  const baseClass =
+    'shrink-0 pb-4 px-3 sm:px-4 font-semibold transition-all flex items-center gap-2';
   const activeClass = 'text-warning border-b-2 border-warning';
   const inactiveClass = 'text-light-text dark:text-dark-text hover:text-warning';
 
