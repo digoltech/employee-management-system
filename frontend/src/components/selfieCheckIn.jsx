@@ -23,7 +23,19 @@ const cameraError = error => {
   return error.message || 'Could not open the camera. Please retry.';
 };
 
-export default function SelfieCheckIn({ onClose, onSuccess }) {
+export default function SelfieCheckIn({
+  onClose,
+  onSuccess,
+  credential,
+  autoStart = false,
+  employee,
+  embedded = false,
+}) {
+  const requestHeaders = () =>
+    credential ? { Authorization: `CheckIn ${credential}` } : headers();
+  const endpoint = credential ? `${baseUrl}/attendance/mobile-handoff` : `${baseUrl}/attendance`;
+  const initialLocation = useRef(null);
+  const autoStarted = useRef(false);
   const video = useRef(null);
   const stream = useRef(null);
   const mounted = useRef(true);
@@ -35,6 +47,9 @@ export default function SelfieCheckIn({ onClose, onSuccess }) {
   const [error, setError] = useState('');
   const [now, setNow] = useState(Date.now());
   const [cameraReady, setCameraReady] = useState(false);
+  const [locationStatus, setLocationStatus] = useState(
+    'Location will be requested with your camera.'
+  );
 
   useEffect(() => {
     mounted.current = true;
@@ -79,15 +94,26 @@ export default function SelfieCheckIn({ onClose, onSuccess }) {
           'Camera check-in needs HTTPS. Open the secure company site in your phone browser.'
         );
       const startedAt = Date.now();
-      const response = await fetch(`${baseUrl}/attendance/checkin-session`, {
+      const response = await fetch(`${endpoint}/checkin-session`, {
         method: 'POST',
-        headers: headers(),
+        headers: requestHeaders(),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message);
       const offset = new Date(result.serverTime).getTime() - (startedAt + Date.now()) / 2;
       if (!mounted.current) return;
       setSession({ ...result, offset });
+      setLocationStatus('Getting a fresh GPS fix…');
+      initialLocation.current = requestFreshLocation(offset)
+        .then(location => {
+          if (mounted.current)
+            setLocationStatus(`GPS ready · accuracy ±${Math.round(location.accuracy)} m`);
+          return location;
+        })
+        .catch(failure => {
+          if (mounted.current) setLocationStatus(failure.message);
+          return null;
+        });
       const media = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 1280 } },
@@ -101,6 +127,8 @@ export default function SelfieCheckIn({ onClose, onSuccess }) {
       await video.current.play();
       setCameraReady(true);
     } catch (failure) {
+      stopCamera(stream.current);
+      stream.current = null;
       if (mounted.current) setError(cameraError(failure));
     } finally {
       busyRef.current = false;
@@ -108,13 +136,27 @@ export default function SelfieCheckIn({ onClose, onSuccess }) {
     }
   };
 
+  useEffect(() => {
+    if (autoStart && !autoStarted.current) {
+      autoStarted.current = true;
+      start();
+    }
+    // Only bootstrap once; explicit retries use the latest start handler.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart]);
+
   const takePhoto = async () => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
     setError('');
     try {
-      const location = await requestFreshLocation(session.offset);
+      const initial = await initialLocation.current;
+      const age = initial
+        ? Date.now() + session.offset - new Date(initial.locationObservedAt).getTime()
+        : Infinity;
+      const location =
+        age >= -5000 && age < 15000 ? initial : await requestFreshLocation(session.offset);
       if (!mounted.current || !stream.current?.active || document.hidden)
         throw new Error('Camera was paused. Open the camera again.');
       const blob = await cameraJpeg(video.current);
@@ -151,9 +193,9 @@ export default function SelfieCheckIn({ onClose, onSuccess }) {
       data.append('sessionId', session.sessionId);
       for (const field of ['latitude', 'longitude', 'accuracy', 'capturedAt', 'locationObservedAt'])
         data.append(field, String(capture[field]));
-      const response = await fetch(`${baseUrl}/attendance/checkin`, {
+      const response = await fetch(`${endpoint}/checkin`, {
         method: 'POST',
-        headers: headers(),
+        headers: requestHeaders(),
         body: data,
       });
       const result = await response.json();
@@ -163,10 +205,10 @@ export default function SelfieCheckIn({ onClose, onSuccess }) {
     } catch (failure) {
       // The upload may have committed even when its response was lost.
       try {
-        const status = await fetch(`${baseUrl}/attendance/status`, { headers: headers() });
+        const status = await fetch(`${endpoint}/status`, { headers: requestHeaders() });
         if (status.ok) {
           const result = await status.json();
-          if (mounted.current && result.data?.checkInTime) {
+          if (mounted.current && (result.checkedIn || result.data?.checkInTime)) {
             onSuccess({ message: 'Your check-in is saved', attendance: result.data });
             return;
           }
@@ -184,9 +226,18 @@ export default function SelfieCheckIn({ onClose, onSuccess }) {
 
   const fresh = session && evidenceIsFresh(capture, now + session.offset);
   const expired = session && now + session.offset >= new Date(session.expiresAt).getTime();
+  useEffect(() => {
+    if (expired) {
+      stopCamera(stream.current);
+      stream.current = null;
+      setCameraReady(false);
+    }
+  }, [expired]);
+  const Wrapper = embedded ? React.Fragment : AttendanceDialog;
+  const wrapperProps = embedded ? {} : { label: 'Selfie check-in', onClose, busy };
   return (
-    <AttendanceDialog label="Selfie check-in" onClose={onClose} busy={busy}>
-      <section className="max-h-[95dvh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-5 text-gray-900 dark:bg-gray-900 dark:text-white">
+    <Wrapper {...wrapperProps}>
+      <section className="max-h-[95dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-gray-900 shadow-xl dark:border-slate-700 dark:bg-gray-900 dark:text-white">
         <div className="flex items-center justify-between gap-4">
           <h2 id="selfie-title" className="text-xl font-semibold">
             Selfie check-in
@@ -200,9 +251,20 @@ export default function SelfieCheckIn({ onClose, onSuccess }) {
             Close
           </button>
         </div>
+        {employee && (
+          <div className="mt-4 rounded-xl bg-slate-100 p-3 dark:bg-slate-800">
+            <p className="font-semibold">{employee.name}</p>
+            <p className="break-all text-sm">
+              {employee.employeeCode} · {employee.email}
+            </p>
+          </div>
+        )}
         <p className="my-3 text-sm">
           Allow camera and location access. Your selfie is stored privately for 90 days. Attendance
           time and location stay in your history.
+        </p>
+        <p role="status" className="mb-3 text-sm text-slate-600 dark:text-slate-300">
+          {locationStatus}
         </p>
         {session && (
           <p className="mb-2 font-mono text-sm">
@@ -237,7 +299,13 @@ export default function SelfieCheckIn({ onClose, onSuccess }) {
         {capture && !fresh && (
           <p className="my-2 text-amber-600">Capture expired. Retake your selfie and location.</p>
         )}
-        {expired && <p className="my-2 text-amber-600">Session expired. Open the camera again.</p>}
+        {expired && (
+          <p className="my-2 text-amber-700 dark:text-amber-300">
+            {credential
+              ? 'QR expired. Generate a new QR on your PC and scan again.'
+              : 'Session expired. Open the camera again.'}
+          </p>
+        )}
         {error && (
           <p role="alert" className="my-3 text-red-600">
             {error}
@@ -248,10 +316,10 @@ export default function SelfieCheckIn({ onClose, onSuccess }) {
             <button
               type="button"
               onClick={start}
-              disabled={busy}
+              disabled={busy || (Boolean(credential) && expired)}
               className="rounded-lg border px-4 py-3"
             >
-              {capture ? 'Retake selfie' : 'Open camera'}
+              {capture ? 'Retake selfie' : 'Start camera and location'}
             </button>
           )}
           {cameraReady && !capture && !expired && (
@@ -261,7 +329,7 @@ export default function SelfieCheckIn({ onClose, onSuccess }) {
               disabled={busy}
               className="rounded-lg bg-primary px-4 py-3 text-white"
             >
-              Get GPS & take selfie
+              Capture selfie
             </button>
           )}
           {capture && (
@@ -281,6 +349,6 @@ export default function SelfieCheckIn({ onClose, onSuccess }) {
           </p>
         )}
       </section>
-    </AttendanceDialog>
+    </Wrapper>
   );
 }

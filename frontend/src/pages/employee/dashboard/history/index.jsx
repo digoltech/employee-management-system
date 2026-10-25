@@ -2,6 +2,7 @@ import { Calendar } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 
+import AttendanceCorrections from '../../../../components/attendanceCorrections';
 import Header from '../../../../components/pageHeader';
 import AbsentTable from './components/absentTable';
 import AttendanceTable from './components/attendanceTable';
@@ -14,6 +15,11 @@ import Tabs from './components/tabs';
 
 const MonthlyAttendance = () => {
   const [records, setRecords] = useState([]);
+  const [correctionDate, setCorrectionDate] = useState(null);
+  const requestCorrection = value => {
+    setCorrectionDate(value);
+    setActiveTab('corrections');
+  };
   const [lateCheckIns, setLateCheckIns] = useState([]);
   const [absentDays, setAbsentDays] = useState([]);
   const [totalWorkHours, setTotalWorkHours] = useState(0);
@@ -94,8 +100,8 @@ const MonthlyAttendance = () => {
       !location ||
       location === 'N/A' ||
       Object.keys(location).length === 0 ||
-      !location.latitude ||
-      !location.longitude
+      !Number.isFinite(location.latitude) ||
+      !Number.isFinite(location.longitude)
     )
       return 'N/A';
     return (
@@ -126,7 +132,9 @@ const MonthlyAttendance = () => {
 
       const data = await response.json();
       setRecords(data.records || []);
-      const totalMinutes = parseFloat(data.totalWorkHours.split(' ')[0]) * 60 || 0;
+      const totalMinutes = Number.isFinite(data.totalWorkingMinutes)
+        ? data.totalWorkingMinutes
+        : parseFloat(data.totalWorkHours.split(' ')[0]) * 60 || 0;
       setTotalWorkHours(totalMinutes / 60);
 
       toast.success(data.message || 'Monthly attendance fetched successfully');
@@ -264,9 +272,20 @@ const MonthlyAttendance = () => {
         <div className="bg-light-card dark:bg-dark-card rounded-2xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border">
           <Tabs activeTab={activeTab} setActiveTab={setActiveTab} />
           <div className="overflow-x-auto">
+            {activeTab === 'corrections' && (
+              <AttendanceCorrections
+                initialDate={correctionDate}
+                onChanged={() => {
+                  fetchMonthlyAttendance();
+                  fetchLateCheckIns();
+                  fetchAbsentDays();
+                }}
+              />
+            )}
             {activeTab === 'attendance' &&
               (filteredRecords.length > 0 ? (
                 <AttendanceTable
+                  onRequestCorrection={requestCorrection}
                   filteredRecords={filteredRecords}
                   sortConfig={sortConfig}
                   handleSort={handleSort}
@@ -290,6 +309,7 @@ const MonthlyAttendance = () => {
             {activeTab === 'absent' &&
               (filteredAbsentDays.length > 0 ? (
                 <AbsentTable
+                  onRequestCorrection={requestCorrection}
                   filteredAbsentDays={filteredAbsentDays}
                   sortConfig={sortConfig}
                   handleSort={handleSort}

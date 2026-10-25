@@ -1,24 +1,25 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { payrollAmounts } from '../utils/payrollArithmetic';
 import DateDay from './dateDay';
 import EmployeeDetails from './employeeDetails';
 
 const currency = value =>
   `₹${Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-export const payrollComponentValues = row => {
-  const daily = Number(row.dailyWage || 0);
-  const worked = (Number(row.fullDays || 0) + Number(row.halfDays || 0) * 0.5) * daily;
-  const gross =
-    worked +
-    Number(row.paidLeaves || 0) * daily +
-    Number(row.overtimeAmount || 0) +
-    Number(row.extraAmount || 0) +
-    Number(row.leaveEncashmentAmount || 0);
-  const deductions =
-    Number(row.penalties || 0) + Number(row.loanAmount || 0) + Number(row.professionalTax || 0);
-  return { ...row, workedDaysPay: worked, grossPay: gross, deductions };
+const attendanceClock = value => {
+  if (!value) return '—';
+  if (/^\d{1,2}:\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleTimeString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
 };
+export const payrollComponentValues = payrollAmounts;
 
 export function PayrollValue({ row, component, onOpen, children }) {
   return (
@@ -68,31 +69,40 @@ export function PayrollSummary({ row, onOpen }) {
         ['loanAmount', 'Loan / advance'],
         ['professionalTax', 'Professional tax'],
         ['deductions', 'Total deductions'],
+        ['netPayAdjustment', 'Net pay adjustment'],
         ['totalSalary', 'Net pay'],
       ],
     ],
   ];
   return (
     <div className="space-y-5">
+      <div className="rounded-xl border border-primary/20 bg-primary/5 p-5">
+        <p className="text-sm text-light-text/70 dark:text-dark-text/70">Net pay · {row.month}/{row.year}</p>
+        <div className="mt-2 text-3xl font-semibold tabular-nums">
+          <PayrollValue row={row} component="totalSalary" onOpen={onOpen}>{currency(values.totalSalary)}</PayrollValue>
+        </div>
+        <p className="mt-3 text-sm">{currency(values.grossPay)} earnings − {currency(values.deductions)} deductions{values.netPayAdjustment !== 0 ? ` + (${currency(values.netPayAdjustment)}) adjustment` : ''}</p>
+      </div>
       <p className="text-xs text-light-text/65 dark:text-dark-text/65">
         {row.isPreview ? 'Calculated preview' : 'Saved payroll'} · {row.month}/{row.year}. Select
         any value to see dates, reasons, and calculations. Half days and unpaid days reduce
         earnings; they are not charged again as penalties.
       </p>
       {groups.map(([title, components]) => (
-        <section
+        <details
           key={title}
+          open={title === 'Deductions'}
           className="rounded-xl border border-light-border dark:border-dark-border p-4"
         >
-          <h3 className="text-sm font-semibold mb-3">{title}</h3>
-          <dl className="space-y-3">
+          <summary className="cursor-pointer text-sm font-semibold min-h-7">{title} <span className="float-right font-normal">{title === 'Attendance' ? `${Number(row.fullDays || 0)} full · ${Number(row.halfDays || 0)} half` : currency(title === 'Earnings' ? values.grossPay : values.deductions)}</span></summary>
+          <dl className="space-y-3 mt-4">
             {components.map(([key, label]) => {
               const days = title === 'Attendance';
               const amount =
                 key === 'overtime'
                   ? row.overtimeAmount
                   : key === 'paidLeaves' && !days
-                    ? Number(row.paidLeaves || 0) * Number(row.dailyWage || 0)
+                    ? values.paidLeavePay
                     : values[key];
               return (
                 <div key={key} className="flex justify-between gap-4 text-sm">
@@ -100,6 +110,14 @@ export function PayrollSummary({ row, onOpen }) {
                   <dd className="font-medium">
                     <PayrollValue row={row} component={key} onOpen={onOpen}>
                       {days ? Number(amount || 0) : currency(amount)}
+                      {days && ['halfDays', 'unpaidDays'].includes(key) ? (
+                        <span className="block text-xs font-normal mt-1">
+                          {currency(
+                            key === 'halfDays' ? values.halfDayReduction : values.unpaidDayReduction
+                          )}{' '}
+                          reduced earnings
+                        </span>
+                      ) : null}
                       {key === 'overtime' ? ` (${Number(row.overtimeHours || 0).toFixed(2)}h)` : ''}
                     </PayrollValue>
                   </dd>
@@ -107,7 +125,7 @@ export function PayrollSummary({ row, onOpen }) {
               );
             })}
           </dl>
-        </section>
+        </details>
       ))}
     </div>
   );
@@ -142,7 +160,18 @@ const BreakdownItems = ({ items, month, year }) => (
                 ) : null}
               </>
             ) : (
-              item.period || `${year}-${String(month).padStart(2, '0')}`
+              <>
+                {item.period || `${year}-${String(month).padStart(2, '0')}`}
+                {item.leaveStartDate ? (
+                  <div className="mt-2 text-xs">
+                    Leave range
+                    <DateDay value={item.leaveStartDate} />
+                    {item.leaveEndDate !== item.leaveStartDate ? (
+                      <DateDay value={item.leaveEndDate} />
+                    ) : null}
+                  </div>
+                ) : null}
+              </>
             )}
           </td>
           <td className="p-3 min-w-56">
@@ -151,6 +180,13 @@ const BreakdownItems = ({ items, month, year }) => (
               <p className="text-xs mt-1">Applicable payroll month: {item.period}</p>
             ) : null}
             {item.reference ? <p className="text-xs mt-1">Reference: {item.reference}</p> : null}
+            {item.allocationMethod === 'proportional_by_month' ? (
+              <p className="text-xs mt-1">
+                Paid leave split proportionally: {item.monthlyPaidDays ?? item.quantity} days this
+                month out of {item.totalPaidDays} paid days across {item.totalEligibleDays} eligible
+                leave days.
+              </p>
+            ) : null}
             {item.originalAmount !== undefined ? (
               <p className="text-xs mt-1">
                 Original amount: {currency(item.originalAmount)} · Repayment:{' '}
@@ -170,10 +206,9 @@ const BreakdownItems = ({ items, month, year }) => (
             ) : null}
             {item.lateByMinutes !== undefined ? (
               <p className="text-xs mt-1">
-                Late by {item.lateByMinutes} min · Scheduled: {item.scheduledCheckIn}
-                {item.actualCheckIn
-                  ? ` · Actual: ${new Date(item.actualCheckIn).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })}`
-                  : ''}
+                Late by {item.lateByMinutes} min · Scheduled:{' '}
+                {attendanceClock(item.scheduledCheckIn)}
+                {item.actualCheckIn ? ` · Actual: ${attendanceClock(item.actualCheckIn)}` : ''}
               </p>
             ) : null}
             {item.lostEarnings ? (
@@ -190,6 +225,26 @@ const BreakdownItems = ({ items, month, year }) => (
     </tbody>
   </table>
 );
+
+function PenaltyRuleSummary({ rules }) {
+  const summary = rules?.penaltySummary;
+  if (!summary) return null;
+  if (!summary.enabled) return <p>Late check-in penalties are disabled for this calculation.</p>;
+  if (summary.rate === 0)
+    return (
+      <p role="status" className="rounded-lg bg-amber-100 dark:bg-amber-900/30 p-3 text-sm">
+        The configured monetary rate is zero. Set a positive penalty rate and recalculate unpaid
+        payroll to apply a deduction.
+      </p>
+    );
+  return (
+    <p className="rounded-lg bg-light-bg dark:bg-dark-bg p-3 text-sm">
+      {summary.grouped
+        ? `${summary.lateCount} late check-ins ÷ ${summary.blockSize} per group = ${summary.units} completed groups × ${currency(summary.rate)} = ${currency(summary.amount)}. ${summary.pending} check-ins remain in an incomplete group and are not charged.`
+        : `${summary.lateCount} late check-ins, ${summary.allowed} allowed; ${summary.units} chargeable × ${currency(summary.rate)} = ${currency(summary.amount)}.`}
+    </p>
+  );
+}
 
 function BreakdownContent({ data, error, target, onSelect, retry }) {
   if (error)
@@ -213,7 +268,7 @@ function BreakdownContent({ data, error, target, onSelect, retry }) {
       'Saved payroll totals with currently available evidence. Original dated detail was not saved; differences are shown explicitly.',
     saved: 'Breakdown saved when this payroll was processed.',
     calculated:
-      'Calculated from the currently recorded attendance and adjustments. No payroll has been processed.',
+      'Calculated from current attendance and adjustments. These figures have not been saved to payroll.',
   };
   return (
     <div className="p-5 space-y-5">
@@ -236,6 +291,9 @@ function BreakdownContent({ data, error, target, onSelect, retry }) {
       <p className="text-sm text-light-text/70 dark:text-dark-text/70">
         {sources[data.breakdown.source]}
       </p>
+      {target.component === 'penalties' ? (
+        <PenaltyRuleSummary rules={data.breakdown.rules} />
+      ) : null}
       <ComponentBreakdown component={component} target={target} />
     </div>
   );
@@ -296,6 +354,7 @@ export default function PayrollDetails({ target, onClose, onSelect }) {
   const month = target?.month,
     year = target?.year;
   const isOpen = Boolean(target);
+  const currentCalculation = Boolean(target?.isPreview);
   useEffect(() => {
     if (!isOpen) return undefined;
     const trigger = document.activeElement;
@@ -314,7 +373,7 @@ export default function PayrollDetails({ target, onClose, onSelect }) {
     const load = async () => {
       try {
         const response = await fetch(
-          `${import.meta.env.VITE_BACKEND_URL}/payroll/breakdown/${employeeId}?month=${month}&year=${year}`,
+          `${import.meta.env.VITE_BACKEND_URL}/payroll/breakdown/${employeeId}?month=${month}&year=${year}${currentCalculation ? '&source=current' : ''}`,
           {
             headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
             signal: controller.signal,
@@ -329,7 +388,7 @@ export default function PayrollDetails({ target, onClose, onSelect }) {
     };
     load();
     return () => controller.abort();
-  }, [employeeId, month, year, attempt]);
+  }, [employeeId, month, year, attempt, currentCalculation]);
   if (!target) return null;
   const component = data?.breakdown?.components?.[target.component];
   return createPortal(

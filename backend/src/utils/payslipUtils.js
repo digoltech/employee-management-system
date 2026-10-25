@@ -1,3 +1,5 @@
+import { calculatePayrollAmounts, payrollMoney } from './payrollCalculation.js';
+
 export const getDefaultTemplateCatalog = () => [
   {
     id: 'classic-template',
@@ -61,16 +63,18 @@ export const generatePayslipHtml = ({
   const fullDays = Number(payroll?.fullDays || 0);
   const halfDays = Number(payroll?.halfDays || 0);
   const paidLeaves = Number(payroll?.paidLeaves || 0);
-  const breakdown = isFull
+  const payrollAmounts = payroll ? calculatePayrollAmounts(payroll) : null;
+  // The linked payroll is authoritative in compact and full payslips alike.
+  const breakdown = payroll
     ? {
-        workedDaysPay: (fullDays + halfDays * 0.5) * dailyWage,
-        paidLeavePay: paidLeaves * dailyWage,
-        overtimePay: Number(payroll.overtimeAmount || 0),
-        extraPay: Number(payroll.extraAmount || 0),
-        leaveEncashmentPay: Number(payroll.leaveEncashmentAmount || 0),
-        penalties: Number(payroll.penalties || 0),
-        loanAmount: Number(payroll.loanAmount || 0),
-        professionalTax: Number(payroll.professionalTax || 0),
+        workedDaysPay: payrollAmounts.workedDaysPay,
+        paidLeavePay: payrollAmounts.paidLeavePay,
+        overtimePay: payrollMoney(payroll.overtimeAmount),
+        extraPay: payrollMoney(payroll.extraAmount),
+        leaveEncashmentPay: payrollMoney(payroll.leaveEncashmentAmount),
+        penalties: payrollMoney(payroll.penalties),
+        loanAmount: payrollMoney(payroll.loanAmount),
+        professionalTax: payrollMoney(payroll.professionalTax),
       }
     : salary.payrollBreakdown?.workedDaysPay == null
       ? null
@@ -98,9 +102,11 @@ export const generatePayslipHtml = ({
           ['Base Salary', salary.baseSalary],
           ['Bonus', salary.bonuses],
         ];
-  const gross = breakdown
-    ? earnings.reduce((total, [, amount]) => total + Number(amount || 0), 0)
-    : Number(salary.baseSalary || 0) + Number(salary.bonuses || 0);
+  const gross = payrollMoney(
+    breakdown
+      ? earnings.reduce((total, [, amount]) => total + Number(amount || 0), 0)
+      : Number(salary.baseSalary || 0) + Number(salary.bonuses || 0)
+  );
   const deductions = breakdown
     ? [
         ['Penalties', breakdown.penalties],
@@ -108,17 +114,23 @@ export const generatePayslipHtml = ({
         ['Professional Tax', breakdown.professionalTax],
       ]
     : [];
-  const totalDeductions = breakdown
-    ? deductions.reduce((total, [, amount]) => total + Number(amount || 0), 0)
-    : Number(salary.deductions || 0);
-  const adjustment = isFull
-    ? Number(payroll.totalSalary ?? gross - totalDeductions) - (gross - totalDeductions)
-    : Number(breakdown?.netPayAdjustment || 0);
-  const net = isFull
-    ? Number(payroll.totalSalary ?? gross - totalDeductions)
-    : salary.totalSalary == null
-      ? gross - totalDeductions + adjustment
-      : Number(salary.totalSalary);
+  const totalDeductions = payrollMoney(
+    breakdown
+      ? deductions.reduce((total, [, amount]) => total + Number(amount || 0), 0)
+      : Number(salary.deductions || 0)
+  );
+  const adjustment = payrollMoney(
+    payroll
+      ? Number(payroll.totalSalary ?? gross - totalDeductions) - (gross - totalDeductions)
+      : Number(breakdown?.netPayAdjustment || 0)
+  );
+  const net = payrollMoney(
+    payroll
+      ? Number(payroll.totalSalary ?? gross - totalDeductions)
+      : salary.totalSalary == null
+        ? gross - totalDeductions + adjustment
+        : Number(salary.totalSalary)
+  );
   const componentRows = (items) =>
     items
       .filter(([, amount], index) => index === 0 || Number(amount || 0) !== 0)
@@ -139,6 +151,17 @@ export const generatePayslipHtml = ({
         <p>Daily wage: INR ${dailyWage.toFixed(2)}. Half days earn 50% of the daily wage. Unpaid days are excluded from earnings.</p>
       </section>`
     : '';
+  const earningsReductions =
+    payroll && (halfDays || Number(payroll.unpaidDays || 0))
+      ? `<section class="attendance">
+        <h2>Earnings reductions</h2>
+        <p>Already reflected in worked-day earnings. These amounts are not deducted again.</p>
+        <table><thead><tr><th>Reason</th><th>Amount (INR)</th></tr></thead><tbody>
+          <tr><td>Half days (${halfDays} × 50% daily wage)</td><td>${(halfDays * dailyWage * 0.5).toFixed(2)}</td></tr>
+          <tr><td>Unpaid / absent days (${Number(payroll.unpaidDays || 0)} × daily wage)</td><td>${(Number(payroll.unpaidDays || 0) * dailyWage).toFixed(2)}</td></tr>
+        </tbody></table>
+      </section>`
+      : '';
   const monthName = new Date(
     salary.salaryYear || new Date().getFullYear(),
     (salary.salaryMonth || 1) - 1
@@ -181,7 +204,12 @@ export const generatePayslipHtml = ({
     .print-actions { max-width: 840px; margin: 0 auto 12px; text-align: right; }
     .print-actions button { padding: 9px 14px; border: 0; border-radius: 7px; background: ${settings.primaryColor}; color: #fff; font-weight: 600; cursor: pointer; }
     @media (max-width: 600px) { .attendance-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media print { body { background: #fff; padding: 0; } .card { border: 0; } .print-actions { display: none; } }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .card { border: 0; }
+      .print-actions { display: none; }
+      ${!isFull ? '.header, .body { padding: 14px 20px; } th, td { padding: 6px 8px; font-size: 12px; } .signature { margin-top: 14px; } .footer { padding: 12px 20px; }' : ''}
+    }
   </style>
 </head>
 <body>
@@ -209,6 +237,7 @@ export const generatePayslipHtml = ({
       </div>
 
       ${attendanceSummary}
+      ${earningsReductions}
       ${isFull ? '<h2 class="breakdown-heading">Salary Breakdown</h2>' : ''}
       <table>
         <thead>

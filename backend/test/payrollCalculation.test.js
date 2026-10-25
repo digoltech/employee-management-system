@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculatePayrollAmounts } from '../src/utils/payrollCalculation.js';
+import { calculatePayrollAmounts, calculateLatePenalty } from '../src/utils/payrollCalculation.js';
 import { generatePayslipHtml, getDefaultPayslipSettings } from '../src/utils/payslipUtils.js';
+import { loanContribution } from '../src/utils/payrollBreakdown.js';
+import { getLeavePeriodRange } from '../src/utils/leaveTemplateUtils.js';
 
 test('unpaid days and half days are reflected once in earned pay', () => {
   const amounts = calculatePayrollAmounts({
@@ -133,4 +135,127 @@ test('unprocessed payslip is clearly marked as a draft preview', () => {
 
   assert.match(html, /DRAFT PREVIEW — Payroll has not been processed/);
   assert.match(html, /Net Salary<\/td><td class="total">500\.00/);
+});
+
+test('every completed group of three late check-ins deducts half a daily wage', () => {
+  const penalties = {
+    chargeMode: 'per_block',
+    blockSize: 3,
+    blockDayFraction: 0.5,
+    enabled: true,
+    allowedDays: 3,
+    method: 'fixed',
+    fixedPenaltyPerDay: 0,
+  };
+  for (const [lateCount, amount, pending] of [
+    [0, 0, 0],
+    [2, 0, 2],
+    [3, 500, 0],
+    [5, 500, 2],
+    [6, 1000, 0],
+    [8, 1000, 2],
+    [9, 1500, 0],
+  ]) {
+    const result = calculateLatePenalty({ lateCount, dailyWage: 1000, penalties });
+    assert.equal(result.amount, amount);
+    assert.equal(result.pending, pending);
+  }
+  assert.equal(
+    calculateLatePenalty({
+      lateCount: 8,
+      dailyWage: 1000,
+      penalties: { ...penalties, enabled: false },
+    }).amount,
+    0
+  );
+});
+
+test('compact and full payslips use payroll amounts even if the salary copy is stale', () => {
+  for (const format of ['compact', 'full']) {
+    const html = generatePayslipHtml({
+      salary: {
+        employeeName: 'Example',
+        salaryMonth: 9,
+        salaryYear: 2026,
+        totalSalary: 99999,
+        baseSalary: 99999,
+        payrollBreakdown: { workedDaysPay: 99999, penalties: 0, loanAmount: 0 },
+      },
+      payroll: {
+        fullDays: 20,
+        halfDays: 2,
+        unpaidDays: 4,
+        dailyWage: 1000,
+        penalties: 1000,
+        loanAmount: 200,
+        professionalTax: 200,
+        totalSalary: 19600,
+      },
+      employee: { name: 'Example', email: 'example@test.com', employeeCode: 'E1' },
+      settings: getDefaultPayslipSettings(),
+      format,
+    });
+    assert.match(html, /Penalties<\/td><td>1000\.00/);
+    assert.match(html, /Loan \/ Advance<\/td><td>200\.00/);
+    assert.match(html, /Half days \(2 × 50% daily wage\)<\/td><td>1000\.00/);
+    assert.match(html, /Unpaid \/ absent days \(4 × daily wage\)<\/td><td>4000\.00/);
+    assert.match(html, /Total Deductions<\/td><td>1400\.00/);
+    assert.match(html, /Net Salary<\/td><td class="total">19600\.00/);
+    assert.doesNotMatch(html, /99999/);
+  }
+});
+
+test('scheduled loan installments sum to principal and respect IST transaction months', () => {
+  const monthly = {
+    type: 'loan',
+    amount: 1000,
+    transactionDate: '2026-06-01T04:00:00Z',
+    installmentType: 'monthly',
+    monthlyInstallment: 300,
+  };
+  assert.deepEqual(
+    [6, 7, 8, 9].map((month) => loanContribution(monthly, month, 2026).amount),
+    [300, 300, 300, 100]
+  );
+  assert.equal(loanContribution(monthly, 10, 2026).amount, 0);
+  const tenure = { ...monthly, installmentType: 'tenure', tenureMonths: 3 };
+  assert.deepEqual(
+    [6, 7, 8].map((month) => loanContribution(tenure, month, 2026).amount),
+    [333.33, 333.33, 333.34]
+  );
+  const advance = { type: 'advance', amount: 500, transactionDate: '2026-08-31T19:00:00Z' };
+  assert.equal(loanContribution(advance, 8, 2026).amount, 0);
+  assert.equal(loanContribution(advance, 9, 2026).amount, 500);
+  assert.equal(loanContribution(advance, 10, 2026).amount, 0);
+});
+
+test('payable money reconciles to rounded visible components rather than hidden fractional cents', () => {
+  const amounts = calculatePayrollAmounts({
+    fullDays: 1,
+    halfDays: 1,
+    paidLeaves: 1,
+    dailyWage: 1000 / 3,
+    overtimeAmount: 0.335,
+    extraAmount: 0.335,
+    leaveEncashmentAmount: 0.335,
+    penalties: 0.335,
+    loanAmount: 0.335,
+    professionalTax: 0.335,
+  });
+  assert.deepEqual(amounts, {
+    workedDaysPay: 500,
+    paidLeavePay: 333.33,
+    grossPay: 834.35,
+    deductions: 1.02,
+    netPay: 833.33,
+  });
+});
+
+test('leave allocation periods use IST month and year boundaries', () => {
+  const month = getLeavePeriodRange('monthly', new Date('2026-08-31T18:30:00Z'));
+  assert.equal(month.start.toISOString(), '2026-08-31T18:30:00.000Z');
+  assert.equal(month.end.toISOString(), '2026-09-30T18:29:59.999Z');
+  const year = getLeavePeriodRange('yearly', new Date('2026-12-31T18:30:00Z'));
+  assert.equal(year.start.toISOString(), '2026-12-31T18:30:00.000Z');
+  assert.equal(year.end.toISOString(), '2027-12-31T18:29:59.999Z');
 });

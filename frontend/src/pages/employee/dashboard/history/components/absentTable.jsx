@@ -4,7 +4,7 @@ import React, { useEffect, useRef } from 'react';
 import CurrentEmployeeDetails from '../../../../../components/currentEmployeeDetails';
 import DateDay from '../../../../../components/dateDay';
 
-const AbsentTable = ({ filteredAbsentDays, sortConfig, handleSort }) => {
+const AbsentTable = ({ filteredAbsentDays, sortConfig, handleSort, onRequestCorrection }) => {
   const tableScrollRef = useRef(null);
   const scrollIntervalRef = useRef(null);
 
@@ -64,6 +64,15 @@ const AbsentTable = ({ filteredAbsentDays, sortConfig, handleSort }) => {
                   <span className="inline-flex items-center rounded-full bg-danger/10 text-danger px-2.5 py-0.5 text-xs font-medium">
                     Absent
                   </span>
+                </td>
+                <td className="p-3">
+                  <button
+                    type="button"
+                    className="min-h-11 rounded border px-3"
+                    onClick={() => onRequestCorrection(record.date)}
+                  >
+                    Request correction
+                  </button>
                 </td>
               </tr>
             ))}

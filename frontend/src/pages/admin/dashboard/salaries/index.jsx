@@ -17,17 +17,22 @@ import { toast, ToastContainer } from 'react-toastify';
 import DateDay from '../../../../components/dateDay';
 import EmployeeDetails from '../../../../components/employeeDetails';
 import Header from '../../../../components/pageHeader';
-import PayrollDetails, {
-  payrollComponentValues,
-  PayrollSummary,
-} from '../../../../components/payrollDetails';
+import PayrollDetails, { PayrollSummary } from '../../../../components/payrollDetails';
+import PayrollOverview from '../../../../components/payrollOverview';
 import PayrollTable from '../../../../components/payrollTable';
 import { useTheme } from '../../../../context/themeContext';
+import {
+  editPayrollForm,
+  payrollDraft,
+  payrollFormValues,
+} from '../../../../utils/payrollArithmetic';
+import { payrollReportCsv, payrollReportHtml } from '../../../../utils/payrollReport';
 import {
   buildPayrollRangeQuery,
   filterPayrollRecords,
   matchesEmployeeSelection,
   mergePayrollRows,
+  payrollAdjustments,
   payrollMonthRange,
 } from '../salaryFilters';
 
@@ -129,6 +134,7 @@ const AdminSalaryManagement = () => {
     `${year}-${String(month).padStart(2, '0')}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`;
   const [currentPage, setCurrentPage] = useState(1);
   const [settingsPanel, setSettingsPanel] = useState(null);
+  const [payrollView, setPayrollView] = useState('summary');
   const [overtimeSettings, setOvertimeSettings] = useState({
     rateBasis: 'fixed',
     hourlyRate: 100,
@@ -137,6 +143,9 @@ const AdminSalaryManagement = () => {
   });
   const [penaltySettings, setPenaltySettings] = useState({
     enabled: true,
+    chargeMode: 'per_occurrence',
+    blockSize: 3,
+    blockDayFraction: 0.5,
     allowedDays: 3,
     method: 'fixed',
     fixedPenaltyPerDay: 0,
@@ -178,22 +187,45 @@ const AdminSalaryManagement = () => {
     netPay: '',
     status: 'unpaid',
   });
-  const [autoPenaltyValue, setAutoPenaltyValue] = useState(0);
   const [payslipSettings, setPayslipSettings] = useState({
     logoData: '',
     signatureData: '',
   });
   const [isSavingPayslipSettings, setIsSavingPayslipSettings] = useState(false);
-  const [panelDeductions, setPanelDeductions] = useState({
-    lateCheckin: 0,
-    halfDay: 0,
-    absent: 0,
-  });
   const salaryTableScrollRef = useRef(null);
   const employeeDropdownRef = useRef(null);
   const salaryScrollIntervalRef = useRef(null);
   const panelCloseTimeoutRef = useRef(null);
   const settingsPanelCloseTimeoutRef = useRef(null);
+  const payrollDrawerRef = useRef(null);
+
+  useEffect(() => {
+    if (!isPanelMounted) return;
+    const origin = document.activeElement;
+    const focusTimer = setTimeout(() => payrollDrawerRef.current?.focus(), 0);
+    const onKey = event => {
+      if (document.querySelector('dialog[open]') || pendingPayrollAction || settingsPanel) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closePanel();
+      }
+      if (event.key === 'Tab') {
+        const controls = Array.from(payrollDrawerRef.current?.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), summary, a[href], [tabindex="0"]') || []).filter(element => element.getClientRects().length);
+        const first = controls[0], last = controls[controls.length - 1];
+        if (event.shiftKey && (document.activeElement === first || document.activeElement === payrollDrawerRef.current)) {
+          event.preventDefault(); last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault(); first?.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      clearTimeout(focusTimer);
+      document.removeEventListener('keydown', onKey);
+      if (origin?.isConnected) origin.focus();
+    };
+  }, [isPanelMounted, pendingPayrollAction, settingsPanel]);
   const hasLoadedMonthYearRef = useRef(false);
   const [isSettingsPanelMounted, setIsSettingsPanelMounted] = useState(false);
   const [isSettingsPanelVisible, setIsSettingsPanelVisible] = useState(false);
@@ -415,6 +447,9 @@ const AdminSalaryManagement = () => {
     }
   };
 
+  const refreshPayrollData = () =>
+    Promise.all([fetchPayrollPreview(), fetchPayrolls(), fetchRangePayrolls(appliedRange)]);
+
   const fetchLateCheckInCounts = async () => {
     try {
       const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
@@ -460,20 +495,7 @@ const AdminSalaryManagement = () => {
 
   const fetchExtraAllowances = async () => {
     try {
-      const syncResponse = await fetch(`${BASE_URL}/extra-allowances/sync-from-attendance`, {
-        method: 'POST',
-        headers: {
-          ...authHeaders,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ month, year }),
-      });
-
-      if (!syncResponse.ok) {
-        const syncData = await syncResponse.json().catch(() => ({}));
-        throw new Error(syncData?.message || 'Failed to sync extra allowances from attendance.');
-      }
-
+      // Page loads are read-only; generated allowances are saved by payroll processing.
       const response = await fetch(`${BASE_URL}/extra-allowances?status=active`, {
         headers: authHeaders,
       });
@@ -523,6 +545,9 @@ const AdminSalaryManagement = () => {
       }));
       setPenaltySettings(prev => ({
         enabled: settings.penalties?.enabled ?? prev.enabled,
+        chargeMode: settings.penalties?.chargeMode || 'per_occurrence',
+        blockSize: Number(settings.penalties?.blockSize ?? 3),
+        blockDayFraction: Number(settings.penalties?.blockDayFraction ?? 0.5),
         allowedDays: Number(settings.penalties?.allowedDays ?? prev.allowedDays),
         method: settings.penalties?.method ?? prev.method,
         fixedPenaltyPerDay: Number(
@@ -867,29 +892,14 @@ const AdminSalaryManagement = () => {
     return (data.payrolls || [])[0] || null;
   };
 
-  const openPanel = async (employee, event, row) => {
+  const openPanel = async (employee, event, row, recalculate = false) => {
     event?.stopPropagation();
     const request = ++panelRequestRef.current;
     if (panelCloseTimeoutRef.current) clearTimeout(panelCloseTimeoutRef.current);
     const payroll = row || { ...mergedPayrollMap[employee._id], month, year };
     const apply = value => {
-      const amounts = payrollComponentValues(value);
       setSelectedEmployee({ ...employee, payroll: value });
-      setFormState({
-        fullDays: value.fullDays || 0,
-        halfDays: value.halfDays || 0,
-        paidLeaves: value.paidLeaves || 0,
-        unpaidDays: value.unpaidDays || 0,
-        overtimeHours: value.overtimeHours || 0,
-        penalties: value.penalties || 0,
-        loanAmount: value.loanAmount || 0,
-        extraAmount: value.extraAmount || 0,
-        netPay:
-          Math.abs(Number(value.totalSalary || 0) - (amounts.grossPay - amounts.deductions)) > 0.01
-            ? value.totalSalary
-            : '',
-        status: value.status || 'unpaid',
-      });
+      setFormState(payrollFormValues(value));
     };
     apply(payroll);
     setIsPanelMounted(true);
@@ -898,7 +908,22 @@ const AdminSalaryManagement = () => {
     setIsPanelOpen(true);
     requestAnimationFrame(() => setIsPanelVisible(true));
     try {
-      const latest = await fetchLatestPayrollForEmployee(employee._id, payroll);
+      let latest;
+      if (recalculate && payroll.status !== 'paid') {
+        const query = new URLSearchParams({
+          month: payroll.month,
+          year: payroll.year,
+          employeeId: employee._id,
+        });
+        const response = await fetch(`${BASE_URL}/payroll/preview?${query}`, {
+          headers: authHeaders,
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Unable to recalculate payroll.');
+        const calculation = data.payrolls?.[0];
+        if (!calculation) throw new Error('No current payroll calculation is available.');
+        latest = { ...calculation, recalculateFromSource: true };
+      } else latest = await fetchLatestPayrollForEmployee(employee._id, payroll);
       if (request === panelRequestRef.current) apply(latest || payroll);
     } catch (error) {
       if (request === panelRequestRef.current) toast.error(error.message);
@@ -980,8 +1005,7 @@ const AdminSalaryManagement = () => {
       toast.success('Payroll item cancelled.');
       if (type === 'loan') await fetchLoanAdvances();
       else await fetchExtraAllowances();
-      await fetchPayrollPreview();
-      await fetchPayrolls();
+      await refreshPayrollData();
     } catch (error) {
       toast.error(error.message || 'Failed to cancel payroll item.');
     }
@@ -1017,7 +1041,6 @@ const AdminSalaryManagement = () => {
     panelCloseTimeoutRef.current = setTimeout(() => {
       setIsPanelMounted(false);
       setSelectedEmployee(null);
-      setPanelDeductions({ lateCheckin: 0, halfDay: 0, absent: 0 });
       panelCloseTimeoutRef.current = null;
     }, 300);
   };
@@ -1082,8 +1105,7 @@ const AdminSalaryManagement = () => {
 
         toast.success('Loan/advance saved.');
         await fetchLoanAdvances();
-        await fetchPayrollPreview();
-        await fetchPayrolls();
+        await refreshPayrollData();
         setSettingsPanel(null);
         setLoanEditId(null);
         setLoanForm(prev => ({
@@ -1140,8 +1162,7 @@ const AdminSalaryManagement = () => {
 
         toast.success('Extra allowance saved.');
         await fetchExtraAllowances();
-        await fetchPayrollPreview();
-        await fetchPayrolls();
+        await refreshPayrollData();
         setSettingsPanel(null);
         setExtraEditId(null);
         setExtraForm(prev => ({
@@ -1176,8 +1197,7 @@ const AdminSalaryManagement = () => {
       });
       if (!response.ok) throw new Error('Failed to update payroll settings.');
       await fetchPayrollSettings();
-      await fetchPayrollPreview();
-      await fetchPayrolls();
+      await refreshPayrollData();
       setSettingsPanel(null);
       toast.success('Settings saved.');
     } catch (error) {
@@ -1203,349 +1223,42 @@ const AdminSalaryManagement = () => {
 
   const exportPayrollCsv = async () => {
     try {
-      const payrollsToExport = await getPayrollsForExport();
-      if (payrollsToExport.length === 0) {
+      const rows = await getPayrollsForExport();
+      if (!rows.length) {
         toast.info('No payroll records found for the selected period.');
         return;
       }
-
-      const headers = [
-        'Month/Year',
-        'Source',
-        'Employee ID',
-        'Name',
-        'Department',
-        'Designation',
-        'Full Days',
-        'Half Days',
-        'Paid Leaves',
-        'Unpaid Days',
-        'Daily Wage',
-        'Gross Wage',
-        'Base Salary',
-        'Overtime',
-        'Penalties',
-        'Loan & Advance',
-        'Extras',
-        'Net Pay',
-        'Status',
-      ];
-
-      let totalFullDays = 0;
-      let totalHalfDays = 0;
-      let totalPaidLeaves = 0;
-      let totalUnpaidDays = 0;
-      let totalGrossWage = 0;
-      let totalBaseSalary = 0;
-      let totalOvertime = 0;
-      let totalPenalties = 0;
-      let totalLoanAmount = 0;
-      let totalExtras = 0;
-      let totalNetPay = 0;
-
-      const payrollRows = payrollsToExport.map(payroll => {
-        const employee = payroll.employee || {};
-        const baseSalary = Number(payroll.baseSalary || 0);
-        const overtime = Number(payroll.overtimeAmount || 0);
-        const penalties = Number(payroll.penalties || 0);
-        const loanAmount = Number(payroll.loanAmount || 0);
-        const extras = Number(payroll.extraAmount || 0);
-        const grossWage =
-          Number(payroll.dailyWage || 0) *
-          (Number(payroll.fullDays || 0) + Number(payroll.halfDays || 0) * 0.5);
-        const netPay = Number(payroll.totalSalary || 0);
-
-        totalFullDays += Number(payroll.fullDays || 0);
-        totalHalfDays += Number(payroll.halfDays || 0);
-        totalPaidLeaves += Number(payroll.paidLeaves || 0);
-        totalUnpaidDays += Number(payroll.unpaidDays || 0);
-        totalGrossWage += grossWage;
-        totalBaseSalary += baseSalary;
-        totalOvertime += overtime;
-        totalPenalties += penalties;
-        totalLoanAmount += loanAmount;
-        totalExtras += extras;
-        totalNetPay += netPay;
-
-        return [
-          `${payroll.month}/${payroll.year}`,
-          payroll.isPreview ? 'Calculated preview' : 'Saved payroll',
-          employee.employeeCode || 'N/A',
-          employee.name || 'N/A',
-          employee.department || 'N/A',
-          employee.designation || 'N/A',
-          payroll.fullDays || 0,
-          payroll.halfDays || 0,
-          payroll.paidLeaves || 0,
-          payroll.unpaidDays || 0,
-          Number(payroll.dailyWage || 0).toFixed(2),
-          grossWage.toFixed(2),
-          baseSalary.toFixed(2),
-          overtime.toFixed(2),
-          penalties.toFixed(2),
-          loanAmount.toFixed(2),
-          extras.toFixed(2),
-          netPay.toFixed(2),
-          payroll.status || 'unpaid',
-        ];
-      });
-
-      const totalRow = [
-        'Total',
-        '', // Source
-        '', // Employee ID
-        '', // Name
-        '', // Department
-        '', // Designation
-        totalFullDays,
-        totalHalfDays,
-        totalPaidLeaves,
-        totalUnpaidDays,
-        '', // Daily Wage
-        totalGrossWage.toFixed(2),
-        totalBaseSalary.toFixed(2),
-        totalOvertime.toFixed(2),
-        totalPenalties.toFixed(2),
-        totalLoanAmount.toFixed(2),
-        totalExtras.toFixed(2),
-        totalNetPay.toFixed(2),
-        '', // Status
-      ];
-
-      const csv = [headers, ...payrollRows, totalRow]
-        .map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(','))
-        .join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob([payrollReportCsv(rows)], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-
-      const rangeLabel = `${reportFromDate}_to_${reportToDate}`;
-
-      link.download = `payroll-report-${rangeLabel}.csv`;
+      link.href = url;
+      link.download = `payroll-report-${reportFromDate}_to_${reportToDate}.csv`;
       link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
       toast.error(error.message || 'Failed to export CSV.');
     }
   };
 
   const exportPayrollPdf = async () => {
+    const popup = window.open('', '_blank');
     try {
-      const payrollsToExport = await getPayrollsForExport();
-      if (payrollsToExport.length === 0) {
+      if (!popup) throw new Error('Allow pop-ups to open the payroll report.');
+      const rows = await getPayrollsForExport();
+      if (!rows.length) {
+        popup.close();
         toast.info('No payroll records found for the selected period.');
         return;
       }
-
-      let totalFullDays = 0;
-      let totalHalfDays = 0;
-      let totalPaidLeaves = 0;
-      let totalUnpaidDays = 0;
-      let totalGrossWage = 0;
-      let totalBaseSalary = 0;
-      let totalOvertime = 0;
-      let totalPenalties = 0;
-      let totalLoanAmount = 0;
-      let totalExtras = 0;
-      let totalNetPay = 0;
-
-      const rowsHtml = payrollsToExport
-        .map(payroll => {
-          const employee = payroll.employee || {};
-          const baseSalary = Number(payroll.baseSalary || 0);
-          const overtime = Number(payroll.overtimeAmount || 0);
-          const penalties = Number(payroll.penalties || 0);
-          const loanAmount = Number(payroll.loanAmount || 0);
-          const extras = Number(payroll.extraAmount || 0);
-          const grossWage =
-            Number(payroll.dailyWage || 0) *
-            (Number(payroll.fullDays || 0) + Number(payroll.halfDays || 0) * 0.5);
-          const netPay = Number(payroll.totalSalary || 0);
-
-          totalFullDays += Number(payroll.fullDays || 0);
-          totalHalfDays += Number(payroll.halfDays || 0);
-          totalPaidLeaves += Number(payroll.paidLeaves || 0);
-          totalUnpaidDays += Number(payroll.unpaidDays || 0);
-          totalGrossWage += grossWage;
-          totalBaseSalary += baseSalary;
-          totalOvertime += overtime;
-          totalPenalties += penalties;
-          totalLoanAmount += loanAmount;
-          totalExtras += extras;
-          totalNetPay += netPay;
-
-          return `
-            <tr>
-              <td>${payroll.month}/${payroll.year}</td><td>${payroll.isPreview ? 'Calculated preview' : 'Saved payroll'}</td>
-              <td>${employee.employeeCode || 'N/A'}</td>
-              <td>${employee.name || 'N/A'}</td>
-              <td>${employee.department || 'N/A'}</td>
-              <td>${employee.designation || 'N/A'}</td>
-              <td>${payroll.fullDays || 0}</td>
-              <td>${payroll.halfDays || 0}</td>
-              <td>${payroll.paidLeaves || 0}</td>
-              <td>${payroll.unpaidDays || 0}</td>
-              <td>${Number(payroll.dailyWage || 0).toFixed(2)}</td>
-              <td>${grossWage.toFixed(2)}</td>
-              <td>${baseSalary.toFixed(2)}</td>
-              <td>${overtime.toFixed(2)}</td>
-              <td>${penalties.toFixed(2)}</td>
-              <td>${loanAmount.toFixed(2)}</td>
-              <td>${extras.toFixed(2)}</td>
-              <td>${netPay.toFixed(2)}</td>
-              <td>${payroll.status || 'unpaid'}</td>
-            </tr>
-          `;
-        })
-        .join('');
-
-      const totalRowHtml = `
-        <tr style="font-weight: bold; background-color: #f5f5f5;">
-          <td>Total</td><td></td>
-          <td></td>
-          <td></td>
-          <td></td>
-          <td></td>
-          <td>${totalFullDays}</td>
-          <td>${totalHalfDays}</td>
-          <td>${totalPaidLeaves}</td>
-          <td>${totalUnpaidDays}</td>
-          <td></td>
-          <td>₹${totalGrossWage.toFixed(2)}</td>
-          <td>₹${totalBaseSalary.toFixed(2)}</td>
-          <td>₹${totalOvertime.toFixed(2)}</td>
-          <td>₹${totalPenalties.toFixed(2)}</td>
-          <td>₹${totalLoanAmount.toFixed(2)}</td>
-          <td>₹${totalExtras.toFixed(2)}</td>
-          <td>₹${totalNetPay.toFixed(2)}</td>
-          <td></td>
-        </tr>
-      `;
-
-      const rangeLabel = `${reportFromDate} to ${reportToDate}`;
-
-      const html = `
-        <html>
-          <head>
-            <title>Payroll ${rangeLabel}</title>
-            <style>
-              body { font-family: Sora, "Plus Jakarta Sans", Poppins, sans-serif; padding: 16px; }
-              table { width: 100%; border-collapse: collapse; font-size: 12px; }
-              th, td { border: 1px solid #ddd; padding: 6px; text-align: left; }
-              th { background: #f5f5f5; }
-            </style>
-          </head>
-          <body>
-            <h2>Payroll Report (${rangeLabel})</h2>
-            <table>
-              <thead>
-                <tr>
-                  <th>Month/Yr</th><th>Source</th>
-                  <th>Emp ID</th>
-                  <th>Name</th>
-                  <th>Department</th>
-                  <th>Designation</th>
-                  <th>Full Days</th>
-                  <th>Half Days</th>
-                  <th>Paid Leaves</th>
-                  <th>Unpaid Days</th>
-                  <th>Daily Wage</th>
-                  <th>Gross Wage</th>
-                  <th>Base Salary</th>
-                  <th>Overtime</th>
-                  <th>Penalties</th>
-                  <th>Loan & Advance</th>
-                  <th>Extras</th>                
-                  <th>Net Pay</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${rowsHtml}
-                ${totalRowHtml}
-              </tbody>
-            </table>
-          </body>
-        </html>
-      `;
-
-      const popup = window.open('', '_blank');
-      if (popup) {
-        popup.document.open();
-        popup.document.write(html);
-        popup.document.close();
-        popup.print();
-      }
+      popup.document.open();
+      popup.document.write(payrollReportHtml(rows, `${reportFromDate} to ${reportToDate}`));
+      popup.document.close();
+      popup.print();
     } catch (error) {
+      popup?.close();
       toast.error(error.message || 'Failed to export PDF.');
     }
   };
-
-  const formatDatePart = value => String(value).padStart(2, '0');
-
-  const toRequestDate = (yearValue, monthValue, dayValue) =>
-    `${formatDatePart(dayValue)}-${formatDatePart(monthValue)}-${yearValue}`;
-
-  const rangeStart = useMemo(() => new Date(year, month - 1, 1), [year, month]);
-  const rangeEnd = useMemo(() => new Date(year, month, 0), [year, month]);
-
-  const fetchPanelDeductions = async employeeId => {
-    try {
-      const startDate = toRequestDate(year, month, 1);
-      const lastDay = new Date(year, month, 0).getDate();
-      const endDate = toRequestDate(year, month, lastDay);
-
-      const [lateRes, absentRes, halfRes] = await Promise.all([
-        fetch(
-          `${BASE_URL}/late-checkins/deduction?employeeId=${employeeId}&month=${month}&year=${year}`,
-          { headers: authHeaders }
-        ),
-        fetch(
-          `${BASE_URL}/attendance-summary/employee-absentee-list?employeeId=${employeeId}&startDate=${startDate}&endDate=${endDate}`,
-          { headers: authHeaders }
-        ),
-        fetch(
-          `${BASE_URL}/attendance-summary/employee-halfdays-list?employeeId=${employeeId}&startDate=${startDate}&endDate=${endDate}`,
-          { headers: authHeaders }
-        ),
-      ]);
-
-      const lateData = lateRes.ok ? await lateRes.json() : null;
-      const absentData = absentRes.ok ? await absentRes.json() : null;
-      const halfData = halfRes.ok ? await halfRes.json() : null;
-      const totalLateCheckIns = Number(lateData?.totalLateCheckIns || 0);
-      const allowedLateDays = Number(penaltySettings.allowedDays || 0);
-      const excessLateCheckIns = Math.max(0, totalLateCheckIns - allowedLateDays);
-      const payroll = mergedPayrollMap[employeeId] || {};
-      const dailyWage = Number(payroll.dailyWage || 0);
-
-      let computedPenalty = 0;
-      if (penaltySettings.enabled && excessLateCheckIns > 0) {
-        if (penaltySettings.method === 'fixed') {
-          computedPenalty = excessLateCheckIns * Number(penaltySettings.fixedPenaltyPerDay || 0);
-        } else {
-          computedPenalty =
-            excessLateCheckIns * dailyWage * Number(penaltySettings.dailyWageMultiplier || 0);
-        }
-      }
-
-      setPanelDeductions({
-        lateCheckin: computedPenalty,
-        halfDay: Number(halfData?.totalDeduction || 0),
-        absent: Number(absentData?.totalDeduction || 0),
-      });
-
-      setAutoPenaltyValue(computedPenalty);
-      if (penaltySettings.enabled) {
-        const roundedPenalty = Number(
-          Number.isFinite(computedPenalty) ? Math.round(computedPenalty * 100) / 100 : 0
-        );
-        setFormState(prev => ({ ...prev, penalties: roundedPenalty }));
-      }
-    } catch (error) {
-      console.error('Error fetching panel deductions:', error);
-    }
-  };
-
   useEffect(() => {
     if (settingsPanel !== 'extras') {
       setExtraDetails(null);
@@ -1653,17 +1366,8 @@ const AdminSalaryManagement = () => {
   const getPayrollActionBody = () => ({
     month: snapshotMonth,
     year: snapshotYear,
-    fullDays: Number(formState.fullDays || 0),
-    halfDays: Number(formState.halfDays || 0),
-    paidLeaves: Number(formState.paidLeaves || 0),
-    unpaidDays: Number(formState.unpaidDays || 0),
-    overtimeHours: Number(formState.overtimeHours || 0),
-    penalties: Number(formState.penalties || 0),
-    loanAmount: Number(formState.loanAmount || 0),
-    extraAmount: Number(
-      formState.extraAmount ?? getExtraAmountForEmployee(selectedEmployee?._id) ?? 0
-    ),
-    netPay: formState.netPay === '' ? undefined : Number(formState.netPay || 0),
+    ...payrollAdjustments(selectedEmployee?.payroll || {}, formState),
+    recalculateFromSource: selectedEmployee?.payroll?.recalculateFromSource === true,
   });
 
   const processPayroll = async () => {
@@ -1693,6 +1397,7 @@ const AdminSalaryManagement = () => {
           return [data.payroll, ...updated];
         });
       setSelectedEmployee(prev => (prev ? { ...prev, payroll: data.payroll } : prev));
+      setFormState(payrollFormValues(data.payroll));
       await fetchExtraAllowances();
       if (appliedRange) await fetchRangePayrolls(appliedRange);
     } catch (error) {
@@ -1731,15 +1436,20 @@ const AdminSalaryManagement = () => {
     }
   };
 
-  const requestPayrollAction = action => {
+  const requestPayrollAction = async action => {
     if (isSelectedMonthFuture || isPayrollActionPending) return;
     if (action === 'process' && isPayrollPaidLocked) return;
     if (action === 'process' && !isSelectedMonthClosed) {
       setPendingPayrollAction(action);
       return;
     }
-    if (action === 'process') processPayroll();
-    else generatePayslip(action === 'full' ? 'full' : 'compact', action === 'print');
+    setIsPayrollActionPending(true);
+    try {
+      if (action === 'process') await processPayroll();
+      else await generatePayslip(action === 'full' ? 'full' : 'compact', action === 'print');
+    } finally {
+      setIsPayrollActionPending(false);
+    }
   };
 
   const confirmPayrollAction = async () => {
@@ -1929,50 +1639,27 @@ const AdminSalaryManagement = () => {
     }
 
     const payroll = selectedEmployee?.payroll;
-    const dailyWage = Number(payroll?.dailyWage || 0);
-    const configuredOvertimeRate =
-      Number(payroll?.overtimeHours) > 0
-        ? Number(payroll.overtimeAmount || 0) / Number(payroll.overtimeHours)
-        : Number(overtimeSettings.hourlyRate || 0);
-    const overtimeFromDailyWage =
-      (dailyWage / HOURS_PER_DAY) * Number(overtimeSettings.dailyWageMultiplier || 1);
-    const overtimeRate =
-      Number(payroll?.overtimeHours) > 0
-        ? configuredOvertimeRate
-        : overtimeSettings.rateBasis === 'daily_wage'
-          ? overtimeFromDailyWage
-          : configuredOvertimeRate > 0
-            ? configuredOvertimeRate
-            : overtimeFromDailyWage;
-    const overtimeHours = Number(formState.overtimeHours || 0);
-    const overtimeAmount = overtimeHours * overtimeRate;
-    const extraAmount = Number(formState.extraAmount || 0);
-
-    const fullDays = Number(formState.fullDays || 0);
-    const halfDays = Number(formState.halfDays || 0);
-    const paidLeaves = Number(formState.paidLeaves || 0);
-    const unpaidDays = Number(formState.unpaidDays || 0);
-    const paidLeavesGross = paidLeaves * dailyWage;
-    const leaveEncashmentAmount = Number(
-      payroll?.leaveEncashmentAmount ?? payroll?.leaveEncashment?.total ?? 0
-    );
-    const grossPay =
-      fullDays * dailyWage +
-      halfDays * dailyWage * 0.5 +
-      paidLeaves * dailyWage +
-      overtimeAmount +
-      extraAmount +
-      leaveEncashmentAmount;
-    const manualPenalty = Number(formState.penalties || 0);
-    const manualLoanAmount = Number(formState.loanAmount || 0);
-    const professionalTax = Number(payroll?.professionalTax || 0);
-    const deductions = manualPenalty + manualLoanAmount + professionalTax;
-    const calculatedNetSalary = grossPay - deductions;
-    const totalSalary =
-      formState.netPay === '' || formState.netPay === null
-        ? calculatedNetSalary
-        : Number(formState.netPay || 0);
-
+    const draft = payrollDraft(payroll || {}, formState, overtimeSettings);
+    const {
+      dailyWage = 0,
+      fullDays = 0,
+      halfDays = 0,
+      paidLeaves = 0,
+      unpaidDays = 0,
+      overtimeHours = 0,
+      overtimeRate,
+      overtimeAmount,
+      extraAmount = 0,
+      leaveEncashmentAmount = 0,
+      professionalTax = 0,
+      grossPay,
+      deductions,
+    } = draft;
+    const paidLeavesGross = draft.paidLeavePay;
+    const manualPenalty = Number(draft.penalties || 0);
+    const manualLoanAmount = Number(draft.loanAmount || 0);
+    const calculatedNetSalary = draft.calculatedNetPay;
+    const totalSalary = draft.totalSalary;
     return (
       <div className="space-y-6">
         <div className="sticky -top-6 bg-light-bg dark:bg-dark-bg z-10 pt-6 pb-4 -mx-6 px-6 border-b border-light-border dark:border-dark-border flex items-start justify-between">
@@ -1980,7 +1667,7 @@ const AdminSalaryManagement = () => {
             <p className="text-xs uppercase tracking-[0.2em] font-medium text-light-text/55 dark:text-dark-text/55 mb-1">
               Payroll Snapshot
             </p>
-            <h2 className="text-2xl font-bold text-light-text dark:text-dark-text tracking-tight">
+            <h2 id="payroll-snapshot-title" className="text-2xl font-bold text-light-text dark:text-dark-text tracking-tight">
               {selectedEmployee?.name || 'Select Employee'}
             </h2>
             <div className="flex flex-wrap items-center gap-2 mt-1.5 text-sm text-light-text/60 dark:text-dark-text/60">
@@ -2002,9 +1689,10 @@ const AdminSalaryManagement = () => {
               </span>
               <select
                 value={formState.status}
+                aria-label="Payroll payment status"
                 disabled={isPayrollPaidLocked}
                 onChange={e => setFormState(prev => ({ ...prev, status: e.target.value }))}
-                className={`px-3 py-1 text-xs rounded-full border bg-white dark:bg-dark-card font-semibold transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20 ${
+                className={`min-h-11 px-3 py-1 text-xs rounded-full border bg-white dark:bg-dark-card font-semibold transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20 ${
                   formState.status === 'paid'
                     ? 'border-green-200 text-green-700 bg-green-50/50 dark:bg-green-950/20 dark:text-green-400 dark:border-green-900/50'
                     : 'border-amber-200 text-amber-700 bg-amber-50/50 dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-900/50'
@@ -2018,7 +1706,7 @@ const AdminSalaryManagement = () => {
           {showClose ? (
             <button
               onClick={closePanel}
-              className="p-1.5 rounded-lg hover:bg-light-bg dark:hover:bg-dark-bg text-light-text/60 dark:text-dark-text/60 hover:text-light-text dark:hover:text-dark-text transition-colors border border-transparent hover:border-light-border dark:hover:border-dark-border"
+              className="min-h-11 min-w-11 p-1.5 rounded-lg hover:bg-light-bg dark:hover:bg-dark-bg text-light-text/60 dark:text-dark-text/60 hover:text-light-text dark:hover:text-dark-text transition-colors border border-transparent hover:border-light-border dark:hover:border-dark-border"
               aria-label="Close payroll panel"
             >
               <X className="w-5 h-5" />
@@ -2026,13 +1714,36 @@ const AdminSalaryManagement = () => {
           ) : null}
         </div>
 
+        {payroll?.status !== 'paid' && !payroll?.isPreview ? (
+          <div className="rounded-lg border border-amber-300 p-4 text-sm space-y-3">
+            <p>
+              These are saved amounts. If attendance, penalties, loans, or advances have changed,
+              load the latest calculation and review it before processing.
+            </p>
+            <button
+              type="button"
+              className="underline cursor-pointer"
+              onClick={event => openPanel(selectedEmployee, event, payroll, true)}
+            >
+              Load latest calculation
+            </button>
+          </div>
+        ) : null}
+        {payroll?.recalculateFromSource ? (
+          <p role="status" className="rounded-lg border border-amber-300 p-4 text-sm">
+            Latest source records loaded. Review the amounts below. Saving payroll updates this
+            calculation to the table and payslip; previous manual overrides have been reset for this
+            review.
+          </p>
+        ) : null}
         <PayrollSummary
           row={{ ...payroll, employee: selectedEmployee, month: snapshotMonth, year: snapshotYear }}
           onOpen={openBreakdown}
         />
         <p className="text-xs text-light-text/60 dark:text-dark-text/60">
-          The breakdown reflects saved or currently calculated payroll. Unsaved manual edits below
-          are only applied when processing payroll; processed PDF previews always use saved figures.
+          The breakdown reflects saved or currently calculated payroll. Load the latest calculation
+          to review source changes, then save it to update saved amounts. Paid payroll stays
+          locked.
         </p>
 
         {/* 5. Payslip Branding Accordion */}
@@ -2116,11 +1827,9 @@ const AdminSalaryManagement = () => {
           </div>
         </details>
 
-        {/* 6. Manual Payroll Adjustments */}
-        <div className="space-y-2.5">
-          <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-light-text/50 dark:text-dark-text/50">
-            Manual Payroll Adjustments
-          </h3>
+        {/* Manual overrides are optional; source amounts remain the default. */}
+        <details className="space-y-2.5 rounded-xl border border-light-border dark:border-dark-border p-4">
+          <summary className="min-h-7 cursor-pointer text-sm font-semibold">Manual adjustments <span className="font-normal text-light-text/60 dark:text-dark-text/60">· optional</span></summary>
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-light-border/80 dark:border-dark-border/80 p-4 md:grid-cols-3">
             {[
               ['fullDays', 'Full Days', '0.01'],
@@ -2145,7 +1854,7 @@ const AdminSalaryManagement = () => {
                   value={formState[field]}
                   disabled={isPayrollPaidLocked}
                   onChange={event =>
-                    setFormState(prev => ({ ...prev, [field]: event.target.value }))
+                    setFormState(prev => editPayrollForm(prev, field, event.target.value, payroll))
                   }
                   className="mt-2 w-full rounded-lg border border-light-border bg-light-card px-3 py-2 dark:border-dark-border dark:bg-dark-card disabled:cursor-not-allowed disabled:opacity-60"
                 />
@@ -2153,8 +1862,9 @@ const AdminSalaryManagement = () => {
             ))}
           </div>
           <p className="text-xs text-light-text/60 dark:text-dark-text/60">
-            These values override automatic payroll calculations. Leave Net Pay Override empty to
-            use the calculated result.
+            These adjustments stay unsaved until you save payroll. Attendance counts stay
+            balanced; changing unpaid days adjusts full days and earned pay. Leave Net Pay Override
+            empty to use the calculated result.
           </p>
           <div className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
             <div className="mb-3 space-y-2 border-b border-primary/15 pb-3 font-mono text-xs">
@@ -2188,6 +1898,12 @@ const AdminSalaryManagement = () => {
                 <span>Extras</span>
                 <span>+ ₹{extraAmount.toFixed(2)}</span>
               </div>
+              {leaveEncashmentAmount > 0 ? (
+                <div className="flex items-center justify-between gap-4 text-success">
+                  <span>Leave encashment</span>
+                  <span>+ ₹{leaveEncashmentAmount.toFixed(2)}</span>
+                </div>
+              ) : null}
               <div className="flex items-center justify-between gap-4 text-light-text/60 dark:text-dark-text/60">
                 <span>Unpaid days (excluded from earnings)</span>
                 <span>{unpaidDays}</span>
@@ -2205,6 +1921,14 @@ const AdminSalaryManagement = () => {
                 </div>
               )}
             </div>
+            <div className="flex items-center justify-between">
+              <span>Gross earnings</span>
+              <span>₹{grossPay.toFixed(2)}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span>Total deductions</span>
+              <span>₹{deductions.toFixed(2)}</span>
+            </div>
             <div className="flex items-center justify-between font-semibold">
               <span>Calculated Net Salary</span>
               <span className="text-primary">₹{calculatedNetSalary.toFixed(2)}</span>
@@ -2214,7 +1938,7 @@ const AdminSalaryManagement = () => {
               <span>₹{totalSalary.toFixed(2)}</span>
             </div>
           </div>
-        </div>
+        </details>
 
         {/* 7. Action Buttons */}
         <div className="mt-8 flex flex-col gap-3">
@@ -2224,11 +1948,11 @@ const AdminSalaryManagement = () => {
             className="w-full inline-flex items-center justify-center gap-2.5 px-4 py-3 rounded-lg bg-primary hover:bg-primary-hover text-white text-sm font-bold transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Calculator className="w-4 h-4" />
-            {isSelectedMonthClosed ? 'Process Payroll' : 'Before Month End - Process Payroll'}
+            {isPayrollActionPending ? 'Saving payroll…' : formState.status === 'paid' ? 'Save payroll & mark paid' : 'Save payroll as unpaid'}
           </button>
           {isPayrollPaidLocked ? (
             <p className="text-xs text-center font-medium text-light-text/50 dark:text-dark-text/50">
-              🔒 Payroll is locked for this month because the status is paid.
+              Payroll is locked for this month because the status is paid.
             </p>
           ) : null}
           {isSelectedMonthFuture ? (
@@ -2248,7 +1972,7 @@ const AdminSalaryManagement = () => {
               className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-white dark:bg-dark-card border border-light-border dark:border-dark-border text-sm font-semibold hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors shadow-sm"
             >
               <FileSpreadsheet className="w-4 h-4" />
-              Preview Payslip
+              Compact preview
             </button>
             <button
               onClick={() => requestPayrollAction('full')}
@@ -2256,7 +1980,7 @@ const AdminSalaryManagement = () => {
               className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-white dark:bg-dark-card border border-light-border dark:border-dark-border text-sm font-semibold hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors shadow-sm"
             >
               <FileSpreadsheet className="w-4 h-4" />
-              Preview Full Payslip
+              Full preview
             </button>
             <button
               onClick={() => requestPayrollAction('print')}
@@ -2295,7 +2019,7 @@ const AdminSalaryManagement = () => {
       <div className="max-w-7xl mx-auto">
         <Header
           title="Payroll"
-          description="Review payroll runs, adjust deductions, and export reports."
+          description="Choose a period, review earnings and deductions, then save payroll or view a payslip."
           icon={<Calculator className="w-8 h-8 text-primary" />}
         />
 
@@ -2523,18 +2247,34 @@ const AdminSalaryManagement = () => {
 
         {appliedRange && (
           <div className="mb-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
-            Showing processed payroll for months overlapping {appliedRange.from} to{' '}
-            {appliedRange.to}. The month and year selectors above are for processing an individual
-            payroll month.
+            Showing saved payroll and calculated previews from {appliedRange.from} to{' '}
+            {appliedRange.to}. Each row opens its own payroll month.
           </div>
         )}
 
+        <PayrollOverview
+          rows={appliedRange ? filteredRangePayrolls : filteredEmployees.map(employee => ({ ...mergedPayrollMap[employee._id], employee, month, year }))}
+          loading={isMonthLoading || isRangeLoading}
+        />
+        <section aria-label="Payroll workspace" className="mb-4 rounded-xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div><h2 className="font-semibold">Employee payroll</h2><p className="mt-1 text-sm text-light-text/65 dark:text-dark-text/65">Select an amount for its explanation. Review payroll before saving.</p></div>
+            <div role="group" aria-label="Payroll table view" className="inline-flex rounded-lg border border-light-border dark:border-dark-border p-1">
+              {['summary', 'detailed'].map(view => <button key={view} type="button" aria-pressed={payrollView === view} onClick={() => setPayrollView(view)} className={`min-h-11 rounded-md px-4 text-sm font-medium cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${payrollView === view ? 'bg-primary text-white' : 'hover:bg-light-bg dark:hover:bg-dark-bg'}`}>{view === 'summary' ? 'Summary' : 'All components'}</button>)}
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-light-border dark:border-dark-border pt-3 text-sm">
+            <span className="mr-1 text-light-text/60 dark:text-dark-text/60">Manage:</span>
+            {[['penalties', 'Late check-in rules'], ['overtime', 'Overtime rules'], ['loans', 'Loans & advances'], ['extras', 'Extras'], ['paidLeaves', 'Leave balances']].map(([key, label]) => <button key={key} type="button" onClick={() => setSettingsPanel(key)} className="min-h-11 cursor-pointer rounded-lg border border-light-border dark:border-dark-border px-3 hover:text-primary">{label}</button>)}
+          </div>
+        </section>
         <div className="relative group/table">
           <div
             ref={salaryTableScrollRef}
             className="overflow-x-auto rounded-xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
           >
             <PayrollTable
+              view={payrollView}
               loading={isMonthLoading || isRangeLoading}
               rows={
                 appliedRange
@@ -2570,7 +2310,7 @@ const AdminSalaryManagement = () => {
               type="button"
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50"
+              className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
             >
               Previous
             </button>
@@ -2581,7 +2321,7 @@ const AdminSalaryManagement = () => {
               type="button"
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages}
-              className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50"
+              className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
             >
               Next
             </button>
@@ -2596,9 +2336,13 @@ const AdminSalaryManagement = () => {
           role="presentation"
         >
           <div
+            ref={payrollDrawerRef}
+            tabIndex={-1}
+            aria-modal="true"
+            aria-labelledby="payroll-snapshot-title"
             className={`absolute right-0 top-0 h-full w-full max-w-xl bg-light-bg dark:bg-dark-bg p-6 shadow-2xl overflow-y-auto transform-gpu transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${isPanelVisible ? 'translate-x-0' : 'translate-x-full'}`}
             onClick={event => event.stopPropagation()}
-            role="presentation"
+            role="dialog"
           >
             {renderPanelContent(true)}
           </div>
@@ -2840,106 +2584,172 @@ const AdminSalaryManagement = () => {
                         <span className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4"></span>
                       </label>
                     </div>
-
-                    <div>
-                      <label className="text-sm font-medium text-light-text dark:text-dark-text">
-                        Allowed Days
-                      </label>
-                      <input
-                        type="number"
-                        step="1"
-                        value={penaltySettings.allowedDays}
-                        onChange={e =>
-                          setPenaltySettings(prev => ({
-                            ...prev,
-                            allowedDays: Number(e.target.value),
+                    <label className="block text-sm font-medium">
+                      Penalty frequency
+                      <select
+                        aria-label="Penalty frequency"
+                        value={penaltySettings.chargeMode}
+                        onChange={event =>
+                          setPenaltySettings(previous => ({
+                            ...previous,
+                            chargeMode: event.target.value,
                           }))
                         }
                         disabled={!penaltySettings.enabled}
-                        onFocus={e => e.target.select()}
-                        onWheel={e => e.currentTarget.blur()}
-                        className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card disabled:opacity-60 disabled:cursor-not-allowed"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-sm font-medium text-light-text dark:text-dark-text">
-                        Penalty Method
-                      </label>
-                      <div className="mt-2 space-y-2">
-                        <label className="flex items-center gap-2 text-sm">
+                        className="mt-2 block w-full rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-3"
+                      >
+                        <option value="per_block">Every completed group of late check-ins</option>
+                        <option value="per_occurrence">
+                          Each late check-in after a free allowance
+                        </option>
+                      </select>
+                    </label>
+                    {penaltySettings.chargeMode === 'per_block' ? (
+                      <div className="space-y-3 text-sm">
+                        <label className="block">
+                          Late check-ins per group
                           <input
-                            type="radio"
-                            name="penaltyMethod"
-                            value="fixed"
-                            checked={penaltySettings.method === 'fixed'}
-                            onChange={() =>
-                              setPenaltySettings(prev => ({ ...prev, method: 'fixed' }))
-                            }
+                            aria-label="Late check-ins per group"
                             disabled={!penaltySettings.enabled}
+                            type="number"
+                            min="1"
+                            step="1"
+                            value={penaltySettings.blockSize}
+                            onChange={event =>
+                              setPenaltySettings(previous => ({
+                                ...previous,
+                                blockSize: Number(event.target.value),
+                              }))
+                            }
+                            className="mt-2 block w-full rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-3"
                           />
-                          Fixed Penalty Per Day
                         </label>
-                        <label className="flex items-center gap-2 text-sm">
+                        <label className="block">
+                          Daily wage deducted per group
                           <input
-                            type="radio"
-                            name="penaltyMethod"
-                            value="multiplier"
-                            checked={penaltySettings.method === 'multiplier'}
-                            onChange={() =>
-                              setPenaltySettings(prev => ({ ...prev, method: 'multiplier' }))
-                            }
+                            aria-label="Daily wage deducted per group"
                             disabled={!penaltySettings.enabled}
+                            type="number"
+                            min="0"
+                            step="0.5"
+                            value={penaltySettings.blockDayFraction}
+                            onChange={event =>
+                              setPenaltySettings(previous => ({
+                                ...previous,
+                                blockDayFraction: Number(event.target.value),
+                              }))
+                            }
+                            className="mt-2 block w-full rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-3"
                           />
-                          Multiplier of Daily Wage
                         </label>
-                      </div>
-                    </div>
-
-                    {penaltySettings.method === 'fixed' ? (
-                      <div>
-                        <label className="text-sm font-medium text-light-text dark:text-dark-text">
-                          Fixed Penalty Per Day
-                        </label>
-                        <input
-                          type="number"
-                          step="1"
-                          value={penaltySettings.fixedPenaltyPerDay}
-                          onChange={e =>
-                            setPenaltySettings(prev => ({
-                              ...prev,
-                              fixedPenaltyPerDay: Number(e.target.value),
-                            }))
-                          }
-                          disabled={!penaltySettings.enabled}
-                          onFocus={e => e.target.select()}
-                          onWheel={e => e.currentTarget.blur()}
-                          className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card disabled:opacity-60 disabled:cursor-not-allowed"
-                        />
+                        <p>
+                          Each completed group of {penaltySettings.blockSize} deducts{' '}
+                          {penaltySettings.blockDayFraction} × daily wage. Incomplete groups are not
+                          charged. Counts restart each payroll month.
+                        </p>
                       </div>
                     ) : (
-                      <div>
-                        <label className="text-sm font-medium text-light-text dark:text-dark-text">
-                          Multiply Daily Wage With
-                        </label>
-                        <input
-                          type="number"
-                          step="0.1"
-                          value={penaltySettings.dailyWageMultiplier}
-                          onChange={e =>
-                            setPenaltySettings(prev => ({
-                              ...prev,
-                              dailyWageMultiplier: Number(e.target.value),
-                            }))
-                          }
-                          disabled={!penaltySettings.enabled}
-                          onFocus={e => e.target.select()}
-                          onWheel={e => e.currentTarget.blur()}
-                          className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card disabled:opacity-60 disabled:cursor-not-allowed"
-                        />
-                      </div>
-                    )}
+                      <>
+                        <div>
+                          <label className="text-sm font-medium text-light-text dark:text-dark-text">
+                            Allowed Days
+                          </label>
+                          <input
+                            type="number"
+                            step="1"
+                            value={penaltySettings.allowedDays}
+                            onChange={e =>
+                              setPenaltySettings(prev => ({
+                                ...prev,
+                                allowedDays: Number(e.target.value),
+                              }))
+                            }
+                            disabled={!penaltySettings.enabled}
+                            onFocus={e => e.target.select()}
+                            onWheel={e => e.currentTarget.blur()}
+                            className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card disabled:opacity-60 disabled:cursor-not-allowed"
+                          />
+                        </div>
 
+                        <div>
+                          <label className="text-sm font-medium text-light-text dark:text-dark-text">
+                            Penalty Method
+                          </label>
+                          <div className="mt-2 space-y-2">
+                            <label className="flex items-center gap-2 text-sm">
+                              <input
+                                type="radio"
+                                name="penaltyMethod"
+                                value="fixed"
+                                checked={penaltySettings.method === 'fixed'}
+                                onChange={() =>
+                                  setPenaltySettings(prev => ({ ...prev, method: 'fixed' }))
+                                }
+                                disabled={!penaltySettings.enabled}
+                              />
+                              Fixed Penalty Per Day
+                            </label>
+                            <label className="flex items-center gap-2 text-sm">
+                              <input
+                                type="radio"
+                                name="penaltyMethod"
+                                value="percentage"
+                                checked={penaltySettings.method === 'percentage'}
+                                onChange={() =>
+                                  setPenaltySettings(prev => ({ ...prev, method: 'percentage' }))
+                                }
+                                disabled={!penaltySettings.enabled}
+                              />
+                              Multiplier of Daily Wage
+                            </label>
+                          </div>
+                        </div>
+
+                        {penaltySettings.method === 'fixed' ? (
+                          <div>
+                            <label className="text-sm font-medium text-light-text dark:text-dark-text">
+                              Fixed Penalty Per Day
+                            </label>
+                            <input
+                              type="number"
+                              step="1"
+                              value={penaltySettings.fixedPenaltyPerDay}
+                              onChange={e =>
+                                setPenaltySettings(prev => ({
+                                  ...prev,
+                                  fixedPenaltyPerDay: Number(e.target.value),
+                                }))
+                              }
+                              disabled={!penaltySettings.enabled}
+                              onFocus={e => e.target.select()}
+                              onWheel={e => e.currentTarget.blur()}
+                              className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card disabled:opacity-60 disabled:cursor-not-allowed"
+                            />
+                          </div>
+                        ) : (
+                          <div>
+                            <label className="text-sm font-medium text-light-text dark:text-dark-text">
+                              Multiply Daily Wage With
+                            </label>
+                            <input
+                              type="number"
+                              step="0.1"
+                              value={penaltySettings.dailyWageMultiplier}
+                              onChange={e =>
+                                setPenaltySettings(prev => ({
+                                  ...prev,
+                                  dailyWageMultiplier: Number(e.target.value),
+                                }))
+                              }
+                              disabled={!penaltySettings.enabled}
+                              onFocus={e => e.target.select()}
+                              onWheel={e => e.currentTarget.blur()}
+                              className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card disabled:opacity-60 disabled:cursor-not-allowed"
+                            />
+                          </div>
+                        )}
+                      </>
+                    )}
                     <div>
                       <label className="text-sm font-medium text-light-text dark:text-dark-text">
                         Grace Minutes

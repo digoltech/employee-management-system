@@ -44,6 +44,8 @@ export const attendanceParamsSchema = z
 
 export const updateAttendanceSchema = z
   .object({
+    reason: z.string().trim().min(10).max(1000),
+    expectedRevision: z.number().int().min(0),
     checkInTime: z.coerce.date().optional(),
     checkOutTime: z.coerce.date().optional(),
     totalRecessDuration: z.coerce.number().min(0).optional(),

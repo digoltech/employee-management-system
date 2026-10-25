@@ -8,7 +8,7 @@ import {
   clearLeaveAttendanceMaster,
   syncLeaveAttendanceMaster,
 } from '../utils/attendanceLeaveSync.js';
-import { recomputePayrollForAttendanceChange } from './payrollController.js';
+import { recomputePayrollForAttendanceChange } from '../services/payrollEngine.js';
 export const createLeave = async (req, res) => {
   try {
     const {

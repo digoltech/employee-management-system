@@ -1,3 +1,4 @@
+import { resolveAttendanceCredit, attendanceSnapshot } from '../utils/attendancePolicy.js';
 import Attendance from '../models/attendanceSchema.js';
 import Employee from '../models/employeeSchema.js';
 import Salary from '../models/salarySchema.js';
@@ -16,24 +17,9 @@ import {
   getEmployeeHolidayDateSet,
   getEmployeesOnHoliday,
 } from '../services/holidayPayrollService.js';
-import {
-  calculateWorkingMinutes,
-  getAttendanceThresholds,
-  getWorkedDayStatus,
-} from '../utils/attendanceTimeUtils.js';
+import { getAttendanceThresholds } from '../utils/attendanceTimeUtils.js';
 
-const getResolvedPayrollStatus = (attendance, settings) => {
-  if (!attendance) return 'absent';
-
-  if (attendance.manualPayrollStatus === 'leave') return 'leave';
-  if (attendance.manualPayrollStatus === 'absent') return 'absent';
-  if (attendance.manualPayrollStatus === 'half-day') return 'half-day';
-  if (attendance.manualPayrollStatus === 'full-day') return 'full-day';
-
-  const workingMinutes = Number(attendance.totalWorkingTime || 0);
-  if (attendance.halfDay) return 'half-day';
-  return getWorkedDayStatus(workingMinutes, settings);
-};
+const getResolvedPayrollStatus = resolveAttendanceCredit;
 
 // Get Daily Attendance
 export const getDailyAttendance = async (req, res) => {
@@ -77,6 +63,11 @@ export const getDailyAttendance = async (req, res) => {
       {
         $project: {
           date: '$date',
+          revision: { $ifNull: ['$revision', 0] },
+          source: { $ifNull: ['$source', 'legacy'] },
+          corrected: { $ne: [{ $ifNull: ['$originalPunches', null] }, null] },
+          isRecess: { $ifNull: ['$isRecess', false] },
+          recessStartTime: '$recessStartTime',
           employeeName: '$employeeDetails.name',
           employeeEmail: '$employeeDetails.email',
           department: '$employeeDetails.department',
@@ -105,22 +96,14 @@ export const getDailyAttendance = async (req, res) => {
       getAttendanceThresholds(settings);
     const halfDayThresholdMinutes = Number(settings?.halfDayHours || 240);
 
+    const asOf = new Date();
     const normalizedSummary = summary.map((emp) => {
-      // If checked out, use totalWorkTime; if still checked in, calculate working time from checkInTime to now
-      let workingMinutes = emp.totalWorkTime;
-      if (emp.checkInTime && !emp.checkOutTime) {
-        // Employee checked in but not checked out yet - calculate working time from now
-        const now = new Date();
-        const checkInTime = new Date(emp.checkInTime);
-        workingMinutes = calculateWorkingMinutes({
-          dayStart,
-          checkInTime,
-          checkOutTime: now,
-          totalRecessDuration: emp.totalRecessDuration,
-          breakStartTime: settings?.breakStartTime,
-          breakEndTime: settings?.breakEndTime,
-        });
-      }
+      const snapshot = attendanceSnapshot(
+        { ...emp, totalWorkingTime: emp.totalWorkTime },
+        settings,
+        { asOf }
+      );
+      const workingMinutes = snapshot.totalWorkingTime;
 
       const holidayInfo = holidayInfoByEmployee.get(String(emp.employeeId));
       const isHoliday = Boolean(holidayInfo);
@@ -150,6 +133,12 @@ export const getDailyAttendance = async (req, res) => {
 
       return {
         ...emp,
+        ...snapshot,
+        payrollCreditStatus: resolvedStatus,
+        displayStatus:
+          !isHoliday && !emp.manualPayrollStatus && !emp.checkOutTime
+            ? snapshot.presenceStatus
+            : currentStatus,
         resolvedStatus,
         currentStatus,
         isHoliday,
@@ -232,7 +221,14 @@ export const getDailyAttendance = async (req, res) => {
 // Get Monthly Attendance
 export const getMonthlyAttendance = async (req, res) => {
   try {
-    const { employeeId, month, year } = req.query;
+    const { employeeId: requestedEmployeeId, month, year } = req.query;
+    if (
+      req.user.role === 'employee' &&
+      requestedEmployeeId &&
+      String(requestedEmployeeId) !== String(req.user._id)
+    )
+      return res.status(403).json({ message: 'You can only view your own attendance.' });
+    const employeeId = req.user.role === 'employee' ? String(req.user._id) : requestedEmployeeId;
 
     if (!month || !year) {
       return res.status(400).json({ message: 'Month and year are required' });
@@ -285,7 +281,6 @@ export const getMonthlyAttendance = async (req, res) => {
       // Return ALL records without Sunday filter - display all statuses
       const attendanceData = records.map((record) => {
         // Compute resolved status using same logic as getDailyAttendance
-        const workingMinutes = Number(record.totalWorkingTime || 0);
 
         const empKey = String(record.employee?._id || '');
         const dateKey = getIstDayKey(new Date(record.date));
@@ -293,25 +288,20 @@ export const getMonthlyAttendance = async (req, res) => {
         const isHoliday = holidaySet ? holidaySet.has(dateKey) : false;
         const holidayInfo = isHoliday ? holidayInfoByKey.get(`${empKey}_${dateKey}`) : null;
 
-        let resolvedStatus = 'present';
-        if (isHoliday) {
-          resolvedStatus = 'holiday';
-        } else if (record.manualPayrollStatus === 'leave') {
-          resolvedStatus = 'leave';
-        } else if (record.manualPayrollStatus === 'absent') {
-          resolvedStatus = 'absent';
-        } else if (record.manualPayrollStatus === 'half-day') {
-          resolvedStatus = 'half-day';
-        } else if (record.manualPayrollStatus === 'full-day') {
-          resolvedStatus = 'full-day';
-        } else {
-          resolvedStatus = record.halfDay
-            ? 'half-day'
-            : getWorkedDayStatus(workingMinutes, settings);
-        }
+        const snapshot = attendanceSnapshot(
+          record.toObject ? record.toObject() : record,
+          settings,
+          { holiday: isHoliday }
+        );
+        const resolvedStatus = snapshot.payrollCreditStatus;
+        const workingMinutes = snapshot.totalWorkingTime;
 
         return {
           _id: record._id,
+          ...snapshot,
+          revision: Number(record.revision || 0),
+          source: record.source || 'legacy',
+          corrected: Boolean(record.originalPunches),
           employeeId: record.employee?._id?.toString() || '',
           employeeName: record.employee?.name || 'Unknown',
           employeeCode: record.employee?.employeeCode || '',
@@ -362,8 +352,6 @@ export const getMonthlyAttendance = async (req, res) => {
     }).sort({ date: 1 });
 
     // Return ALL records without filtering - display all statuses
-    const totalWorkHours =
-      records.reduce((total, record) => total + (record.totalWorkingTime || 0), 0) / 60;
 
     // Resolve this employee's holiday set for the month so per-day records
     // (and any synthesized holiday-only days) can carry status=Holiday.
@@ -395,14 +383,8 @@ export const getMonthlyAttendance = async (req, res) => {
       const isHoliday = holidaySet.has(dateKey);
       const holidayInfo = isHoliday ? holidayInfoByDate.get(dateKey) : null;
 
-      let status;
-      if (isHoliday) {
-        status = 'holiday';
-      } else if (record.manualPayrollStatus) {
-        status = record.manualPayrollStatus;
-      } else {
-        status = getResolvedPayrollStatus(record, settings);
-      }
+      const snapshot = attendanceSnapshot(record.toObject(), settings, { holiday: isHoliday });
+      const status = snapshot.payrollCreditStatus;
 
       const statusLabel = isHoliday
         ? holidayInfo?.name
@@ -420,6 +402,10 @@ export const getMonthlyAttendance = async (req, res) => {
 
       return {
         _id: record._id,
+        ...snapshot,
+        revision: Number(record.revision || 0),
+        source: record.source || 'legacy',
+        corrected: Boolean(record.originalPunches),
         date: record.date,
         checkInTime: record.checkInTime,
         checkInLocation: record.checkInLocation || 'N/A',
@@ -428,7 +414,7 @@ export const getMonthlyAttendance = async (req, res) => {
         recessStartLocation: record.recessStartLocation || 'N/A',
         recessEndLocation: record.recessEndLocation || 'N/A',
         recessSessions: record.recessSessions || [],
-        totalWorkingTime: record.totalWorkingTime || 0,
+        totalWorkingTime: snapshot.totalWorkingTime,
         totalRecessDuration: record.totalRecessDuration || 0,
         status,
         statusLabel,
@@ -477,7 +463,9 @@ export const getMonthlyAttendance = async (req, res) => {
 
     res.status(200).json({
       message: 'Monthly attendance fetched successfully',
-      totalWorkHours: `${totalWorkHours} hours`,
+      totalWorkHours: `${formattedRecords.reduce((sum, row) => sum + row.totalWorkingTime, 0) / 60} hours`,
+      totalWorkingMinutes: formattedRecords.reduce((sum, row) => sum + row.totalWorkingTime, 0),
+      asOf: new Date(),
       records: combinedRecords,
     });
   } catch (err) {

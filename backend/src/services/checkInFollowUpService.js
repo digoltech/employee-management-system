@@ -41,7 +41,7 @@ export async function completeCheckInFollowUp(attendance) {
       );
     }
     const { syncSundayCompensationForAttendanceChange } = await import(
-      '../controllers/payrollController.js'
+      '../services/payrollEngine.js'
     );
     const date = toIstDate(attendance.date);
     await syncSundayCompensationForAttendanceChange({

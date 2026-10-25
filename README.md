@@ -20,4 +20,6 @@ The three `bun.lock` files pin dependencies independently. Run `bun install` in 
 
 ## Selfie attendance on a VPS
 
+Attendance corrections and audited admin edits additionally require MongoDB transactions. See [correction workflow, replica-set rollout, API changes and request limits](docs/attendance-corrections.md).
+
 Check-in requires a fresh phone-camera selfie and GPS. Desktop users receive a QR code for phone check-in. Photos are private and expire after 90 days; attendance time, location and accuracy remain. Set `ATTENDANCE_STORAGE_DIR` to a persistent absolute directory outside the checkout before enabling check-in. See [VPS setup, API contract, retention, and rollout checks](docs/attendance-selfie-vps.md) and the examples in `deploy/`. This VPS setup replaces the Render API deployment described above when using local photo storage.

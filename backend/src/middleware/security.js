@@ -44,11 +44,28 @@ export const corsOptions = {
 };
 
 export const globalApiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 300,
+  windowMs: 60 * 1000,
+  max: Number(process.env.GLOBAL_API_IP_LIMIT) || 3000,
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: 'Too many requests, please try again later.' },
+});
+
+export const authenticatedReadLimiter = rateLimit({
+  windowMs: 60000,
+  limit: Number(process.env.AUTHENTICATED_READ_LIMIT) || 240,
+  keyGenerator: (req) => `${req.user.role}:${req.user._id}`,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many read requests. Wait one minute and retry.' },
+});
+export const authenticatedWriteLimiter = rateLimit({
+  windowMs: 60000,
+  limit: Number(process.env.AUTHENTICATED_WRITE_LIMIT) || 60,
+  keyGenerator: (req) => `${req.user.role}:${req.user._id}`,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many changes. Wait one minute and retry.' },
 });
 
 export const authLimiter = rateLimit({

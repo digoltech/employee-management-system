@@ -4,6 +4,9 @@ const attendanceSchema = new mongoose.Schema(
   {
     employee: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee', required: true },
     employeeEmail: { type: String, required: true },
+    revision: { type: Number, default: 0 },
+    source: { type: String, enum: ['camera', 'admin_manual', 'legacy'], default: 'legacy' },
+    originalPunches: mongoose.Schema.Types.Mixed,
     date: { type: Date, required: true },
     checkInTime: { type: Date, required: true },
     checkOutTime: { type: Date },
@@ -19,6 +22,7 @@ const attendanceSchema = new mongoose.Schema(
       type: new mongoose.Schema(
         {
           sessionId: { type: mongoose.Schema.Types.ObjectId },
+          identity: { name: String, employeeCode: String, email: String },
           storageKey: { type: String, select: false },
           capturedAt: { type: Date },
           acceptedAt: { type: Date },
@@ -97,8 +101,24 @@ const attendanceSchema = new mongoose.Schema(
     },
     generatedForLeave: { type: Boolean, default: false },
   },
-  { timestamps: true }
+  { timestamps: true, optimisticConcurrency: true }
 );
+
+attendanceSchema.pre('save', function () {
+  if (
+    !this.isNew &&
+    !this.isModified('revision') &&
+    [
+      'checkInTime',
+      'checkOutTime',
+      'totalRecessDuration',
+      'recessSessions',
+      'isRecess',
+      'manualPayrollStatus',
+    ].some((field) => this.isModified(field))
+  )
+    this.revision = Number(this.revision || 0) + 1;
+});
 
 attendanceSchema.index({ 'checkInEvidence.expiresAt': 1 });
 attendanceSchema.index(

@@ -85,6 +85,7 @@ export const clearLeaveAttendanceMaster = async (leaveId) => {
     await Attendance.updateOne(
       { _id: row._id },
       {
+        $inc: { revision: 1, __v: 1 },
         $unset: { leaveId: '', generatedForLeave: '' },
         $set: {
           manualPayrollStatus: null,

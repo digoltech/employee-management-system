@@ -6,6 +6,7 @@ import {
   filterPayrollRecords,
   matchesEmployeeSelection,
   mergePayrollRows,
+  payrollAdjustments,
   payrollMonthRange,
 } from '../src/pages/admin/dashboard/salaryFilters.js';
 
@@ -40,6 +41,16 @@ test('saved payroll remains authoritative for both unpaid and paid rows', () => 
   assert.equal(rows.e1.totalSalary, 1234);
   assert.equal(rows.e2.totalSalary, 1234);
   assert.equal(rows.e3.isPreview, true);
+});
+
+test('automatic values are not resubmitted as frozen manual overrides', () => {
+  const row = { fullDays: 20, halfDays: 2, penalties: 1000, loanAmount: 200, extraAmount: 0 };
+  assert.deepEqual(payrollAdjustments(row, { ...row, netPay: '' }), {});
+  assert.deepEqual(payrollAdjustments(row, { ...row, penalties: 0, netPay: '' }), { penalties: 0 });
+  assert.deepEqual(payrollAdjustments(row, { ...row, loanAmount: 300, netPay: '5000' }), {
+    loanAmount: 300,
+    netPay: 5000,
+  });
 });
 
 test('range query includes every month from June through September', () => {

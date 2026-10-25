@@ -3,6 +3,7 @@ import { expireStaleFloatingCredits } from './holidayCreditService.js';
 import { getIstDayKey } from '../utils/timezoneUtils.js';
 import { cleanupAttendancePhotos } from './attendanceEvidenceService.js';
 import { retryCheckInFollowUps } from './checkInFollowUpService.js';
+import { retryAttendanceRecalculations } from './attendanceTransactionService.js';
 
 /**
  * Tracks the most recent IST calendar date for which the lazy daily
@@ -26,6 +27,9 @@ export function registerScheduledJobs() {
   cron.schedule(
     '*/5 * * * *',
     () => {
+      retryAttendanceRecalculations().catch(() =>
+        console.error('[attendance recalculation] Retry failed')
+      );
       retryCheckInFollowUps().catch((error) =>
         console.error('[check-in follow-up]', error.message)
       );

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import Attendance from '../models/attendanceSchema.js';
+import MobileCheckInHandoff from '../models/mobileCheckInHandoffSchema.js';
 
 export const PHOTO_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 export const FRESHNESS_MS = 60000;
@@ -59,7 +60,7 @@ const escapeXml = (value) =>
   );
 
 /** Decode rather than trusting MIME headers, remove EXIF, and stamp server-accepted time. */
-export async function saveStampedSelfie(buffer, employeeCode, body, acceptedAt) {
+export async function saveStampedSelfie(buffer, employeeIdentity, body, acceptedAt) {
   let normalized;
   try {
     const image = sharp(buffer, { limitInputPixels: 16000000, failOn: 'warning' });
@@ -83,21 +84,69 @@ export async function saveStampedSelfie(buffer, employeeCode, body, acceptedAt) 
     throw evidenceError('Upload a valid camera JPEG (at least 240 × 240, at most 16 megapixels).');
   }
   const width = Math.max(normalized.info.width, 640);
+  const identity =
+    typeof employeeIdentity === 'string' ? { employeeCode: employeeIdentity } : employeeIdentity;
   const timestamp = acceptedAt.toLocaleString('en-GB', { timeZone: 'Asia/Kolkata', hour12: false });
-  const lines = [
-    `Employee: ${employeeCode || 'ID pending'}`,
+  const details = [
+    ...(identity.name ? [`Name: ${identity.name}`] : []),
+    `Employee: ${identity.employeeCode || 'ID pending'}`,
+    ...(identity.email ? [`Email: ${identity.email}`] : []),
     `Check-in: ${timestamp} IST (UTC+05:30)`,
+    ...(body.capturedAt
+      ? [
+          `Captured: ${new Date(body.capturedAt).toLocaleString('en-GB', {
+            timeZone: 'Asia/Kolkata',
+            hour12: false,
+          })} IST`,
+        ]
+      : []),
     `GPS: ${body.latitude.toFixed(6)}, ${body.longitude.toFixed(6)}`,
     `Location accuracy: +/- ${Math.round(body.accuracy)} m`,
   ];
+  // Monospace cells keep regular timestamps together; wide Unicode glyphs use two cells.
+  const maxColumns = Math.floor((width - 40) / 12);
+  const lines = details.flatMap((line) => {
+    const wrapped = [];
+    let current = '';
+    let columns = 0;
+    const cells = (character) => (character.codePointAt(0) >= 0x2e80 ? 2 : 1);
+    for (const word of line.replace(/\p{Cc}/gu, ' ').split(/\s+/)) {
+      const wordColumns = Array.from(word).reduce(
+        (total, character) => total + cells(character),
+        0
+      );
+      if (current && columns + 1 + wordColumns > maxColumns) {
+        wrapped.push(current);
+        current = '';
+        columns = 0;
+      }
+      if (current) {
+        current += ' ';
+        columns += 1;
+      }
+      for (const character of word) {
+        const count = cells(character);
+        if (columns + count > maxColumns) {
+          wrapped.push(current);
+          current = '';
+          columns = 0;
+        }
+        current += character;
+        columns += count;
+      }
+    }
+    if (current) wrapped.push(current);
+    return wrapped;
+  });
+  const footerHeight = 44 + lines.length * 29;
   const footer = Buffer.from(
-    `<svg width="${width}" height="132"><rect width="100%" height="100%" fill="#111827"/>${lines.map((line, index) => `<text x="16" y="${27 + index * 29}" fill="white" font-family="sans-serif" font-size="18">${escapeXml(line)}</text>`).join('')}</svg>`
+    `<svg width="${width}" height="${footerHeight}"><rect width="100%" height="100%" fill="#111827"/><rect width="100%" height="3" fill="#38bdf8"/>${lines.map((line, index) => `<text x="20" y="${32 + index * 29}" fill="white" font-family="DejaVu Sans Mono, monospace" font-size="18">${escapeXml(line)}</text>`).join('')}</svg>`
   );
   const jpeg = await sharp(normalized.data, {
     raw: { width: normalized.info.width, height: normalized.info.height, channels: 3 },
   })
     .resize({ width })
-    .extend({ bottom: 132, background: '#111827' })
+    .extend({ bottom: footerHeight, background: '#111827' })
     .composite([{ input: footer, gravity: 'south' }])
     .jpeg({ quality: 82 })
     .toBuffer();
@@ -113,6 +162,7 @@ export async function saveStampedSelfie(buffer, employeeCode, body, acceptedAt) 
     storageKey,
     expiresAt: new Date(acceptedAt.getTime() + PHOTO_RETENTION_MS),
     status: 'available',
+    identity,
   };
 }
 
@@ -157,6 +207,12 @@ export async function initializeAttendanceEvidence() {
   await Attendance.collection.createIndex(
     { employee: 1, date: 1 },
     { unique: true, name: 'unique_employee_attendance_date' }
+  );
+  await MobileCheckInHandoff.collection.createIndex({ employee: 1, date: 1 }, { unique: true });
+  await MobileCheckInHandoff.collection.createIndex({ tokenHash: 1 }, { unique: true });
+  await MobileCheckInHandoff.collection.createIndex(
+    { expiresAt: 1 },
+    { expireAfterSeconds: 86400 }
   );
   await mkdir(storageRoot(), { recursive: true, mode: 0o700 });
   ready = true;

@@ -1,18 +1,11 @@
+import { resolveAttendanceCredit, attendanceSnapshot } from '../utils/attendancePolicy.js';
+import { changeAttendanceMaster } from './attendanceCorrectionController.js';
 import Attendance from '../models/attendanceSchema.js';
 import Employee from '../models/employeeSchema.js';
 import Payroll from '../models/payrollSchema.js';
 import AdminAttendanceSettings from '../models/adminAttendanceSettingsSchema.js';
-import { recomputePayrollForAttendanceChange } from './payrollController.js';
 import { getIstDayKey, getIstDayOfWeek, getIstDayStartFromParts } from '../utils/timezoneUtils.js';
 import { getEmployeesOnHoliday } from '../services/holidayPayrollService.js';
-import {
-  DEFAULT_CHECK_IN_TIME,
-  getWorkedDayStatus,
-  getFullDayCheckoutTime,
-  getTimeOnDay,
-  getManualFullDayTimes,
-  calculateWorkingMinutes,
-} from '../utils/attendanceTimeUtils.js';
 
 const parseYmd = (value) => {
   const [year, month, day] = String(value || '')
@@ -27,17 +20,8 @@ const toYmd = (date) => {
 };
 const weekdayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-const getPredefinedCheckInForDay = (dayStart, predefinedCheckInTime = DEFAULT_CHECK_IN_TIME) =>
-  getTimeOnDay(dayStart, predefinedCheckInTime, DEFAULT_CHECK_IN_TIME);
-
 // Calculate status based on actual working hours and attendance settings
-const calculateStatusFromWorkingHours = (attendance, settings) => {
-  if (!attendance) return 'absent';
-
-  const workingMinutes = attendance.totalWorkingTime || 0;
-  if (attendance.halfDay) return 'half-day';
-  return getWorkedDayStatus(workingMinutes, settings);
-};
+const calculateStatusFromWorkingHours = resolveAttendanceCredit;
 
 export const getAttendanceMaster = async (req, res) => {
   try {
@@ -234,6 +218,10 @@ export const getAttendanceMaster = async (req, res) => {
           totalWorkingTime: attendance?.totalWorkingTime || 0,
           totalRecessDuration: attendance?.totalRecessDuration || 0,
           attendanceId: attendance?._id || null,
+          revision: Number(attendance?.revision || 0),
+          ...attendanceSnapshot(attendance, settings, { holiday: isHoliday }),
+          source: attendance?.source || 'legacy',
+          corrected: Boolean(attendance?.originalPunches),
           status: resolvedStatus,
           statusLabel,
           payrollStatus,
@@ -254,183 +242,7 @@ export const getAttendanceMaster = async (req, res) => {
   }
 };
 
-export const updateAttendanceMasterStatus = async (req, res) => {
-  try {
-    const { employeeId, date, status } = req.body;
-    if (!employeeId || !date || !status) {
-      return res.status(400).json({ message: 'employeeId, date and status are required' });
-    }
-
-    const allowed = ['full-day', 'half-day', 'leave', 'absent'];
-    if (!allowed.includes(status)) {
-      return res.status(400).json({ message: 'Invalid status' });
-    }
-
-    const payroll = await Payroll.findOne({
-      employee: employeeId,
-      month: Number(date.slice(5, 7)),
-      year: Number(date.slice(0, 4)),
-    });
-    if (payroll?.status === 'paid') {
-      return res
-        .status(409)
-        .json({ message: 'Cannot update attendance master for paid payroll month' });
-    }
-
-    const dayStart = parseYmd(date);
-    const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000 - 1);
-
-    const employee = await Employee.findById(employeeId);
-    if (!employee) return res.status(404).json({ message: 'Employee not found' });
-    const settings = await AdminAttendanceSettings.findOne().lean();
-
-    let attendance = await Attendance.findOne({
-      employee: employeeId,
-      date: { $gte: dayStart, $lte: dayEnd },
-    });
-
-    if (!attendance) {
-      attendance = new Attendance({
-        employee: employeeId,
-        employeeEmail: employee.email,
-        date: dayStart,
-        checkInTime: getPredefinedCheckInForDay(dayStart, employee.predefinedCheckInTime),
-        checkOutTime: getFullDayCheckoutTime({
-          dayStart,
-          checkInTime: getPredefinedCheckInForDay(dayStart, employee.predefinedCheckInTime),
-          totalWorkingMinutes: 8 * 60,
-          breakStartTime: settings?.breakStartTime,
-          breakEndTime: settings?.breakEndTime,
-        }),
-        totalWorkingTime: 0,
-      });
-    }
-
-    const predefinedCheckIn = getPredefinedCheckInForDay(dayStart, employee.predefinedCheckInTime);
-    const checkInBase = predefinedCheckIn;
-
-    attendance.manualPayrollStatus = status;
-    attendance.halfDay = status === 'half-day';
-
-    if (status === 'full-day') {
-      Object.assign(attendance, getManualFullDayTimes(attendance, checkInBase, settings));
-    } else if (status === 'half-day') {
-      attendance.checkInTime = checkInBase;
-      attendance.checkOutTime = getFullDayCheckoutTime({
-        dayStart,
-        checkInTime: checkInBase,
-        totalWorkingMinutes: 4 * 60,
-        breakStartTime: settings?.breakStartTime,
-        breakEndTime: settings?.breakEndTime,
-      });
-      attendance.totalWorkingTime = 4 * 60;
-    } else if (status === 'leave') {
-      attendance.checkInTime = checkInBase;
-      attendance.checkOutTime = checkInBase;
-      attendance.totalWorkingTime = 0;
-    } else if (status === 'absent') {
-      attendance.checkInTime = checkInBase;
-      attendance.checkOutTime = checkInBase;
-      attendance.totalWorkingTime = 0;
-    }
-
-    await attendance.save();
-
-    await recomputePayrollForAttendanceChange({
-      employeeId,
-      month: Number(date.slice(5, 7)),
-      year: Number(date.slice(0, 4)),
-      processedBy: req.user?._id,
-    });
-
-    res.status(200).json({ message: 'Attendance master status updated', attendance });
-  } catch (error) {
-    res
-      .status(500)
-      .json({ message: 'Error updating attendance master status', error: error.message });
-  }
-};
-
-export const updateAttendanceMasterCheckout = async (req, res) => {
-  try {
-    const { employeeId, date, checkoutHour } = req.body;
-    if (!employeeId || !date || checkoutHour === undefined) {
-      return res.status(400).json({ message: 'employeeId, date and checkoutHour are required' });
-    }
-    const hour = Number(checkoutHour);
-    if (!Number.isFinite(hour) || hour < 18 || hour > 21.5 || !Number.isInteger(hour * 2)) {
-      return res
-        .status(400)
-        .json({ message: 'Checkout time must be between 6:00 PM and 9:30 PM in 30-minute steps' });
-    }
-
-    const payroll = await Payroll.findOne({
-      employee: employeeId,
-      month: Number(date.slice(5, 7)),
-      year: Number(date.slice(0, 4)),
-    });
-    if (payroll?.status === 'paid') {
-      return res
-        .status(409)
-        .json({ message: 'Cannot update attendance master for paid payroll month' });
-    }
-
-    const dayStart = parseYmd(date);
-    const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000 - 1);
-
-    const employee = await Employee.findById(employeeId);
-    if (!employee) return res.status(404).json({ message: 'Employee not found' });
-
-    let attendance = await Attendance.findOne({
-      employee: employeeId,
-      date: { $gte: dayStart, $lte: dayEnd },
-    });
-
-    if (!attendance) {
-      const predefinedCheckIn = getPredefinedCheckInForDay(
-        dayStart,
-        employee.predefinedCheckInTime
-      );
-      attendance = new Attendance({
-        employee: employeeId,
-        employeeEmail: employee.email,
-        date: dayStart,
-        checkInTime: predefinedCheckIn,
-        checkOutTime: new Date(predefinedCheckIn.getTime() + 8 * 60 * 60 * 1000),
-        totalWorkingTime: 0,
-      });
-    }
-
-    const checkoutDate = new Date(dayStart.getTime() + hour * 60 * 60 * 1000);
-    attendance.checkOutTime = checkoutDate;
-
-    // Calculate working time if check-in exists
-    if (attendance.checkInTime) {
-      const settings = await AdminAttendanceSettings.findOne().lean();
-      attendance.totalWorkingTime = calculateWorkingMinutes({
-        dayStart,
-        checkInTime: attendance.checkInTime,
-        checkOutTime: checkoutDate,
-        totalRecessDuration: attendance.totalRecessDuration,
-        breakStartTime: settings?.breakStartTime,
-        breakEndTime: settings?.breakEndTime,
-      });
-      attendance.halfDay = attendance.manualPayrollStatus
-        ? attendance.manualPayrollStatus === 'half-day'
-        : getWorkedDayStatus(attendance.totalWorkingTime, settings) === 'half-day';
-    }
-
-    await attendance.save();
-
-    await recomputePayrollForAttendanceChange({
-      employeeId,
-      month: Number(date.slice(5, 7)),
-      year: Number(date.slice(0, 4)),
-      processedBy: req.user?._id,
-    });
-
-    res.status(200).json({ message: 'Checkout time updated', attendance });
-  } catch (error) {
-    res.status(500).json({ message: 'Error updating checkout time', error: error.message });
-  }
-};
+export const updateAttendanceMasterStatus = (req, res) =>
+  changeAttendanceMaster(req, res, 'status');
+export const updateAttendanceMasterCheckout = (req, res) =>
+  changeAttendanceMaster(req, res, 'checkout');

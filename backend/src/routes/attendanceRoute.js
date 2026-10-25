@@ -15,6 +15,20 @@ import {
   getCheckInEvidence,
 } from '../controllers/attendanceEvidenceController.js';
 import rateLimit from 'express-rate-limit';
+import {
+  createCorrection,
+  listCorrections,
+  withdrawCorrection,
+  decideCorrection,
+  attendanceAudit,
+} from '../controllers/attendanceCorrectionController.js';
+import {
+  issueMobileHandoff,
+  verifyMobileHandoff,
+  mobileHandoffStatus,
+  createMobileCaptureSession,
+  submitMobileCheckIn,
+} from '../controllers/mobileCheckInHandoffController.js';
 import validateZod from '../middleware/validateZod.js';
 import {
   attendanceCheckInSchema,
@@ -31,6 +45,39 @@ const captureLimiter = rateLimit({
   keyGenerator: (req) => String(req.user._id),
   message: { message: 'Too many camera check-in attempts. Wait one minute and retry.' },
 });
+const mobileIpLimiter = rateLimit({
+  windowMs: 60000,
+  limit: Number(process.env.QR_IP_LIMIT) || 300,
+  message: { message: 'Too many QR requests. Wait one minute and retry.' },
+});
+const mobileEmployeeLimiter = rateLimit({
+  windowMs: 60000,
+  limit: 60,
+  keyGenerator: (req) => String(req.user._id),
+  message: { message: 'Too many QR requests. Wait one minute and retry.' },
+});
+router.post('/corrections', verifyToken, checkRole(['employee']), createCorrection);
+router.get('/corrections', verifyToken, checkRole(['employee', 'admin']), listCorrections);
+router.patch('/corrections/:id/withdraw', verifyToken, checkRole(['employee']), withdrawCorrection);
+router.post('/corrections/:id/decision', verifyToken, checkRole(['admin']), decideCorrection);
+router.get('/:attendanceId/audit', verifyToken, checkRole(['employee', 'admin']), attendanceAudit);
+router.post(
+  '/mobile-handoff',
+  verifyToken,
+  checkRole(['employee']),
+  captureLimiter,
+  issueMobileHandoff
+);
+router.use('/mobile-handoff', mobileIpLimiter, verifyMobileHandoff, mobileEmployeeLimiter);
+router.get('/mobile-handoff/status', mobileHandoffStatus);
+router.post('/mobile-handoff/checkin-session', captureLimiter, createMobileCaptureSession);
+router.post(
+  '/mobile-handoff/checkin',
+  captureLimiter,
+  selfieUpload,
+  validateZod(attendanceCheckInSchema),
+  submitMobileCheckIn
+);
 
 router.post(
   '/checkin-session',

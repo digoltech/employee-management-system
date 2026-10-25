@@ -1,3 +1,5 @@
+import { isEmployeeEligible } from '../utils/employeeEligibility.js';
+import { authenticatedReadLimiter, authenticatedWriteLimiter } from './security.js';
 import jwt from 'jsonwebtoken';
 import Employee from '../models/employeeSchema.js';
 
@@ -15,14 +17,16 @@ const verifyToken = async (req, res, next) => {
   try {
     const verified = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
     if (verified.role === 'employee') {
-      const active = await Employee.exists({
-        _id: verified._id,
-        employmentStatus: { $nin: ['relieved', 'deleting'] },
-      });
-      if (!active) return res.status(403).json({ message: 'Employee account is inactive' });
+      const employee = await Employee.findById(verified._id).select(
+        'role isActive employmentStatus'
+      );
+      if (!isEmployeeEligible(employee))
+        return res.status(403).json({ message: 'Employee account is inactive' });
     }
     req.user = verified;
-    next();
+    return (
+      ['GET', 'HEAD'].includes(req.method) ? authenticatedReadLimiter : authenticatedWriteLimiter
+    )(req, res, next);
   } catch (err) {
     res.status(400).json({ message: 'Invalid Token', error: err.message });
   }

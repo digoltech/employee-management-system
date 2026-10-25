@@ -13,6 +13,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
+import { useAttendanceEditReason } from '../../../../components/attendanceEditReason';
 import DateDay from '../../../../components/dateDay';
 import EmployeeDetails from '../../../../components/employeeDetails';
 import Modal from '../../../../components/Modal';
@@ -187,6 +188,7 @@ const AnimatedStatusBadge = ({ status, label }) => {
 };
 
 const AdminReports = () => {
+  const { requestReason, reasonDialog } = useAttendanceEditReason();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') || 'attendance';
   const employeeParam = searchParams.get('employee') || 'all';
@@ -649,18 +651,27 @@ const AdminReports = () => {
       toast.error('Payroll already processed for this month. Changes are not allowed.');
       return;
     }
+    const reason = await requestReason();
+    if (!reason) return;
     const key = `${row.employeeId}_${row.date}`;
     setSavingAttendanceKey(key);
     try {
       const response = await fetch(`${BASE_URL}/reports/attendance-master/status`, {
         method: 'PATCH',
         headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ employeeId: row.employeeId, date: row.date, status }),
+        body: JSON.stringify({
+          employeeId: row.employeeId,
+          date: row.date,
+          status,
+          reason,
+          expectedRevision: row.revision ?? 0,
+        }),
       });
       if (!response.ok) {
         const err = await response.json();
         throw new Error(err.message || 'Failed to update status');
       }
+      fetchAttendanceMaster();
       setAttendanceMasterRows(prev =>
         prev.map(item =>
           item.employeeId === row.employeeId && item.date === row.date ? { ...item, status } : item
@@ -701,13 +712,21 @@ const AdminReports = () => {
       toast.error('Payroll already processed for this month. Changes are not allowed.');
       return;
     }
+    const reason = await requestReason();
+    if (!reason) return;
     const key = `${row.employeeId}_${row.date}`;
     setSavingAttendanceKey(key);
     try {
       const response = await fetch(`${BASE_URL}/reports/attendance-master/checkout`, {
         method: 'PATCH',
         headers: { ...authHeaders, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ employeeId: row.employeeId, date: row.date, checkoutHour }),
+        body: JSON.stringify({
+          employeeId: row.employeeId,
+          date: row.date,
+          checkoutHour,
+          reason,
+          expectedRevision: row.revision ?? 0,
+        }),
       });
       if (!response.ok) {
         const err = await response.json();
@@ -3307,6 +3326,11 @@ const AdminReports = () => {
 
                             <td className="px-4 py-3">
                               <DateDay value={row.date} />
+                              {(row.source === 'admin_manual' || row.corrected) && (
+                                <span className="mt-1 block text-xs text-amber-700 dark:text-amber-300">
+                                  {row.source === 'admin_manual' ? 'Manual entry' : 'Corrected'}
+                                </span>
+                              )}
                             </td>
                             <td className="px-4 py-3">
                               {row.checkInTime ? formatTime(row.checkInTime) : '-'}
@@ -3561,6 +3585,7 @@ const AdminReports = () => {
   return (
     <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text">
       <div className="max-w-7xl mx-auto">
+        {reasonDialog}
         <Header
           title="Reports"
           description="View and analyze attendance and work reports."

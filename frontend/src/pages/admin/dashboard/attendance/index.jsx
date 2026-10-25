@@ -13,6 +13,9 @@ import {
 import React, { useEffect, useRef, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 
+import AttendanceCorrections, {
+  CorrectionPendingBadge,
+} from '../../../../components/attendanceCorrections';
 import CheckInProof from '../../../../components/checkInProof';
 import DateDay from '../../../../components/dateDay';
 import EmployeeDetails from '../../../../components/employeeDetails';
@@ -30,6 +33,7 @@ import PresentEmployees from './components/presentEmployees';
 
 const AdminAttendance = () => {
   const [attendanceData, setAttendanceData] = useState([]);
+  const [attendanceTab, setAttendanceTab] = useState('attendance');
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [loading, setLoading] = useState(false);
   const [hoveredRow, setHoveredRow] = useState(null);
@@ -59,43 +63,7 @@ const AdminAttendance = () => {
         new Map(data.summary.map(item => [item.employeeEmail, item])).values()
       );
 
-      // Helper: compute realtime resolved status for a record
-      const computeRealtimeStatus = rec => {
-        if (!rec) return 'Unknown';
-        // Holiday wins regardless of check-in. The backend now stamps
-        // resolvedStatus='holiday' (and a "Holiday (Name)" currentStatus
-        // when a holiday name is available); preserve that label here so
-        // the live badge matches the per-employee history view.
-        if (rec.resolvedStatus === 'holiday' || rec.isHoliday) {
-          return rec.currentStatus || 'Holiday';
-        }
-
-        // Respect explicit leave first
-        if (rec.manualPayrollStatus === 'leave') return 'Leave';
-
-        // Respect other manual overrides if present
-        if (rec.manualPayrollStatus === 'absent') return 'Absent';
-        if (rec.manualPayrollStatus === 'half-day') return 'Half Day';
-        if (rec.manualPayrollStatus === 'full-day') return 'Present';
-
-        const minAbsent = Number(rec.minAbsentHours || 240);
-        const halfDayThreshold = Number(rec.halfDayThresholdMinutes || rec.halfDayThreshold || 240);
-        const fullDay = Number(rec.fullDayThresholdMinutes || 420);
-
-        // Calculate working minutes (use live elapsed if currently checked-in)
-        let workingMinutes = Number(rec.totalWorkTime || 0);
-
-        // Thresholds take precedence for Half Day / Full Day
-        if (workingMinutes >= fullDay) return 'Present';
-        if (workingMinutes >= halfDayThreshold) return 'Half Day';
-
-        // If employee is currently checked-in and below half-day, show 'Checked In' (not Absent)
-        if (rec.hasCheckInPunch && !rec.hasCheckOutPunch) return 'Checked In';
-
-        // Otherwise evaluate absent / half-day defaults
-        if (workingMinutes < minAbsent) return 'Absent';
-        return 'Half Day';
-      };
+      const computeRealtimeStatus = rec => rec?.displayStatus || rec?.currentStatus || 'Unknown';
 
       // Filter: show the live attendance view, including explicit leave rows
       const filteredData = uniqueData.filter(item => {
@@ -163,8 +131,8 @@ const AdminAttendance = () => {
       !location ||
       location === 'N/A' ||
       Object.keys(location).length === 0 ||
-      !location.latitude ||
-      !location.longitude
+      !Number.isFinite(location.latitude) ||
+      !Number.isFinite(location.longitude)
     )
       return 'N/A';
     return `${location.latitude}, ${location.longitude}`;
@@ -304,7 +272,30 @@ const AdminAttendance = () => {
             </div>
           </div>
 
-          <div className="p-6 space-y-6">
+          <div className="flex gap-3 p-4" role="group" aria-label="Attendance views">
+            <button
+              type="button"
+              aria-pressed={attendanceTab === 'attendance'}
+              className="min-h-11 rounded border px-4"
+              onClick={() => setAttendanceTab('attendance')}
+            >
+              Attendance
+            </button>
+            <button
+              type="button"
+              aria-pressed={attendanceTab === 'corrections'}
+              className="min-h-11 rounded border px-4"
+              onClick={() => setAttendanceTab('corrections')}
+            >
+              Corrections <CorrectionPendingBadge />
+            </button>
+          </div>
+          {attendanceTab === 'corrections' && (
+            <div className="p-5">
+              <AttendanceCorrections admin onChanged={() => fetchAttendanceSummary(selectedDate)} />
+            </div>
+          )}
+          <div hidden={attendanceTab !== 'attendance'} className="p-6 space-y-6">
             {/* Date Controls */}
             <div className="flex items-center justify-between p-4 bg-light-card dark:bg-dark-card rounded-lg border border-light-border dark:border-dark-border">
               <div className="flex items-center gap-4">
@@ -418,6 +409,13 @@ const AdminAttendance = () => {
                                     'hh:mm a'
                                   )}
                                 </div>
+                                {(record.source === 'admin_manual' || record.corrected) && (
+                                  <span className="text-xs text-amber-700 dark:text-amber-300">
+                                    {record.source === 'admin_manual'
+                                      ? 'Manual entry'
+                                      : 'Corrected'}
+                                  </span>
+                                )}
                                 {record.lateCheckIn && (
                                   <span className="inline-flex w-max rounded-full bg-warning/20 px-2 py-0.5 text-xs font-medium text-warning">
                                     Late Check-in

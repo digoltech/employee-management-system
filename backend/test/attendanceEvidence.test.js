@@ -10,6 +10,8 @@ import sharp from 'sharp';
 import Attendance from '../src/models/attendanceSchema.js';
 import Employee from '../src/models/employeeSchema.js';
 import CheckInSession from '../src/models/checkInSessionSchema.js';
+import MobileCheckInHandoff from '../src/models/mobileCheckInHandoffSchema.js';
+import { getStartOfIstDay } from '../src/utils/dailyReportUtils.js';
 import AdminAttendanceSettings from '../src/models/adminAttendanceSettingsSchema.js';
 import attendanceRoute from '../src/routes/attendanceRoute.js';
 import {
@@ -45,6 +47,7 @@ beforeAll(async () => {
   process.env.ATTENDANCE_STORAGE_DIR = directory;
   process.env.JWT_ACCESS_SECRET = 'isolated-selfie-test-secret';
   await initializeAttendanceEvidence();
+  await MobileCheckInHandoff.init();
   await AdminAttendanceSettings.create({});
   jpeg = await sharp({ create: { width: 480, height: 640, channels: 3, background: '#7295ab' } })
     .jpeg()
@@ -58,7 +61,10 @@ beforeAll(async () => {
 }, 60000);
 
 afterAll(async () => {
-  if (server) await new Promise((resolve) => server.close(resolve));
+  if (server) {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
   await mongoose.disconnect();
   if (database) await database.stop();
   if (directory) await rm(directory, { recursive: true, force: true });
@@ -66,11 +72,12 @@ afterAll(async () => {
   else process.env.ATTENDANCE_STORAGE_DIR = oldStorage;
   if (oldSecret === undefined) delete process.env.JWT_ACCESS_SECRET;
   else process.env.JWT_ACCESS_SECRET = oldSecret;
-});
+}, 30000);
 
 beforeEach(async () => {
   await Attendance.deleteMany({});
   await CheckInSession.deleteMany({});
+  await MobileCheckInHandoff.deleteMany({});
   counter += 1;
   employee = await Employee.create({
     name: 'Camera Test',
@@ -113,6 +120,33 @@ function body(captureSession, overrides = {}, buffer = jpeg) {
 }
 const submit = (data) =>
   fetch(`${base}/checkin`, { method: 'POST', headers: authorization(), body: data });
+
+async function mobileCredential() {
+  const response = await fetch(`${base}/mobile-handoff`, {
+    method: 'POST',
+    headers: authorization(),
+  });
+  expect(response.status).toBe(201);
+  return response.json();
+}
+const mobileHeaders = (credential) => ({ Authorization: `CheckIn ${credential.token}` });
+const mobileStatus = (credential) =>
+  fetch(`${base}/mobile-handoff/status`, { headers: mobileHeaders(credential) });
+async function mobileSession(credential) {
+  const response = await fetch(`${base}/mobile-handoff/checkin-session`, {
+    method: 'POST',
+    headers: mobileHeaders(credential),
+  });
+  expect(response.status).toBe(201);
+  const result = await response.json();
+  return { _id: result.sessionId };
+}
+const mobileSubmit = (credential, captureSession, overrides) =>
+  fetch(`${base}/mobile-handoff/checkin`, {
+    method: 'POST',
+    headers: mobileHeaders(credential),
+    body: body(captureSession, overrides),
+  });
 
 describe('private selfie attendance', () => {
   test('issues an authenticated, employee-bound five-minute capture session', async () => {
@@ -164,7 +198,7 @@ describe('private selfie attendance', () => {
       const stored = await readFile(photoPath(saved.storageKey));
       const metadata = await sharp(stored).metadata();
       expect(metadata.width).toBe(640);
-      expect(metadata.height).toBe(612);
+      expect(metadata.height).toBeGreaterThan(480);
       expect(metadata.format).toBe('jpeg');
       expect(metadata.orientation).toBeUndefined();
     } finally {
@@ -531,5 +565,242 @@ describe('private selfie attendance', () => {
         { issuedAt: new Date() }
       )
     ).toThrow();
+  });
+});
+
+describe('login-free mobile check-in', () => {
+  test('issues only to a signed-in employee, stores a hash, and caps expiry at IST midnight', async () => {
+    expect((await fetch(`${base}/mobile-handoff`, { method: 'POST' })).status).toBe(401);
+    const adminToken = jwt.sign(
+      { _id: String(employee._id), role: 'admin' },
+      process.env.JWT_ACCESS_SECRET
+    );
+    expect(
+      (
+        await fetch(`${base}/mobile-handoff`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${adminToken}` },
+        })
+      ).status
+    ).toBe(403);
+    const credential = await mobileCredential();
+    expect(credential.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const stored = await MobileCheckInHandoff.findOne({ employee: employee._id }).select(
+      '+tokenHash'
+    );
+    expect(stored.tokenHash).not.toBe(credential.token);
+    expect(stored.tokenHash).toHaveLength(64);
+    expect(stored.date.getTime()).toBe(getStartOfIstDay().getTime());
+    expect(stored.expiresAt.getTime()).toBeLessThanOrEqual(stored.date.getTime() + 86400000);
+    expect(new Date(credential.expiresAt) - new Date(credential.serverTime)).toBeLessThanOrEqual(
+      300000
+    );
+  });
+
+  test('checks in without a login JWT, returns minimal status, and preserves identity snapshots', async () => {
+    const credential = await mobileCredential();
+    const initial = await mobileStatus(credential);
+    expect(initial.headers.get('cache-control')).toBe('no-store');
+    expect((await initial.json()).employee.email).toBe(employee.email);
+    const captureSession = await mobileSession(credential);
+    const response = await mobileSubmit(credential, captureSession);
+    expect(response.status).toBe(200);
+    expect(Object.keys(await response.json()).sort()).toEqual([
+      'checkInTime',
+      'checkedIn',
+      'message',
+    ]);
+    expect((await mobileSubmit(credential, captureSession)).status).toBe(200);
+    expect((await (await mobileStatus(credential)).json()).checkedIn).toBe(true);
+    expect(
+      (
+        await fetch(`${base}/mobile-handoff/checkin-session`, {
+          method: 'POST',
+          headers: mobileHeaders(credential),
+        })
+      ).status
+    ).toBe(409);
+    expect(
+      (
+        await (
+          await fetch(`${base}/mobile-handoff`, { method: 'POST', headers: authorization() })
+        ).json()
+      ).checkedIn
+    ).toBe(true);
+    expect(await Attendance.countDocuments({ employee: employee._id })).toBe(1);
+    const record = await Attendance.findOne({ employee: employee._id });
+    expect(record.checkInEvidence.identity.email).toBe(employee.email);
+    await Employee.updateOne(
+      { _id: employee._id },
+      { name: 'Changed name', email: 'changed@example.test' }
+    );
+    const proof = await fetch(`${base}/${record._id}/evidence`, { headers: authorization() });
+    const data = await proof.json();
+    expect(data.identity.name).toBe('Camera Test');
+    expect(data.identity.email).toBe(employee.email);
+    expect(JSON.stringify(data)).not.toContain('tokenHash');
+    // Historical attendance can store a time within the IST day instead of midnight.
+    await Attendance.updateOne(
+      { _id: record._id },
+      {
+        $set: { date: new Date(record.date.getTime() + 3600000) },
+      }
+    );
+    expect((await (await mobileStatus(credential)).json()).checkedIn).toBe(true);
+    expect(
+      (
+        await (
+          await fetch(`${base}/mobile-handoff`, {
+            method: 'POST',
+            headers: authorization(),
+          })
+        ).json()
+      ).checkedIn
+    ).toBe(true);
+  });
+
+  test('regeneration invalidates both old tokens and pending capture sessions', async () => {
+    const old = await mobileCredential();
+    const captureSession = await mobileSession(old);
+    const current = await mobileCredential();
+    expect(old.token).not.toBe(current.token);
+    expect(await MobileCheckInHandoff.countDocuments({ employee: employee._id })).toBe(1);
+    expect((await mobileStatus(old)).status).toBe(401);
+    expect((await mobileSubmit(old, captureSession)).status).toBe(401);
+    expect((await mobileSubmit(current, captureSession)).status).toBe(403);
+    expect((await mobileSubmit(current, await mobileSession(current))).status).toBe(200);
+  });
+
+  test('rejects expired, previous-day, malformed and inactive credentials', async () => {
+    const credential = await mobileCredential();
+    expect((await mobileStatus({ token: 'wrong' })).status).toBe(401);
+    expect((await mobileStatus({ token: 'a'.repeat(43) })).status).toBe(401);
+    await MobileCheckInHandoff.updateOne(
+      { employee: employee._id },
+      { expiresAt: new Date(Date.now() - 1) }
+    );
+    expect((await mobileStatus(credential)).status).toBe(401);
+    await MobileCheckInHandoff.updateOne(
+      { employee: employee._id },
+      {
+        expiresAt: new Date(Date.now() + 300000),
+        date: new Date(getStartOfIstDay().getTime() - 86400000),
+      }
+    );
+    expect((await mobileStatus(credential)).status).toBe(401);
+    await MobileCheckInHandoff.updateOne({ employee: employee._id }, { date: getStartOfIstDay() });
+    await Employee.updateOne({ _id: employee._id }, { isActive: false });
+    expect((await mobileStatus(credential)).status).toBe(403);
+    await Employee.updateOne(
+      { _id: employee._id },
+      { isActive: true, employmentStatus: 'relieved' }
+    );
+    expect((await mobileStatus(credential)).status).toBe(403);
+  });
+
+  test('cannot use account sessions or another employee session, and grants no normal API access', async () => {
+    const credential = await mobileCredential();
+    const otherSession = await session();
+    expect((await mobileSubmit(credential, otherSession)).status).toBe(403);
+    const captureSession = await mobileSession(credential);
+    await CheckInSession.updateOne(
+      { _id: captureSession._id },
+      { employee: new mongoose.Types.ObjectId() }
+    );
+    expect((await mobileSubmit(credential, captureSession)).status).toBe(403);
+    for (const endpoint of [
+      '/status',
+      '/111111111111111111111111/evidence',
+      '/111111111111111111111111/evidence/image',
+    ]) {
+      expect(
+        (await fetch(`${base}${endpoint}`, { headers: mobileHeaders(credential) })).status
+      ).toBe(401);
+    }
+    for (const endpoint of ['/checkout', '/start-recess', '/end-recess', '/checkin-session']) {
+      expect(
+        (await fetch(`${base}${endpoint}`, { method: 'POST', headers: mobileHeaders(credential) }))
+          .status
+      ).toBe(401);
+    }
+    expect(
+      (await fetch(`${base}/status`, { headers: { Authorization: `Bearer ${credential.token}` } }))
+        .status
+    ).toBe(400);
+  });
+
+  test('concurrent submission, stale evidence and retries preserve one daily attendance', async () => {
+    const credential = await mobileCredential();
+    const captureSession = await mobileSession(credential);
+    expect(
+      (
+        await mobileSubmit(credential, captureSession, {
+          capturedAt: new Date(Date.now() - 61000).toISOString(),
+        })
+      ).status
+    ).toBe(400);
+    expect(await Attendance.countDocuments({ employee: employee._id })).toBe(0);
+    const responses = await Promise.all([
+      mobileSubmit(credential, captureSession),
+      mobileSubmit(credential, captureSession),
+    ]);
+    expect(responses.some((response) => response.status === 200)).toBe(true);
+    expect(responses.every((response) => [200, 409].includes(response.status))).toBe(true);
+    expect(await Attendance.countDocuments({ employee: employee._id })).toBe(1);
+    expect((await mobileSubmit(credential, captureSession)).status).toBe(200);
+  });
+
+  test('a submission lease blocks QR regeneration and a stale lease can recover', async () => {
+    const credential = await mobileCredential();
+    await MobileCheckInHandoff.updateOne(
+      { employee: employee._id },
+      { processingUntil: new Date(Date.now() + 120000) }
+    );
+    expect(
+      (await fetch(`${base}/mobile-handoff`, { method: 'POST', headers: authorization() })).status
+    ).toBe(409);
+    expect((await mobileStatus(credential)).status).toBe(200);
+    await MobileCheckInHandoff.updateOne(
+      { employee: employee._id },
+      { processingUntil: new Date(Date.now() - 1) }
+    );
+    const current = await mobileCredential();
+    expect((await mobileStatus(credential)).status).toBe(401);
+    expect((await mobileStatus(current)).status).toBe(200);
+  });
+
+  test('long and XML-special identity text expands the footer without covering the photo', async () => {
+    const saved = await saveStampedSelfie(
+      jpeg,
+      {
+        name: '<Admin> & "Employee" '.repeat(12),
+        employeeCode: 'EMP-42',
+        email: `${'long-address-'.repeat(12)}@example.test`,
+      },
+      { latitude: 23.02, longitude: 72.57, accuracy: 152, capturedAt: new Date().toISOString() },
+      new Date()
+    );
+    try {
+      const image = sharp(await readFile(photoPath(saved.storageKey)));
+      const metadata = await image.metadata();
+      expect(metadata.width).toBe(640);
+      expect(metadata.height).toBeGreaterThan(1000);
+      const top = await sharp(
+        await image.extract({ left: 0, top: 0, width: 640, height: 800 }).toBuffer()
+      ).stats();
+      expect(top.channels[0].mean).toBeGreaterThan(90);
+      expect(saved.identity.email).toContain('@example.test');
+    } finally {
+      await deletePhoto(saved.storageKey);
+    }
+  });
+
+  test('IP limiting runs before credential validation', async () => {
+    let limited;
+    for (let index = 0; index < 301; index++) {
+      limited = await mobileStatus({ token: 'invalid' });
+      if (limited.status === 429) break;
+    }
+    expect(limited.status).toBe(429);
   });
 });

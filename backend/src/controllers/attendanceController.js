@@ -1,9 +1,13 @@
+import { attendanceSnapshot, attendanceLateness } from '../utils/attendancePolicy.js';
+import { updateAttendanceWithAudit } from './attendanceCorrectionController.js';
+import { isEmployeeEligible } from '../utils/employeeEligibility.js';
 import Attendance from '../models/attendanceSchema.js';
 import Employee from '../models/employeeSchema.js';
 import AdminAttendanceSettings from '../models/adminAttendanceSettingsSchema.js';
 import PayrollSettings from '../models/payrollSettingsSchema.js';
 import DailyReport from '../models/dailyReportSchema.js';
 import CheckInSession from '../models/checkInSessionSchema.js';
+import { assertMobileHandoffCurrent } from '../services/mobileCheckInHandoffService.js';
 import { completeCheckInFollowUp } from '../services/checkInFollowUpService.js';
 import {
   deletePhoto,
@@ -13,22 +17,15 @@ import {
   validateFreshEvidence,
 } from '../services/attendanceEvidenceService.js';
 import { getStartOfIstDay, getEndOfIstDay, getIstDayKey } from '../utils/dailyReportUtils.js';
-import { syncSundayCompensationForAttendanceChange } from './payrollController.js';
+import { syncSundayCompensationForAttendanceChange } from '../services/payrollEngine.js';
 import {
   calculateWorkingMinutes,
-  DEFAULT_CHECK_IN_TIME,
   getTimeOnDay,
   DEFAULT_BREAK_START_TIME,
   DEFAULT_BREAK_END_TIME,
   getWorkedDayStatus,
   getScheduledBreakDuration,
 } from '../utils/attendanceTimeUtils.js';
-
-const timeToMinutes = (time) => {
-  if (!time) return null;
-  const [hours = 0, minutes = 0] = String(time).split(':').map(Number);
-  return hours * 60 + minutes;
-};
 
 const triggerPayrollRecomputeForDay = async (employeeId, dayStart, processedBy) => {
   if (!employeeId || !dayStart) return;
@@ -138,6 +135,8 @@ export const getCurrentStatus = async (req, res) => {
       .lean();
     const response = {
       status,
+      ...attendanceSnapshot(attendance.toObject(), settings || {}, { asOf: now }),
+      revision: Number(attendance.revision || 0),
       checkInTime: attendance.checkInTime || null,
       checkInLocation:
         Number.isFinite(latitude) && Number.isFinite(longitude)
@@ -212,6 +211,12 @@ export const checkIn = async (req, res) => {
       {
         _id: req.body.sessionId,
         employee: employeeId,
+        ...(req.mobileHandoff
+          ? {
+              handoff: req.mobileHandoff._id,
+              handoffTokenHash: req.mobileHandoff.tokenHash,
+            }
+          : { handoff: { $exists: false } }),
         state: 'issued',
         expiresAt: { $gt: new Date() },
       },
@@ -229,22 +234,9 @@ export const checkIn = async (req, res) => {
 
     // Fetch employee's predefined check-in time (stored as HH:mm, treated as IST)
     const employee = await Employee.findById(employeeId);
-    if (!employee || ['deleting', 'relieved'].includes(employee.employmentStatus)) {
+    if (!isEmployeeEligible(employee)) {
       throw evidenceError('Employee not found', 404);
     }
-
-    const predefinedCheckInTime = employee.predefinedCheckInTime || DEFAULT_CHECK_IN_TIME;
-
-    // Convert predefined IST check-in time (HH:mm) to UTC by adding to IST day start
-    const [predefinedHour, predefinedMinute] = predefinedCheckInTime.split(':').map(Number);
-    const predefinedTimeUTC = getTimeOnDay(
-      dayStart,
-      `${predefinedHour}:${predefinedMinute}`,
-      DEFAULT_CHECK_IN_TIME
-    );
-
-    // Calculate delay in minutes
-    const delayInMinutes = Math.floor((actualCheckInTimeUTC - predefinedTimeUTC) / (1000 * 60));
 
     // Determine if the employee is late using Salary Management grace minutes.
     // Grace is a duration after each employee's predefined check-in time, not a clock time.
@@ -254,14 +246,21 @@ export const checkIn = async (req, res) => {
       throw evidenceError('Admin attendance settings not found');
     }
 
-    const salaryGraceMinutes = timeToMinutes(payrollSettings?.penalties?.graceTime);
-    const lateByMinutes = salaryGraceMinutes ?? settings.lateByMinutes ?? 15;
-    const isLate = delayInMinutes > lateByMinutes;
+    const {
+      lateCheckIn: isLate,
+      lateByMinutes: delayInMinutes,
+      scheduled: predefinedTimeUTC,
+    } = attendanceLateness(
+      { date: dayStart, checkInTime: actualCheckInTimeUTC },
+      employee,
+      settings,
+      payrollSettings || {}
+    );
 
     // Persist the photo before accepting attendance. Failed submissions leave no late-arrival records.
     savedPhoto = await saveStampedSelfie(
       req.file.buffer,
-      employee.employeeCode,
+      { name: employee.name, employeeCode: employee.employeeCode, email: employee.email },
       req.body,
       actualCheckInTimeUTC
     );
@@ -271,6 +270,7 @@ export const checkIn = async (req, res) => {
     const attendance = new Attendance({
       employee: employeeId,
       employeeEmail,
+      source: 'camera',
       date: dayStart,
       checkInTime: actualCheckInTimeUTC.toISOString(),
       checkInLocation: {
@@ -295,6 +295,7 @@ export const checkIn = async (req, res) => {
     });
 
     pendingAttendance = attendance;
+    await assertMobileHandoffCurrent(req);
     await attendance.save();
     committed = true;
 
@@ -390,7 +391,9 @@ export const startRecess = async (req, res) => {
     await triggerPayrollRecomputeForDay(employeeId, dayStart, req.user?._id);
     res.status(200).json({ message: 'Recess started', attendance });
   } catch (err) {
-    res.status(500).json({ message: 'Error during recess start', error: err.message });
+    res
+      .status(err.name === 'VersionError' ? 409 : 500)
+      .json({ message: 'Attendance changed or recess could not start. Refresh and retry.' });
   }
 };
 
@@ -433,7 +436,9 @@ export const endRecess = async (req, res) => {
     await triggerPayrollRecomputeForDay(employeeId, dayStart, req.user?._id);
     res.status(200).json({ message: 'Recess ended', attendance });
   } catch (err) {
-    res.status(500).json({ message: 'Error during recess end', error: err.message });
+    res
+      .status(err.name === 'VersionError' ? 409 : 500)
+      .json({ message: 'Attendance changed or recess could not end. Refresh and retry.' });
   }
 };
 
@@ -540,47 +545,11 @@ export const checkOut = async (req, res) => {
       totalWorkingTime: totalWorkingTimeFormatted,
     });
   } catch (err) {
+    if (err.name === 'VersionError')
+      return res.status(409).json({ message: 'Attendance changed. Refresh and retry.' });
     console.error('Error during check-out:', err);
     res.status(500).json({ message: 'Error during check-out', error: err.message });
   }
 };
 
-export const updateAttendance = async (req, res) => {
-  try {
-    const attendanceId = req.params.attendanceId || req.body.attendanceId;
-    const { checkInTime, checkOutTime, totalRecessDuration } = req.body;
-
-    const attendance = await Attendance.findById(attendanceId);
-    if (!attendance) {
-      return res.status(404).json({ message: 'Attendance record not found' });
-    }
-
-    if (checkInTime) attendance.checkInTime = new Date(checkInTime);
-    if (checkOutTime) attendance.checkOutTime = new Date(checkOutTime);
-    if (totalRecessDuration !== undefined) attendance.totalRecessDuration = totalRecessDuration;
-
-    // Recalculate totalWorkingTime if check-out and check-in times exist
-    if (attendance.checkOutTime && attendance.checkInTime) {
-      const settings = await AdminAttendanceSettings.findOne().lean();
-      attendance.totalWorkingTime = calculateWorkingMinutes({
-        dayStart: getStartOfIstDay(attendance.date),
-        checkInTime: attendance.checkInTime,
-        checkOutTime: attendance.checkOutTime,
-        totalRecessDuration: attendance.totalRecessDuration,
-        breakStartTime: settings?.breakStartTime,
-        breakEndTime: settings?.breakEndTime,
-      });
-      attendance.halfDay = attendance.manualPayrollStatus
-        ? attendance.manualPayrollStatus === 'half-day'
-        : getWorkedDayStatus(attendance.totalWorkingTime, settings) === 'half-day';
-    }
-
-    await attendance.save();
-
-    await triggerPayrollRecomputeForDay(attendance.employee, attendance.date, req.user?._id);
-
-    res.status(200).json({ message: 'Attendance record updated successfully', attendance });
-  } catch (err) {
-    res.status(500).json({ message: 'Error updating attendance', error: err.message });
-  }
-};
+export const updateAttendance = updateAttendanceWithAudit;

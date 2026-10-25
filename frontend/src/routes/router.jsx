@@ -38,6 +38,7 @@ const Leaves = lazy(() => import('../pages/employee/dashboard/leaves'));
 const Settings = lazy(() => import('../pages/employee/dashboard/settings'));
 const EmployeeTasks = lazy(() => import('../pages/employee/dashboard/tasks'));
 const Home = lazy(() => import('../pages/home'));
+const MobileCheckIn = lazy(() => import('../pages/mobileCheckIn'));
 const Profile = lazy(() => import('../pages/profile'));
 
 const RouteLoading = () => (
@@ -90,7 +91,8 @@ const AppRouter = () => {
     <Suspense fallback={<RouteLoading />}>
       <Routes>
         {/* Public Routes */}
-        <Route path="/" element={<Login />} />
+        <Route path="/mobile-check-in" element={<MobileCheckIn />} />
+        <Route path="/" element={<Home />} />
         <Route path="/home" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />

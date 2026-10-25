@@ -24,6 +24,12 @@ const Tabs = ({ activeTab, setActiveTab }) => {
         Late Check-ins
       </button>
       <button
+        onClick={() => setActiveTab('corrections')}
+        className={baseClass + ' ' + (activeTab === 'corrections' ? activeClass : inactiveClass)}
+      >
+        Corrections
+      </button>
+      <button
         onClick={() => setActiveTab('absent')}
         className={`${baseClass} ${activeTab === 'absent' ? activeClass : inactiveClass}`}
       >

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import payrollRoutes from '../src/routes/payrollRoute.js';
 import Employee from '../src/models/employeeSchema.js';
 import Attendance from '../src/models/attendanceSchema.js';
@@ -18,6 +18,14 @@ import Leave from '../src/models/leaveSchema.js';
 import HolidayTemplate from '../src/models/holidayTemplateSchema.js';
 import TemplateAssignment from '../src/models/templateAssignmentSchema.js';
 import { buildCalculationBreakdown } from '../src/utils/payrollBreakdown.js';
+import { recomputePayrollForAttendanceChange } from '../src/controllers/payrollController.js';
+import { updatePayrollSettings } from '../src/controllers/adminController.js';
+import { calculatePayrollAmounts, payrollMoney } from '../src/utils/payrollCalculation.js';
+import loanRoutes from '../src/routes/loanAdvanceRoute.js';
+import salaryRoutes from '../src/routes/salaryRoute.js';
+import { payrollSalarySource } from '../src/utils/payrollSalarySource.js';
+import LeaveTemplate from '../src/models/leaveTemplateSchema.js';
+import LeaveTemplateAssignment from '../src/models/leaveTemplateAssignmentSchema.js';
 
 let database, server, base, employee, headers;
 const oldSecret = process.env.JWT_ACCESS_SECRET;
@@ -37,7 +45,7 @@ const snapshotDatabase = async () => {
 
 beforeAll(async () => {
   // All writes in this suite target an isolated temporary MongoDB, never MONGO_URL.
-  database = await MongoMemoryServer.create();
+  database = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(database.getUri());
   process.env.JWT_ACCESS_SECRET = 'isolated-payroll-test';
   headers = {
@@ -46,12 +54,18 @@ beforeAll(async () => {
   const app = express();
   app.use(express.json());
   app.use('/payroll', payrollRoutes);
+  app.use('/loan-advances', loanRoutes);
+  app.use('/salary', salaryRoutes);
   server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://127.0.0.1:${server.address().port}/payroll`;
 }, 180000);
 
 beforeEach(async () => {
+  // Isolate authenticated rate-limit buckets as well as database fixtures.
+  headers = {
+    Authorization: `Bearer ${jwt.sign({ _id: new mongoose.Types.ObjectId().toString(), role: 'admin' }, process.env.JWT_ACCESS_SECRET)}`,
+  };
   await Promise.all(Object.values(mongoose.models).map((model) => model.deleteMany({})));
   employee = await Employee.create({
     name: 'Payroll Test',
@@ -133,12 +147,562 @@ beforeEach(async () => {
   });
 });
 
+const assertFinancialViews = async (month = 9, year = 2026, adjustments = {}) => {
+  const processed = await request(`/process/${employee._id}`, {
+    month,
+    year,
+    status: 'unpaid',
+    confirmEarlyProcessing: true,
+    ...adjustments,
+  });
+  expect(processed.status).toBe(200);
+  const { payroll } = await processed.json();
+  const rows = await (
+    await request(`/?month=${month}&year=${year}&includePreview=true&all=true`)
+  ).json();
+  const row = rows.payrolls.find(
+    (item) => String(item.employee?._id || item.employee) === String(employee._id)
+  );
+  const { breakdown } = await (
+    await request(`/breakdown/${employee._id}?month=${month}&year=${year}`)
+  ).json();
+  const amounts = calculatePayrollAmounts(row);
+  const adjustment = payrollMoney(row.totalSalary - amounts.netPay);
+  const components = {
+    ...amounts,
+    totalSalary: row.totalSalary,
+    netPayAdjustment: adjustment,
+    penalties: row.penalties,
+    loanAmount: row.loanAmount,
+    professionalTax: row.professionalTax,
+    extraAmount: row.extraAmount,
+    leaveEncashmentAmount: row.leaveEncashmentAmount,
+  };
+  for (const [key, total] of Object.entries(components)) {
+    if (key === 'paidLeavePay' || key === 'netPay') continue;
+    expect(breakdown.components[key].amountTotal).toBe(payrollMoney(total));
+  }
+  expect(breakdown.components.paidLeaves.amountTotal).toBe(amounts.paidLeavePay);
+  for (const component of Object.values(breakdown.components)) {
+    expect(
+      payrollMoney(component.items.reduce((sum, item) => sum + Number(item.amount || 0), 0))
+    ).toBe(component.amountTotal);
+  }
+  expect(payrollMoney(amounts.grossPay - amounts.deductions + adjustment)).toBe(row.totalSalary);
+  const before = await snapshotDatabase();
+  for (const format of ['compact', 'full']) {
+    const { payslipHtml } = await (
+      await request(`/payslip/preview/${employee._id}`, {
+        month,
+        year,
+        confirmPreview: true,
+        format,
+      })
+    ).json();
+    expect(payslipHtml).toContain(`Gross Salary</td><td>${amounts.grossPay.toFixed(2)}`);
+    expect(payslipHtml).toContain(`Total Deductions</td><td>${amounts.deductions.toFixed(2)}`);
+    expect(payslipHtml).toContain(`Net Salary</td><td class="total">${row.totalSalary.toFixed(2)}`);
+    if (adjustment)
+      expect(payslipHtml).toContain(`Net Pay Adjustment</td><td>${adjustment.toFixed(2)}`);
+  }
+  expect(await snapshotDatabase()).toBe(before);
+  const official = await (await request(`/payslip/${payroll._id}`)).json();
+  expect(official.payslipHtml).toContain(
+    `Net Salary</td><td class="total">${row.totalSalary.toFixed(2)}`
+  );
+  const salary = await Salary.findById(payroll.salaryRecord).lean();
+  expect(salary.totalSalary).toBe(row.totalSalary);
+  expect(salary.deductions).toBe(amounts.deductions);
+  return row;
+};
+
+test('Sunday compensation is credited exactly once before and after repeated processing', async () => {
+  await Attendance.create({
+    employee: employee._id,
+    employeeEmail: employee.email,
+    date: day(6),
+    checkInTime: day(6),
+    checkOutTime: new Date(day(6).getTime() + 480 * 60000),
+    totalWorkingTime: 480,
+  });
+  const row = await assertFinancialViews();
+  expect(row.extraAmount).toBe(1150);
+  expect(row.totalSalary).toBe(5200);
+  const preview = (
+    await (await request(`/preview?month=9&year=2026&employeeId=${employee._id}`)).json()
+  ).payrolls[0];
+  expect(preview.extraAmount).toBe(row.extraAmount);
+  expect(preview.totalSalary).toBe(row.totalSalary);
+  const again = await assertFinancialViews();
+  expect(again.totalSalary).toBe(row.totalSalary);
+  expect(await ExtraAllowance.countDocuments({ reference: 'Compensation', status: 'active' })).toBe(
+    1
+  );
+});
+
+test('final loan principal and same-month advances are recovered once across every view', async () => {
+  await LoanAdvance.deleteMany({});
+  await LoanAdvance.create({
+    employee: employee._id,
+    type: 'loan',
+    amount: 1000,
+    transactionDate: '2026-06-01T04:00:00Z',
+    installmentType: 'monthly',
+    monthlyInstallment: 300,
+  });
+  await LoanAdvance.create({
+    employee: employee._id,
+    type: 'advance',
+    amount: 500,
+    transactionDate: day(1),
+  });
+  await LoanAdvance.create({
+    employee: employee._id,
+    type: 'loan',
+    amount: 999,
+    transactionDate: day(1),
+    status: 'cancelled',
+    monthlyInstallment: 999,
+  });
+  const row = await assertFinancialViews();
+  expect(row.loanAmount).toBe(600);
+  expect(row.totalSalary).toBe(3800);
+});
+
+test('mixed paid leave crossing payroll months is split proportionally without duplicating its quota', async () => {
+  await Leave.deleteMany({});
+  await Leave.create({
+    employee: employee._id,
+    employeeEmail: employee.email,
+    status: 'approved',
+    startDate: '2026-09-29T04:00:00Z',
+    endDate: '2026-10-02T04:00:00Z',
+    reason: 'Cross-month leave',
+    paidDays: 2,
+    unpaidDays: 2,
+    isPaidLeave: true,
+  });
+  const september = await assertFinancialViews(9, 2026);
+  const october = await assertFinancialViews(10, 2026);
+  expect(september.paidLeaves).toBe(1);
+  expect(october.paidLeaves).toBe(1);
+  expect(october.unpaidDays).toBe(26);
+  expect(october.totalSalary).toBe(562.96);
+  const detail = await (await request(`/breakdown/${employee._id}?month=10&year=2026`)).json();
+  expect(detail.breakdown.components.paidLeaves.items[0]).toMatchObject({
+    quantity: 1,
+    allocationMethod: 'proportional_by_month',
+    totalPaidDays: 2,
+    totalEligibleDays: 4,
+  });
+});
+
+test('leave encashment uses the previous IST month and is credited once on repeated calculations', async () => {
+  const template = await LeaveTemplate.create({
+    name: 'Annual encashment',
+    effectiveDate: '2026-01-01',
+    autoAllocationCount: 2,
+    autoAllocationPeriod: 'monthly',
+    carryForwardCount: 0,
+    carryForwardPeriod: 'monthly',
+    encashmentAllowed: true,
+  });
+  await LeaveTemplateAssignment.create({ employee: employee._id, template: template._id });
+  await Leave.create({
+    employee: employee._id,
+    employeeEmail: employee.email,
+    template: template._id,
+    isTemplateBased: true,
+    status: 'approved',
+    paidDays: 1,
+    quotaDaysUsed: 1,
+    isPaidLeave: true,
+    startDate: '2026-08-15T04:00:00Z',
+    endDate: '2026-08-15T04:00:00Z',
+    reason: 'Previous month quota used',
+  });
+  const first = await assertFinancialViews();
+  expect(first.leaveEncashmentAmount).toBe(1000);
+  expect(first.extraAmount).toBe(150);
+  expect(first.totalSalary).toBe(5200);
+  const again = await assertFinancialViews();
+  expect(again.totalSalary).toBe(first.totalSalary);
+  expect(
+    await ExtraAllowance.countDocuments({ reference: 'Leave Encashment', status: 'active' })
+  ).toBe(1);
+  const preview = (
+    await (await request(`/preview?month=9&year=2026&employeeId=${employee._id}`)).json()
+  ).payrolls[0];
+  expect(preview.leaveEncashmentAmount).toBe(first.leaveEncashmentAmount);
+  expect(preview.extraAmount).toBe(150);
+});
+
+test('unpaid and pending leave never become paid earnings and their reductions stay explained', async () => {
+  await Leave.deleteMany({});
+  const leave = await Leave.create({
+    employee: employee._id,
+    employeeEmail: employee.email,
+    status: 'approved',
+    paidDays: 0,
+    unpaidDays: 2,
+    isPaidLeave: false,
+    startDate: day(7),
+    endDate: day(8),
+    reason: 'Approved unpaid leave',
+  });
+  const unpaid = await assertFinancialViews();
+  expect(unpaid.paidLeaves).toBe(0);
+  expect(unpaid.totalSalary).toBe(3200);
+  const detail = await (await request(`/breakdown/${employee._id}?month=9&year=2026`)).json();
+  expect(
+    detail.breakdown.components.unpaidDays.items.some((item) =>
+      item.reason.includes('Approved unpaid leave')
+    )
+  ).toBe(true);
+  await Leave.updateOne(
+    { _id: leave._id },
+    { $set: { status: 'pending', isPaidLeave: true, paidDays: 2 } }
+  );
+  const pending = await assertFinancialViews();
+  expect(pending.paidLeaves).toBe(0);
+  expect(pending.totalSalary).toBe(3200);
+});
+
+test('zero overtime wage multipliers stay zero and professional tax is applied only by the existing threshold', async () => {
+  await Salary.updateOne(
+    {},
+    { $set: { baseSalary: 12000, contractBaseSalary: 12000, totalSalary: 12000 } }
+  );
+  const belowThreshold = await assertFinancialViews();
+  expect(belowThreshold.professionalTax).toBe(0);
+  expect(belowThreshold.totalSalary).toBe(1976.92);
+  await PayrollSettings.updateOne(
+    {},
+    { $set: { 'overtime.rateBasis': 'daily_wage', 'overtime.dailyWageMultiplier': 0 } }
+  );
+  const zeroOvertime = await assertFinancialViews(9, 2026, {
+    overtimeHours: 10,
+    recalculateFromSource: true,
+  });
+  expect(zeroOvertime.overtimeAmount).toBe(0);
+  expect(zeroOvertime.overtimeRate).toBe(0);
+  expect(zeroOvertime.totalSalary).toBe(1876.92);
+});
+
+test('manual unpaid days adjust earned full days and manual net pay is explicitly reconciled', async () => {
+  const absent = await assertFinancialViews(9, 2026, {
+    unpaidDays: 22,
+    recalculateFromSource: true,
+  });
+  expect(absent.fullDays).toBe(2);
+  expect(absent.unpaidDays).toBe(22);
+  expect(absent.totalSalary).toBe(3200);
+  const overridden = await assertFinancialViews(9, 2026, { netPay: 3000 });
+  const detail = await (await request(`/breakdown/${employee._id}?month=9&year=2026`)).json();
+  expect(overridden.totalSalary).toBe(3000);
+  expect(detail.breakdown.components.netPayAdjustment.amountTotal).toBe(-200);
+});
+
+test('invalid manual amounts and inconsistent attendance totals are rejected without writes', async () => {
+  const before = await snapshotDatabase();
+  for (const changes of [
+    { penalties: -1 },
+    { loanAmount: 'NaN' },
+    { netPay: 'Infinity' },
+    { fullDays: 1, halfDays: 1, paidLeaves: 1, unpaidDays: 1 },
+  ]) {
+    const response = await request(`/process/${employee._id}`, {
+      month: 9,
+      year: 2026,
+      ...changes,
+    });
+    expect(response.status).toBe(400);
+    expect(await snapshotDatabase()).toBe(before);
+  }
+  expect((await request(`/process/${employee._id}`, { month: 13, year: 2026 })).status).toBe(400);
+});
+
+test('a positive loan requires a nonzero repayment schedule, while cancellation remains possible', async () => {
+  const url = base.replace('/payroll', '/loan-advances');
+  const before = await snapshotDatabase();
+  const invalid = await fetch(url, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      employeeId: employee._id,
+      type: 'loan',
+      amount: 1000,
+      transactionDate: day(1),
+      monthlyInstallment: 0,
+    }),
+  });
+  expect(invalid.status).toBe(400);
+  expect(await snapshotDatabase()).toBe(before);
+  const loan = await LoanAdvance.findOne();
+  const update = await fetch(`${url}/${loan._id}`, {
+    method: 'PUT',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ monthlyInstallment: 0 }),
+  });
+  expect(update.status).toBe(400);
+  const cancel = await fetch(`${url}/${loan._id}`, {
+    method: 'PUT',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'cancelled' }),
+  });
+  expect(cancel.status).toBe(200);
+});
+
+test('future salary revisions never set the wage for an earlier payroll month', async () => {
+  const future = await Salary.create({
+    employee: employee._id,
+    employeeName: employee.name,
+    employeeEmail: employee.email,
+    baseSalary: 32000,
+    totalSalary: 32000,
+    effectiveFrom: '2026-11-01',
+    salaryMonth: 11,
+    salaryYear: 2026,
+  });
+  const september = await assertFinancialViews();
+  expect(september.baseSalary).toBe(26000);
+  const revision = await Salary.create({
+    employee: employee._id,
+    employeeName: employee.name,
+    employeeEmail: employee.email,
+    baseSalary: 28000,
+    totalSalary: 28000,
+    effectiveFrom: '2026-09-01',
+    salaryMonth: 9,
+    salaryYear: 2026,
+  });
+  const revised = await assertFinancialViews(9, 2026, { recalculateFromSource: true });
+  expect(revised.baseSalary).toBe(28000);
+  expect(String(revised.salarySource.salaryId)).toBe(String(revision._id));
+  expect(String((await payrollSalarySource(employee._id, 11, 2026))._id)).toBe(String(future._id));
+});
+
+test('legacy salary actions share canonical deductions and cannot overwrite payroll-linked salary figures', async () => {
+  const url = base.replace('/payroll', '/salary');
+  const jsonHeaders = { ...headers, 'Content-Type': 'application/json' };
+  const response = await fetch(`${url}/deductions`, {
+    method: 'POST',
+    headers: jsonHeaders,
+    body: JSON.stringify({
+      employeeId: employee._id,
+      baseSalary: 26000,
+      bonuses: 100,
+      workingDaysInMonth: 26,
+      month: 9,
+      year: 2026,
+    }),
+  });
+  expect(response.status).toBe(201);
+  const { salary, payroll } = await response.json();
+  expect(payroll.totalSalary).toBe(4300);
+  expect(salary.totalSalary).toBe(4300);
+  expect(payroll.penalties).toBe(150);
+  expect(payroll.loanAmount).toBe(200);
+  expect(payroll.professionalTax).toBe(200);
+  // Some legacy records share a salary copy across months. The salary's own
+  // declared period must win over an unrelated newer linked payroll.
+  await Payroll.create({
+    employee: employee._id,
+    month: 10,
+    year: 2026,
+    status: 'paid',
+    salaryRecord: salary._id,
+    fullDays: 20,
+    dailyWage: 1000,
+    totalSalary: 19000,
+    penalties: 1000,
+  });
+  const before = await snapshotDatabase();
+  for (const [method, path, body] of [
+    ['PATCH', `/${salary._id}`, { deductions: 0 }],
+    ['DELETE', `/${salary._id}`, null],
+    ['POST', `/generate/${employee._id}`, { month: 9, year: 2026, baseSalary: 99999 }],
+  ]) {
+    const rejected = await fetch(`${url}${path}`, {
+      method,
+      headers: jsonHeaders,
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    expect(rejected.status).toBe(409);
+    expect(await snapshotDatabase()).toBe(before);
+  }
+  await Salary.updateOne(
+    { _id: salary._id },
+    { $set: { totalSalary: 99999, 'payrollBreakdown.penalties': 0, payslipStatus: 'generated' } }
+  );
+  const staleBefore = await snapshotDatabase();
+  const html = await (await fetch(`${url}/payslip-html/${salary._id}`, { headers })).json();
+  expect(html.payslipHtml).toContain('Net Salary</td><td class="total">4300.00');
+  expect(html.payslipHtml).toContain('Penalties</td><td>150.00');
+  const deductions = await (await fetch(`${url}/deductions/${salary._id}`, { headers })).json();
+  expect(deductions.deductions.totalDeductions).toBe(550);
+  expect(deductions.deductions.lateComingDeductions).toBe(150);
+  expect(deductions.deductions.earningsReductions.alreadyIncludedInWorkedPay).toBe(true);
+  const listed = await (await fetch(`${url}/find/${employee._id}`, { headers })).json();
+  expect(listed.salaries.find((item) => item._id === salary._id).totalSalary).toBe(4300);
+  const employeeHeaders = {
+    Authorization: `Bearer ${jwt.sign({ _id: String(employee._id), role: 'employee' }, process.env.JWT_ACCESS_SECRET)}`,
+  };
+  const own = await (await fetch(`${url}/my-payslips`, { headers: employeeHeaders })).json();
+  expect(own.salaries.find((item) => item._id === salary._id).totalSalary).toBe(4300);
+  expect(await snapshotDatabase()).toBe(staleBefore);
+});
+
 afterAll(async () => {
   if (server) await new Promise((resolve) => server.close(resolve));
   await mongoose.disconnect();
   if (database) await database.stop();
   if (oldSecret === undefined) delete process.env.JWT_ACCESS_SECRET;
   else process.env.JWT_ACCESS_SECRET = oldSecret;
+});
+
+test('automatic recalculation refreshes old zero deductions but preserves explicit manual overrides', async () => {
+  await Payroll.create({
+    employee: employee._id,
+    month: 9,
+    year: 2026,
+    status: 'unpaid',
+    penalties: 0,
+    loanAmount: 0,
+    totalSalary: 0,
+  });
+  const updated = await recomputePayrollForAttendanceChange({
+    employeeId: employee._id,
+    month: 9,
+    year: 2026,
+  });
+  expect(updated.penalties).toBe(150);
+  expect(updated.loanAmount).toBe(200);
+  await request(`/process/${employee._id}`, {
+    month: 9,
+    year: 2026,
+    penalties: 0,
+    loanAmount: 0,
+    fullDays: 2,
+    status: 'unpaid',
+  });
+  const manual = await recomputePayrollForAttendanceChange({
+    employeeId: employee._id,
+    month: 9,
+    year: 2026,
+  });
+  expect(manual.penalties).toBe(0);
+  expect(manual.loanAmount).toBe(0);
+  expect(manual.fullDays).toBe(2);
+});
+
+test('grouped late deductions reconcile across current details, payroll rows, processing and payslips', async () => {
+  const settingsResponse = {
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(data) {
+      this.data = data;
+      return this;
+    },
+  };
+  await updatePayrollSettings(
+    {
+      body: {
+        penalties: {
+          chargeMode: 'per_block',
+          blockSize: 3,
+          blockDayFraction: 0.5,
+        },
+      },
+    },
+    settingsResponse
+  );
+  expect(settingsResponse.statusCode).toBe(200);
+  expect(settingsResponse.data.settings.penalties.chargeMode).toBe('per_block');
+  for (const date of [8, 9, 10, 11])
+    await LateCheckIn.create({
+      employee: employee._id,
+      employeeEmail: employee.email,
+      date: day(date),
+      lateByMinutes: 20,
+      predefinedCheckInTime: '09:30',
+      actualCheckInTime: day(date),
+    });
+  const saved = await Payroll.create({
+    employee: employee._id,
+    month: 9,
+    year: 2026,
+    status: 'unpaid',
+    baseSalary: 26000,
+    dailyWage: 1000,
+    penalties: 0,
+    loanAmount: 0,
+    totalSalary: 4500,
+  });
+  const before = await snapshotDatabase();
+  const row = (
+    await (await request(`/preview?month=9&year=2026&employeeId=${employee._id}`)).json()
+  ).payrolls[0];
+  const { breakdown } = await (
+    await request(`/breakdown/${employee._id}?month=9&year=2026&source=current`)
+  ).json();
+  expect(row.penalties).toBe(1000);
+  expect(row.loanAmount).toBe(200);
+  expect(row.totalSalary).toBe(3350);
+  expect(breakdown.rules.penaltySummary).toMatchObject({
+    grouped: true,
+    units: 2,
+    pending: 2,
+    amount: 1000,
+  });
+  expect(
+    breakdown.components.penalties.items.filter((item) => item.amount > 0).map((item) => item.date)
+  ).toEqual(['2026-09-04', '2026-09-09']);
+  expect(breakdown.components.penalties.amountTotal).toBe(row.penalties);
+  expect(breakdown.components.totalSalary.amountTotal).toBe(row.totalSalary);
+  for (const format of ['compact', 'full']) {
+    const { payslipHtml } = await (
+      await request(`/payslip/preview/${employee._id}`, {
+        month: 9,
+        year: 2026,
+        confirmPreview: true,
+        recalculateFromSource: true,
+        format,
+      })
+    ).json();
+    expect(payslipHtml).toContain('Penalties</td><td>1000.00');
+    expect(payslipHtml).toContain('Loan / Advance</td><td>200.00');
+    expect(payslipHtml).toContain('Net Salary</td><td class="total">3350.00');
+    expect(payslipHtml).toContain('PREVIEW — NOT FOR PAYMENT');
+  }
+  expect(await snapshotDatabase()).toBe(before);
+  const result = await (
+    await request(`/process/${employee._id}`, {
+      month: 9,
+      year: 2026,
+      recalculateFromSource: true,
+      status: 'unpaid',
+    })
+  ).json();
+  expect(result.payroll.totalSalary).toBe(row.totalSalary);
+  expect(result.payroll.calculationBreakdown.overrides || {}).toEqual({});
+  const table = await (await request('/?month=9&year=2026&includePreview=true&all=true')).json();
+  expect(table.payrolls.find((item) => item._id === String(saved._id)).penalties).toBe(1000);
+  await Salary.updateOne(
+    { _id: result.payroll.salaryRecord },
+    {
+      $set: {
+        totalSalary: 99999,
+        'payrollBreakdown.penalties': 0,
+        'payrollBreakdown.loanAmount': 0,
+      },
+    }
+  );
+  const official = await (await request(`/payslip/${saved._id}`)).json();
+  expect(official.payslipHtml).toContain('Penalties</td><td>1000.00');
+  expect(official.payslipHtml).toContain('Net Salary</td><td class="total">3350.00');
 });
 
 test('dated evidence explains existing earnings and charges and reconciles every component', async () => {
@@ -229,6 +793,7 @@ test('processing captures an immutable breakdown, saved preview ignores override
       format,
       netPay: 9999999,
       penalties: 9999999,
+      recalculateFromSource: format === 'full',
     });
     expect(response.status).toBe(200);
     const { payslipHtml } = await response.json();

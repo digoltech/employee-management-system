@@ -35,6 +35,25 @@ export const mergePayrollRows = (saved, previews) => {
   return rows;
 };
 
+export const payrollAdjustments = (row, form) => {
+  const changes = {};
+  for (const field of [
+    'fullDays',
+    'halfDays',
+    'paidLeaves',
+    'unpaidDays',
+    'overtimeHours',
+    'penalties',
+    'loanAmount',
+    'extraAmount',
+  ]) {
+    if (Number(form[field] || 0) !== Number(row[field] || 0))
+      changes[field] = Number(form[field] || 0);
+  }
+  if (form.netPay !== '' && form.netPay != null) changes.netPay = Number(form.netPay);
+  return changes;
+};
+
 export const filterPayrollRecords = (payrolls, employees, filters) => {
   const query = filters.searchQuery.trim().toLowerCase();
   return payrolls.filter(payroll => {

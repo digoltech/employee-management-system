@@ -2,7 +2,7 @@ import ExtraAllowance from '../models/extraAllowanceSchema.js';
 import Attendance from '../models/attendanceSchema.js';
 import Employee from '../models/employeeSchema.js';
 import Payroll from '../models/payrollSchema.js';
-import { syncSundayCompensationForAttendanceChange } from './payrollController.js';
+import { syncSundayCompensationForAttendanceChange } from '../services/payrollEngine.js';
 import { toIstDate } from '../utils/timezoneUtils.js';
 
 const isPayrollPaidForTransactionMonth = async (employeeId, transactionDate) => {

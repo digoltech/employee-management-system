@@ -1,10 +1,18 @@
 import mongoose from 'mongoose';
 import Salary from '../models/salarySchema.js';
 import Employee from '../models/employeeSchema.js';
-import Attendance from '../models/attendanceSchema.js';
+import Payroll from '../models/payrollSchema.js';
 import PayslipSettings from '../models/payslipSettingsSchema.js';
 import sendEmail from '../services/sendEmail.js';
 import { generatePayslipHtml, getDefaultPayslipSettings } from '../utils/payslipUtils.js';
+import { calculatePayrollAmounts, payrollMoney } from '../utils/payrollCalculation.js';
+import { createPayrollFromSalaryRequest } from '../services/payrollEngine.js';
+import { toIstDate } from '../utils/timezoneUtils.js';
+import {
+  payrollForSalary,
+  salaryPayrollView,
+  payrollSalaryViews,
+} from '../utils/payrollSalaryView.js';
 
 const resolvePayslipSettings = async () => {
   let settings = await PayslipSettings.findOne();
@@ -195,6 +203,28 @@ export const generatePayslip = async (req, res) => {
 
     const normalized = normalizeSalaryValues({ baseSalary, bonuses, deductions });
 
+    if (salary && String(salary.employee) !== String(employeeId))
+      return res.status(404).json({ message: 'Salary record not found for this employee' });
+    const payroll = salary
+      ? await payrollForSalary(salary)
+      : await Payroll.findOne({
+          employee: employeeId,
+          month: payslipMonth,
+          year: payslipYear,
+        }).lean();
+    if (
+      payroll &&
+      (baseSalary !== undefined ||
+        bonuses !== undefined ||
+        deductions !== undefined ||
+        payroll.month !== payslipMonth ||
+        payroll.year !== payslipYear)
+    )
+      return res.status(409).json({
+        message:
+          'Use Payroll Management to change payroll amounts or periods. The payslip uses saved payroll figures.',
+      });
+
     if (!salary) {
       if (!normalized.baseSalary) {
         return res
@@ -252,6 +282,7 @@ export const generatePayslip = async (req, res) => {
       employee,
       settings: salary.payslipSnapshot,
       template: selectedTemplate,
+      payroll,
     });
 
     if (sendByEmail) {
@@ -268,7 +299,7 @@ export const generatePayslip = async (req, res) => {
       message: sendByEmail
         ? 'Payslip generated and emailed successfully'
         : 'Payslip generated successfully',
-      salary,
+      salary: salaryPayrollView(salary, payroll),
       payslipHtml,
     });
   } catch (err) {
@@ -304,7 +335,8 @@ export const sendPayslipEmail = async (req, res) => {
       ? salary.payslipSnapshot
       : (await resolvePayslipSettings()).toObject();
 
-    const payslipHtml = generatePayslipHtml({ salary, employee, settings, template });
+    const payroll = await payrollForSalary(salary);
+    const payslipHtml = generatePayslipHtml({ salary, employee, settings, template, payroll });
     await sendEmail(
       employee.email,
       `Payslip - ${salary.salaryMonth}/${salary.salaryYear}`,
@@ -352,7 +384,8 @@ export const getPayslipHtmlBySalaryId = async (req, res) => {
       ? salary.payslipSnapshot
       : (await resolvePayslipSettings()).toObject();
 
-    const payslipHtml = generatePayslipHtml({ salary, employee, settings, template });
+    const payroll = await payrollForSalary(salary);
+    const payslipHtml = generatePayslipHtml({ salary, employee, settings, template, payroll });
 
     return res.status(200).json({ message: 'Payslip fetched successfully', payslipHtml });
   } catch (error) {
@@ -369,7 +402,12 @@ export const getAllSalaries = async (req, res) => {
     const salaries = await Salary.find({ employee: { $in: activeIds } })
       .populate('employee', 'name email')
       .sort({ paymentDate: -1, createdAt: -1 });
-    return res.status(200).json({ message: 'Salaries fetched successfully', salaries });
+    return res
+      .status(200)
+      .json({
+        message: 'Salaries fetched successfully',
+        salaries: await payrollSalaryViews(salaries),
+      });
   } catch (err) {
     return res.status(500).json({ message: 'Error fetching salaries', error: err.message });
   }
@@ -392,7 +430,12 @@ export const getSalaryByEmployee = async (req, res) => {
       return res.status(404).json({ message: 'No salary records found for this employee' });
     }
 
-    return res.status(200).json({ message: 'Salaries fetched successfully', salaries });
+    return res
+      .status(200)
+      .json({
+        message: 'Salaries fetched successfully',
+        salaries: await payrollSalaryViews(salaries),
+      });
   } catch (err) {
     return res.status(500).json({ message: 'Error fetching salaries', error: err.message });
   }
@@ -408,7 +451,12 @@ export const getMyPayslips = async (req, res) => {
       }
     );
 
-    return res.status(200).json({ message: 'Payslips fetched successfully', salaries });
+    return res
+      .status(200)
+      .json({
+        message: 'Payslips fetched successfully',
+        salaries: await payrollSalaryViews(salaries),
+      });
   } catch (error) {
     return res.status(500).json({ message: 'Error fetching payslips', error: error.message });
   }
@@ -424,6 +472,11 @@ export const updateSalary = async (req, res) => {
     if (!salary) {
       return res.status(404).json({ message: 'Salary record not found' });
     }
+    if (await Payroll.exists({ salaryRecord: salary._id }))
+      return res.status(409).json({
+        message:
+          'This salary is linked to payroll. Add a salary revision for contract changes, or recalculate unpaid payroll in Payroll Management.',
+      });
 
     const parsedBase = parseMoneyField(baseSalary, { field: 'Base salary', min: 1 });
     const parsedBonuses = parseMoneyField(bonuses, { field: 'Bonuses', min: 0 });
@@ -471,6 +524,8 @@ export const deleteSalary = async (req, res) => {
   try {
     const { salaryId } = req.params;
 
+    if (await Payroll.exists({ salaryRecord: salaryId }))
+      return res.status(409).json({ message: 'Cannot delete a salary linked to payroll.' });
     const salary = await Salary.findByIdAndDelete(salaryId);
     if (!salary) {
       return res.status(404).json({ message: 'Salary record not found' });
@@ -490,6 +545,26 @@ export const getSalaryDeductions = async (req, res) => {
     const salary = await Salary.findById(salaryId);
     if (!salary) {
       return res.status(404).json({ message: 'Salary record not found' });
+    }
+    const payroll = await payrollForSalary(salary);
+    if (payroll) {
+      const amounts = calculatePayrollAmounts(payroll);
+      return res.status(200).json({
+        message: 'Payroll deductions fetched successfully',
+        deductions: {
+          lateComingDeductions: payroll.penalties,
+          loanAmount: payroll.loanAmount,
+          professionalTax: payroll.professionalTax,
+          totalDeductions: amounts.deductions,
+          absenceDeductions: 0,
+          earningsReductions: {
+            halfDays: payrollMoney(payroll.halfDays * payroll.dailyWage * 0.5),
+            unpaidDays: payrollMoney(payroll.unpaidDays * payroll.dailyWage),
+            alreadyIncludedInWorkedPay: true,
+          },
+          netPayAdjustment: payrollMoney(payroll.totalSalary - amounts.netPay),
+        },
+      });
     }
 
     return res.status(200).json({
@@ -531,48 +606,24 @@ export const addSalaryWithDeductions = async (req, res) => {
       return res.status(404).json({ message: 'Employee not found' });
     }
 
-    const startDate = new Date(new Date().setDate(1));
-    const endDate = new Date(new Date().setMonth(new Date().getMonth() + 1, 0));
-
-    const attendances = await Attendance.find({
-      employee: employeeId,
-      date: { $gte: startDate, $lte: endDate },
-    });
-
-    let lateComingDeductions = 0;
-    const absences = parsedWorkingDays - attendances.length;
-
-    attendances.forEach((record) => {
-      if (record.checkInTime) {
-        const checkInHour = new Date(record.checkInTime).getHours();
-        const lateBy = Math.max(0, checkInHour - 9);
-        lateComingDeductions += lateBy * 10;
-      }
-    });
-
-    const absenceDeductions = (parsedBase.value / parsedWorkingDays) * absences;
-    const totalDeductions = lateComingDeductions + absenceDeductions;
-
-    const salary = new Salary({
-      employee: employeeId,
-      employeeName: employee.name,
-      employeeEmail: employee.email,
+    const today = toIstDate(new Date());
+    const payroll = await createPayrollFromSalaryRequest({
+      employee,
+      month: Number(req.body.month ?? today.getUTCMonth() + 1),
+      year: Number(req.body.year ?? today.getUTCFullYear()),
       baseSalary: parsedBase.value,
-      bonuses: parsedBonuses.value ?? 0,
-      deductions: totalDeductions,
-      lateComingDeductions,
-      absenceDeductions,
-      totalSalary: parsedBase.value + (parsedBonuses.value ?? 0) - totalDeductions,
-      salaryMonth: new Date().getMonth() + 1,
-      salaryYear: new Date().getFullYear(),
+      bonus: parsedBonuses.value ?? 0,
+      processedBy: req.user?._id,
+      confirmEarlyProcessing: req.body.confirmEarlyProcessing === true,
     });
-
-    await salary.save();
-
-    return res.status(201).json({ message: 'Salary with deductions added successfully', salary });
-  } catch (err) {
+    const salary = await Salary.findById(payroll.salaryRecord);
     return res
-      .status(500)
-      .json({ message: 'Error adding salary with deductions', error: err.message });
+      .status(201)
+      .json({ message: 'Salary with payroll deductions added successfully', salary, payroll });
+  } catch (err) {
+    return res.status(err.statusCode || 500).json({
+      message: err.statusCode ? err.message : 'Error adding salary with deductions',
+      error: err.message,
+    });
   }
 };

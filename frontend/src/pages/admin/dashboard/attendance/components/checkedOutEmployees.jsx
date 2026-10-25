@@ -14,7 +14,7 @@ const CheckedOutEmployees = ({ selectedDate }) => {
 
   const formatDate = date => {
     if (date instanceof Date) {
-      return date.toISOString().split('T')[0];
+      return date.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
     }
     return date;
   };
@@ -23,6 +23,7 @@ const CheckedOutEmployees = ({ selectedDate }) => {
     if (!timeString || timeString === 'N/A') return 'N/A';
     try {
       return new Date(timeString).toLocaleTimeString('en-IN', {
+        timeZone: 'Asia/Kolkata',
         hour: '2-digit',
         minute: '2-digit',
         hour12: true,

@@ -26,6 +26,13 @@ const payrollSettingsSchema = new mongoose.Schema(
       },
     },
     penalties: {
+      chargeMode: {
+        type: String,
+        enum: ['per_occurrence', 'per_block'],
+        default: 'per_occurrence',
+      },
+      blockSize: { type: Number, default: 3, min: 1, validate: Number.isInteger },
+      blockDayFraction: { type: Number, default: 0.5, min: 0 },
       enabled: {
         type: Boolean,
         default: true,

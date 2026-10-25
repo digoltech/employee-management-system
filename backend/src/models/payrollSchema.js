@@ -25,6 +25,11 @@ const payrollSchema = new mongoose.Schema(
     paidLeaves: Number,
     unpaidDays: Number,
     baseSalary: Number,
+    salarySource: {
+      salaryId: mongoose.Schema.Types.ObjectId,
+      effectiveFrom: Date,
+      manualContractSalary: Boolean,
+    },
     dailyWage: Number,
     overtimeHours: {
       type: Number,
@@ -34,6 +39,7 @@ const payrollSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    overtimeRate: Number,
     penalties: {
       type: Number,
       default: 0,

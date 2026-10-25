@@ -1,3 +1,4 @@
+import { isEmployeeEligible } from '../utils/employeeEligibility.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
@@ -37,7 +38,7 @@ export const login = async (req, res) => {
 
     const user = employeeUser || adminUser;
     if (!user) return res.status(404).json({ message: 'User not found' });
-    if (employeeUser && ['relieved', 'deleting'].includes(employeeUser.employmentStatus)) {
+    if (employeeUser && !isEmployeeEligible(employeeUser)) {
       return res.status(403).json({ message: 'Employee account is inactive' });
     }
 
@@ -77,7 +78,7 @@ export const refreshAccessToken = async (req, res) => {
 
     const user = (await Admin.findById(payload._id)) || (await Employee.findById(payload._id));
     if (!user) return res.status(404).json({ message: 'User not found' });
-    if (user.role === 'employee' && ['relieved', 'deleting'].includes(user.employmentStatus)) {
+    if (user.role === 'employee' && !isEmployeeEligible(user)) {
       return res.status(403).json({ message: 'Employee account is inactive' });
     }
 

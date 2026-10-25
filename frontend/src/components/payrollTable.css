@@ -1,0 +1,32 @@
+/* Keep the ledger horizontally accessible when two frozen columns would fill
+   the entire phone viewport. Scope this override to the payroll table. */
+.payroll-table--summary {
+  min-width: 1120px;
+}
+.payroll-table--summary th,
+.payroll-table--summary td {
+  padding: 1rem 0.75rem;
+}
+.payroll-table--summary td:first-child {
+  min-width: 12rem;
+}
+.payroll-table--summary td:nth-child(2) {
+  min-width: 8rem;
+}
+.payroll-table--summary td:last-child button {
+  white-space: nowrap;
+}
+.payroll-table--summary td:last-child {
+  min-width: 10rem;
+}
+@media (max-width: 639px) {
+  .payroll-table.admin-sticky-columns th:nth-child(-n + 2),
+  .payroll-table.admin-sticky-columns td:nth-child(-n + 2) {
+    position: static;
+    left: auto;
+    min-width: 10rem;
+    width: auto;
+    max-width: 14rem;
+    white-space: normal;
+  }
+}

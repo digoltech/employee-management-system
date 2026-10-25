@@ -1,7 +1,10 @@
-import { calculatePayrollAmounts } from './payrollCalculation.js';
+import {
+  calculatePayrollAmounts,
+  calculateLatePenalty,
+  payrollMoney as money,
+} from './payrollCalculation.js';
 import { getIstDayKey, getIstDayOfWeek, getIstMonthRange, toIstDate } from './timezoneUtils.js';
 
-const money = (value) => Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
 const sum = (items, key) => items.reduce((total, item) => total + Number(item[key] || 0), 0);
 const dated = (date, reason, quantity, rate, sourceId, extra = {}) => ({
   date: date ? getIstDayKey(date) : null,
@@ -13,7 +16,7 @@ const dated = (date, reason, quantity, rate, sourceId, extra = {}) => ({
   ...extra,
 });
 
-// Shared with payroll calculation: preserve existing installment and completion rules.
+// Share the schedule with calculation and never recover more than the principal.
 export const loanContribution = (record, month, year) => {
   const date = record.transactionDate ? toIstDate(record.transactionDate) : null;
   if (!date) return { amount: 0, completed: false };
@@ -27,12 +30,19 @@ export const loanContribution = (record, month, year) => {
     Number(record.tenureMonths || 0) ||
     (record.amount && installment ? Math.ceil(record.amount / installment) : 0);
   if (months && target > start + months - 1) return { amount: 0, completed: true };
-  const amount =
+  const principal = money(record.amount);
+  const scheduled =
     record.installmentType === 'monthly'
       ? installment
       : record.installmentType === 'tenure' && record.tenureMonths
         ? Number(record.amount || 0) / record.tenureMonths
         : 0;
+  const installmentAmount = money(scheduled);
+  const remaining = money(principal - installmentAmount * (target - start));
+  const amount =
+    record.installmentType === 'tenure' && months && target === start + months - 1
+      ? Math.max(0, remaining)
+      : Math.min(installmentAmount, Math.max(0, remaining));
   return { amount, completed: false };
 };
 
@@ -51,6 +61,7 @@ const definitions = {
   grossPay: ['Gross earnings', 'currency'],
   deductions: ['Total deductions', 'currency'],
   totalSalary: ['Net pay', 'currency'],
+  netPayAdjustment: ['Net pay adjustment', 'currency'],
   baseSalary: ['Contract base salary', 'currency'],
   dailyWage: ['Daily wage', 'currency'],
 };
@@ -73,6 +84,43 @@ const targets = (values) => {
     workedDaysPay: [amounts.workedDaysPay, amounts.workedDaysPay],
     grossPay: [amounts.grossPay, amounts.grossPay],
     deductions: [amounts.deductions, amounts.deductions],
+    netPayAdjustment: [
+      money(Number(values.totalSalary || 0) - amounts.netPay),
+      money(Number(values.totalSalary || 0) - amounts.netPay),
+    ],
+  };
+};
+
+// Extend older immutable snapshots in memory only; preserve all saved evidence.
+export const withPayrollAdjustment = (breakdown, values) => {
+  if (!values || breakdown.components.netPayAdjustment) return breakdown;
+  const amount = money(Number(values.totalSalary || 0) - calculatePayrollAmounts(values).netPay);
+  return {
+    ...breakdown,
+    components: {
+      ...breakdown.components,
+      netPayAdjustment: {
+        label: 'Net pay adjustment',
+        unit: 'currency',
+        total: amount,
+        amountTotal: amount,
+        evidenceAmount: amount,
+        difference: 0,
+        quantityDifference: 0,
+        items: amount
+          ? [
+              {
+                date: null,
+                period: `${breakdown.year}-${String(breakdown.month).padStart(2, '0')}`,
+                reason: 'Saved net pay minus saved earnings and deductions',
+                quantity: 1,
+                rate: null,
+                amount,
+              },
+            ]
+          : [],
+      },
+    },
   };
 };
 
@@ -197,18 +245,41 @@ export const buildCalculationBreakdown = ({
     covered.add(getIstDayKey(record.date));
   }
   const { start, end } = getIstMonthRange(month, year);
-  for (const { leave, days } of paidLeaveEntries) {
+  for (const { leave, days, ...allocation } of paidLeaveEntries) {
+    if (days)
+      items.paidLeaves.push(
+        dated(
+          leave.startDate,
+          leave.reason || leave.templateName || 'Approved paid leave',
+          days,
+          daily,
+          leave._id,
+          {
+            endDate: getIstDayKey(leave.endDate),
+            reference: leave.leaveCategory || leave.leaveMode,
+            ...allocation,
+          }
+        )
+      );
+    if (Array.isArray(allocation.eligibleDateKeys)) {
+      allocation.eligibleDateKeys.forEach((date) => covered.add(date));
+      const unpaid = Math.max(0, Number(allocation.eligibleDaysInMonth || 0) - days);
+      if (unpaid)
+        items.unpaidDays.push({
+          date: null,
+          period,
+          reason: `Unpaid portion of approved leave: ${leave.reason || 'approved leave'}`,
+          quantity: unpaid,
+          rate: daily,
+          amount: money(unpaid * daily),
+          sourceId: String(leave._id),
+          ...allocation,
+          leaveStartDate: getIstDayKey(leave.startDate),
+          leaveEndDate: getIstDayKey(leave.endDate),
+        });
+      continue;
+    }
     if (!days) continue;
-    items.paidLeaves.push(
-      dated(
-        leave.startDate,
-        leave.reason || leave.templateName || 'Approved paid leave',
-        days,
-        daily,
-        leave._id,
-        { endDate: getIstDayKey(leave.endDate), reference: leave.leaveCategory || leave.leaveMode }
-      )
-    );
     // A paid-day allocation is not necessarily recorded per date. Never invent it.
     if (leave.isPaidLeave && days >= 1) {
       const cursor = new Date(Math.max(new Date(leave.startDate), start));
@@ -250,30 +321,39 @@ export const buildCalculationBreakdown = ({
     )
   );
   const penalties = payrollSettings?.penalties || {};
-  const allowed = Math.max(0, Number(penalties.allowedDays || 0));
-  const penaltyRate =
-    penalties.method === 'percentage'
-      ? daily * Number(penalties.dailyWageMultiplier || 0)
-      : Number(penalties.fixedPenaltyPerDay || 0);
-  items.penalties = lateRecords.map((record, index) =>
-    dated(
-      record.date,
+  const penaltySummary = calculateLatePenalty({
+    lateCount: lateRecords.length,
+    dailyWage: daily,
+    penalties,
+  });
+  const { allowed, rate: penaltyRate, grouped, blockSize } = penaltySummary;
+  items.penalties = lateRecords.map((record, index) => {
+    const completesBlock = (index + 1) % blockSize === 0;
+    const chargeable = grouped ? completesBlock : index >= allowed;
+    const reason =
       penalties.enabled === false
         ? 'Late check-in — penalties disabled'
-        : index < allowed
-          ? `Late check-in — within ${allowed} allowed occurrences`
-          : 'Late check-in — chargeable occurrence',
+        : grouped
+          ? `Late check-in — group ${Math.floor(index / blockSize) + 1}, ${(index % blockSize) + 1}/${blockSize}${completesBlock ? ' — completed group deduction' : ' — awaiting completed group'}`
+          : index < allowed
+            ? `Late check-in — within ${allowed} allowed occurrences`
+            : penaltyRate === 0
+              ? 'Late check-in — no monetary penalty rate configured'
+              : 'Late check-in — chargeable occurrence';
+    return dated(
+      record.date,
+      reason,
       1,
-      penalties.enabled === false || index < allowed ? 0 : penaltyRate,
+      penalties.enabled === false || !chargeable ? 0 : penaltyRate,
       record._id,
       {
         lateByMinutes: record.lateByMinutes,
         scheduledCheckIn: record.predefinedCheckInTime,
         actualCheckIn: record.actualCheckInTime,
-        allowanceApplied: index < allowed,
+        allowanceApplied: !chargeable,
       }
-    )
-  );
+    );
+  });
   items.loanAmount = loans.flatMap((record) => {
     const { amount } = loanContribution(record, month, year);
     return amount
@@ -368,6 +448,10 @@ export const buildCalculationBreakdown = ({
     ...items.grossPay,
     ...items.deductions.map((item) => ({ ...item, amount: -item.amount })),
   ];
+  const adjustment = money(Number(values.totalSalary || 0) - amounts.netPay);
+  items.netPayAdjustment = adjustment
+    ? [monthly('Manual net pay override / reconciliation', adjustment)]
+    : [];
   const components = Object.fromEntries(
     Object.entries(definitions).map(([key, [label, unit]]) => [
       key,
@@ -385,9 +469,12 @@ export const buildCalculationBreakdown = ({
         bufferMinutes,
         dailyWage: daily,
         penalties: { ...penalties },
+        penaltySummary,
         overtime: { ...payrollSettings?.overtime },
         attendance: attendanceRules,
         holidayDates: [...holidayDays].sort(),
+        paidLeaveAllocation: 'proportional_by_month',
+        salarySource: values.salarySource,
       },
       overrides,
       components,

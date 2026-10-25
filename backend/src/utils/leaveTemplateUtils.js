@@ -1,35 +1,34 @@
 import Leave from '../models/leaveSchema.js';
 import Attendance from '../models/attendanceSchema.js';
 import { getEmployeeHolidayDateSet } from '../services/holidayPayrollService.js';
-import { getIstDayKey, getIstDayOfWeek, toIstDate } from './timezoneUtils.js';
+import {
+  getIstDayKey,
+  getIstDayOfWeek,
+  toIstDate,
+  getIstMonthRange,
+  getIstDayStartFromParts,
+} from './timezoneUtils.js';
 
 export const getLeavePeriodRange = (period, referenceDate = new Date()) => {
-  const year = referenceDate.getFullYear();
-  const month = referenceDate.getMonth();
+  const ist = toIstDate(referenceDate);
+  const year = ist.getUTCFullYear();
+  const month = ist.getUTCMonth() + 1;
 
   if (period === 'yearly') {
     return {
-      start: new Date(year, 0, 1, 0, 0, 0, 0),
-      end: new Date(year, 11, 31, 23, 59, 59, 999),
+      start: getIstDayStartFromParts(year, 1, 1),
+      end: getIstMonthRange(12, year).end,
     };
   }
 
-  return {
-    start: new Date(year, month, 1, 0, 0, 0, 0),
-    end: new Date(year, month + 1, 0, 23, 59, 59, 999),
-  };
+  return getIstMonthRange(month, year);
 };
 
 const getPreviousPeriodReferenceDate = (period, referenceDate = new Date()) => {
-  const date = new Date(referenceDate);
-
-  if (period === 'yearly') {
-    date.setFullYear(date.getFullYear() - 1);
-    return date;
-  }
-
-  date.setMonth(date.getMonth() - 1);
-  return date;
+  const ist = toIstDate(referenceDate);
+  return period === 'yearly'
+    ? getIstDayStartFromParts(ist.getUTCFullYear() - 1, 1, 1)
+    : getIstDayStartFromParts(ist.getUTCFullYear(), ist.getUTCMonth(), 1);
 };
 
 export const getInclusiveDayCount = (startDate, endDate) => {
@@ -93,13 +92,13 @@ const buildPayrollDaySets = async (employeeId, startDate, endDate) => {
   return { attendanceDays, holidayDays };
 };
 
-export const countPayrollLeaveDaysInRange = async ({ employeeId, leaves, startDate, endDate }) => {
+export const getPayrollLeaveDateKeys = async ({ employeeId, leaves, startDate, endDate }) => {
   if (!employeeId || !Array.isArray(leaves) || !startDate || !endDate) {
-    return 0;
+    return [];
   }
 
   const { attendanceDays, holidayDays } = await buildPayrollDaySets(employeeId, startDate, endDate);
-  let total = 0;
+  const dates = new Set();
 
   leaves.forEach((leave) => {
     const leaveStart = new Date(leave.startDate);
@@ -115,14 +114,17 @@ export const countPayrollLeaveDaysInRange = async ({ employeeId, leaves, startDa
         !attendanceDays.has(dateKey) &&
         !holidayDays.has(dateKey)
       ) {
-        total += 1;
+        dates.add(dateKey);
       }
       current.setUTCDate(current.getUTCDate() + 1);
     }
   });
 
-  return total;
+  return [...dates].sort();
 };
+
+export const countPayrollLeaveDaysInRange = async (options) =>
+  (await getPayrollLeaveDateKeys(options)).length;
 
 export const getPayrollLeaveDaysForRange = async ({ employeeId, startDate, endDate }) => {
   return countPayrollLeaveDaysInRange({

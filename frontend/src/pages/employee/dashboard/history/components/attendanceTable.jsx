@@ -7,6 +7,7 @@ import DateDay from '../../../../../components/dateDay';
 
 const AttendanceTable = ({
   filteredRecords,
+  onRequestCorrection,
   sortConfig,
   handleSort,
   formatLocation,
@@ -103,12 +104,28 @@ const AttendanceTable = ({
                 <td className="px-4 py-3">
                   <DateDay value={record.date} />
                 </td>
-                <td className="py-4 px-6">{formatIstTime(record.checkInTime)}</td>
+                <td className="py-4 px-6">
+                  {formatIstTime(record.checkInTime)}
+                  {(record.source === 'admin_manual' || record.corrected) && (
+                    <span className="mt-1 block text-xs text-amber-700 dark:text-amber-300">
+                      {record.source === 'admin_manual' ? 'Manual entry' : 'Corrected'}
+                    </span>
+                  )}
+                </td>
                 <td className="py-4 px-6">
                   {formatLocation(record.checkInLocation, 'checkIn', record)}
                 </td>
                 <td className="py-4 px-6">
                   <CheckInProof attendanceId={record._id} />
+                </td>
+                <td className="p-3">
+                  <button
+                    type="button"
+                    onClick={() => onRequestCorrection(record.date)}
+                    className="min-h-11 rounded border px-3"
+                  >
+                    Request correction
+                  </button>
                 </td>
                 <td className="py-4 px-6">{formatIstTime(record.checkOutTime)}</td>
                 <td className="py-4 px-6">

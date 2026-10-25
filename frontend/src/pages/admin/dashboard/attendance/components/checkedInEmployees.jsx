@@ -16,7 +16,7 @@ const CheckedInEmployees = ({ selectedDate }) => {
 
   const formatDate = date => {
     if (date instanceof Date) {
-      return date.toISOString().split('T')[0];
+      return date.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
     }
     return date;
   };
@@ -25,6 +25,7 @@ const CheckedInEmployees = ({ selectedDate }) => {
     if (!timeString || timeString === 'N/A') return 'N/A';
     try {
       return new Date(timeString).toLocaleTimeString('en-IN', {
+        timeZone: 'Asia/Kolkata',
         hour: '2-digit',
         minute: '2-digit',
         hour12: true,
@@ -87,36 +88,38 @@ const CheckedInEmployees = ({ selectedDate }) => {
   const getRemainingToPresentSeconds = employee => {
     const threshold = Number(employee.fullDayThresholdMinutes || 420);
     const remainingMinutes = Number(employee.remainingToPresentMinutes ?? threshold);
-    const elapsedSeconds = Math.max(Math.floor((now - employee.fetchedAt) / 1000), 0);
+    const elapsedSeconds =
+      employee.presenceStatus === 'In Recess'
+        ? 0
+        : Math.max(Math.floor((now - employee.fetchedAt) / 1000), 0);
     return Math.max(remainingMinutes * 60 - elapsedSeconds, 0);
   };
 
   const getRemainingToHalfSeconds = employee => {
     const threshold = Number(employee.halfDayThresholdMinutes || employee.halfDayThreshold || 240);
     const remainingMinutes = Math.max(threshold - Number(employee.totalWorkTime || 0), 0);
-    const elapsedSeconds = Math.max(Math.floor((now - employee.fetchedAt) / 1000), 0);
+    const elapsedSeconds =
+      employee.presenceStatus === 'In Recess'
+        ? 0
+        : Math.max(Math.floor((now - employee.fetchedAt) / 1000), 0);
     return Math.max(remainingMinutes * 60 - elapsedSeconds, 0);
   };
 
   const formatRemainingStatus = employee => {
-    const toPresent = getRemainingToPresentSeconds(employee);
-    const toHalf = getRemainingToHalfSeconds(employee);
-
-    if (toPresent <= 0) return 'Present threshold reached';
-    if (toHalf <= 0) return 'Half Day threshold reached';
-
-    // Prefer showing half-day when it's nearer than full-day
-    if (toHalf <= toPresent) {
-      const h = Math.floor(toHalf / 3600);
-      const m = Math.floor((toHalf % 3600) / 60);
-      const s = toHalf % 60;
-      return `Half Day in ${h}h ${m}m ${s}s`;
-    }
-
-    const hours = Math.floor(toPresent / 3600);
-    const minutes = Math.floor((toPresent % 3600) / 60);
-    const seconds = toPresent % 60;
-    return `Present in ${hours}h ${minutes}m ${seconds}s`;
+    const credit = employee.payrollCreditStatus || employee.resolvedStatus;
+    const label =
+      credit === 'full-day' ? 'Present' : credit === 'half-day' ? 'Half day' : 'Checked in';
+    if (employee.presenceStatus === 'In Recess') return label + ' · On break';
+    if (credit === 'full-day') return 'Present · Server confirmed';
+    const seconds =
+      credit === 'half-day'
+        ? getRemainingToPresentSeconds(employee)
+        : getRemainingToHalfSeconds(employee);
+    if (seconds <= 0) return label + ' · Awaiting attendance refresh';
+    const h = Math.floor(seconds / 3600),
+      m = Math.floor((seconds % 3600) / 60),
+      sec = seconds % 60;
+    return label + ' · Est. ' + h + 'h ' + m + 'm ' + sec + 's to next threshold';
   };
 
   return (
@@ -159,9 +162,9 @@ const CheckedInEmployees = ({ selectedDate }) => {
                   <td className="px-4 py-2">
                     <span
                       className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        getRemainingToPresentSeconds(employee) <= 0
+                        employee.payrollCreditStatus === 'full-day'
                           ? 'bg-green-100 text-green-700'
-                          : getRemainingToHalfSeconds(employee) <= 0
+                          : employee.payrollCreditStatus === 'half-day'
                             ? 'bg-amber-100 text-amber-700'
                             : 'bg-slate-100 text-slate-700'
                       }`}

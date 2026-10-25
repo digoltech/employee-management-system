@@ -35,6 +35,10 @@ import {
   cleanupAttendancePhotos,
 } from './services/attendanceEvidenceService.js';
 import { retryCheckInFollowUps } from './services/checkInFollowUpService.js';
+import {
+  initializeAttendanceMutations,
+  retryAttendanceRecalculations,
+} from './services/attendanceTransactionService.js';
 
 dotenv();
 const app = express();
@@ -75,6 +79,12 @@ app.use(yearBoundaryGuard);
 
 // Connect to MongoDB and register the year-end expiry cron once the DB is up
 connectDB().then(async () => {
+  try {
+    await initializeAttendanceMutations();
+    await retryAttendanceRecalculations();
+  } catch (error) {
+    console.error('[attendance mutations] Unavailable:', error.message);
+  }
   try {
     await initializeAttendanceEvidence();
     await cleanupAttendancePhotos();

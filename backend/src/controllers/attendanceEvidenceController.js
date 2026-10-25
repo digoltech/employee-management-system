@@ -59,6 +59,12 @@ export async function getCheckInEvidence(req, res) {
       location: record.checkInLocation,
       capturedAt: record.checkInEvidence?.capturedAt || null,
       expiresAt: record.checkInEvidence?.expiresAt || null,
+      identity: record.checkInEvidence?.identity || { email: record.employeeEmail },
+      effectiveCheckInTime: record.checkInTime,
+      effectiveCheckOutTime: record.checkOutTime || null,
+      revision: Number(record.revision || 0),
+      corrected: Boolean(record.originalPunches),
+      source: record.source || 'legacy',
     });
   } catch {
     return res.status(500).json({ message: 'Unable to load attendance proof.' });
