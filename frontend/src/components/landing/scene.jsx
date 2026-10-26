@@ -2,199 +2,207 @@ import { useEffect, useRef } from 'react';
 import {
   ACESFilmicToneMapping,
   AmbientLight,
-  BoxGeometry,
   DirectionalLight,
-  Group,
-  IcosahedronGeometry,
-  MathUtils,
-  Mesh,
-  MeshPhysicalMaterial,
   PerspectiveCamera,
-  PointLight,
   Scene,
-  TorusGeometry,
+  Vector3,
   WebGLRenderer,
 } from 'three';
 
-// Owns all GPU resources; the landing content never imports Three.js directly.
-export default function LandingScene({ stageRef, paused, reduced, theme, onReady }) {
+import { createWorkspace } from './models';
+import { fitDistance, getStoryPose, locateChapter, sceneOrder } from './timeline';
+
+export default function LandingScene({ storyRef, paused, reduced, onReady, onChapter }) {
   const host = useRef(null);
-  const controls = useRef({ paused, reduced, theme });
-  const redraw = useRef(() => {});
+  const state = useRef({ paused, reduced });
+  const refresh = useRef(() => {});
   useEffect(() => {
-    controls.current = { paused, reduced, theme };
-    redraw.current();
-  }, [paused, reduced, theme]);
+    state.current = { paused, reduced };
+    refresh.current();
+  }, [paused, reduced]);
   useEffect(() => {
-    const container = host.current;
-    const stage = stageRef.current;
-    if (!container || !stage) return undefined;
+    const element = host.current;
+    const region = storyRef.current;
+    if (!element || !region) return undefined;
     let renderer;
     try {
-      renderer = new WebGLRenderer({
-        alpha: true,
-        antialias: window.innerWidth >= 768,
-        powerPreference: 'low-power',
-      });
+      renderer = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
     } catch {
       return undefined;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    container.appendChild(renderer.domElement);
+    renderer.toneMappingExposure = 1.05;
+    renderer.info.autoReset = false;
+    element.appendChild(renderer.domElement);
     const scene = new Scene();
-    const camera = new PerspectiveCamera(34, 1, 0.1, 60);
-    camera.position.set(0, 0, 13);
-    const sculpture = new Group();
-    scene.add(sculpture);
-    const materials = [
-      new MeshPhysicalMaterial({
-        color: '#1565c0',
-        metalness: 0.55,
-        roughness: 0.23,
-        clearcoat: 1,
-      }),
-      new MeshPhysicalMaterial({
-        color: '#8ccaff',
-        metalness: 0.35,
-        roughness: 0.19,
-        clearcoat: 1,
-      }),
-      new MeshPhysicalMaterial({ color: '#3184dd', metalness: 0.4, roughness: 0.24, clearcoat: 1 }),
-    ];
-    const mobile = window.innerWidth < 768;
-    const rings = [];
-    const geometries = [];
-    for (let i = 0; i < 3; i++) {
-      const geometry = new TorusGeometry(
-        1.5 + i * 0.12,
-        0.22 - i * 0.025,
-        mobile ? 12 : 24,
-        mobile ? 72 : 120,
-        Math.PI * 1.77
-      );
-      geometries.push(geometry);
-      const ring = new Mesh(geometry, materials[i]);
-      ring.rotation.set(0.55 + i * 0.75, 0.3 + i * 0.8, -0.4 + i * 0.65);
-      sculpture.add(ring);
-      rings.push(ring);
-    }
-    const coreGeometry = new IcosahedronGeometry(0.64, 1);
-    geometries.push(coreGeometry);
-    const core = new Mesh(coreGeometry, materials[1]);
-    sculpture.add(core);
-    const tileGeometry = new BoxGeometry(0.22, 0.34, 0.1, 1, 1, 1);
-    geometries.push(tileGeometry);
-    const tiles = Array.from({ length: mobile ? 8 : 14 }, (_, i) => {
-      const tile = new Mesh(tileGeometry, materials[i % 3]);
-      const angle = (i * Math.PI * 2) / (mobile ? 8 : 14);
-      tile.userData = { angle, radius: 2.5 + (i % 3) * 0.22 };
-      sculpture.add(tile);
-      return tile;
-    });
-    scene.add(new AmbientLight('#b6d6ff', 2.3));
-    const key = new DirectionalLight('#ffffff', 5);
-    key.position.set(-3, 5, 5);
+    const camera = new PerspectiveCamera(32, 1, 0.1, 60);
+    const target = new Vector3(0, -0.05, 0);
+    scene.add(new AmbientLight('#dce9f8', 2));
+    const key = new DirectionalLight('#ffffff', 3);
+    key.position.set(-3, 5, 6);
     scene.add(key);
-    const rim = new PointLight('#5ca6ff', 45, 20);
-    rim.position.set(4, 0, 3);
-    scene.add(rim);
-    const fill = new DirectionalLight('#8abaff', 3);
-    fill.position.set(2, -4, -2);
+    const fill = new DirectionalLight('#85bdff', 1.1);
+    fill.position.set(4, 1, -2);
     scene.add(fill);
+    const workspace = createWorkspace();
+    scene.add(workspace.world);
+    let positions = [];
     let frame = 0;
     let visible = true;
-    let lost = false;
     let disposed = false;
+    let lost = false;
+    let ready = false;
     let time = 0;
-    let previous = 0;
+    let last = 0;
+    let phase = 0;
     let width = 1;
     let height = 1;
-    let progress = 0;
-    const pointer = { x: 0, y: 0 };
+    let metricsTime = 0;
+    let activeChapter = -1;
+    const markReady = value => {
+      if (value !== ready) {
+        ready = value;
+        onReady(value);
+      }
+    };
+    const wake = () => {
+      if (!frame && !disposed && !lost && visible && !document.hidden)
+        frame = requestAnimationFrame(render);
+    };
+    const applyPose = value => {
+      const pose = getStoryPose(value);
+      workspace.cards.forEach((card, index) => {
+        const [x, y, z, rotation, scale] = pose.cards[index];
+        card.position.set(x, y, z);
+        card.scale.setScalar(scale);
+        if (!state.current.paused && !state.current.reduced)
+          card.position.y += Math.sin(time * 0.45 + index) * 0.025;
+        card.rotation.set(
+          -0.035 * (1 - pose.joined),
+          (index === 1 ? 0.035 : -0.07) * (1 - pose.joined),
+          rotation
+        );
+      });
+      workspace.joined.opacity = pose.joined * 0.45;
+      workspace.base.visible = pose.joined > 0;
+      workspace.lines.forEach(line => {
+        line.visible = pose.joined > 0;
+      });
+      workspace.attendanceSignal.scale.setScalar(pose.attendance);
+      workspace.attendanceSignal.position.z = (1 - pose.attendance) * 0.6;
+      workspace.taskFlow.scale.setScalar(pose.tasks);
+      workspace.taskToken.position.x = -0.5 + pose.progress;
+      workspace.payrollLayers.forEach((layer, index) => {
+        layer.position.set(
+          0.08 + index * 0.06 + pose.payroll * (index + 1) * 0.22,
+          -0.06 - index * 0.04 + pose.payroll * (index + 1) * 0.18,
+          -0.12 - index * 0.08 - pose.payroll * (index + 1) * 0.2
+        );
+        layer.rotation.z = -0.05 - index * 0.03 - pose.payroll * (index + 1) * 0.08;
+      });
+      const chapter = Math.round(value);
+      if (chapter !== activeChapter) {
+        activeChapter = chapter;
+        onChapter(chapter);
+      }
+    };
     const render = now => {
       frame = 0;
       if (disposed || lost || !visible || document.hidden) {
-        previous = 0;
+        last = 0;
         return;
       }
-      const state = controls.current;
-      const still = state.paused || state.reduced;
-      const delta = previous ? Math.min((now - previous) / 1000, 0.05) : 0;
-      previous = now;
-      if (!still) time += delta;
-      const bounds = stage.getBoundingClientRect();
-      if (state.reduced) progress = 0.8;
-      else if (!state.paused)
-        progress = MathUtils.clamp(-bounds.top / Math.max(1, bounds.height - height), 0, 1);
-      const aspect = width / height;
-      const portraitLayout = window.innerWidth < 768;
-      sculpture.position.set(portraitLayout ? 0 : aspect * 1.32, portraitLayout ? -3.6 : 0.15, 0);
-      const scale = portraitLayout ? 0.65 : Math.min(0.98, aspect * 0.85);
-      sculpture.scale.setScalar(scale);
-      if (!still) {
-        sculpture.rotation.y = Math.sin(time * 0.16) * 0.2 + pointer.x * 0.1 + progress * 0.65;
-        sculpture.rotation.z = -0.18 + Math.sin(time * 0.12) * 0.05;
-        sculpture.rotation.x = pointer.y * 0.07;
-        core.rotation.y = time * 0.16;
+      const delta = last ? Math.min((now - last) / 1000, 0.05) : 0;
+      last = now;
+      const settings = state.current;
+      if (!settings.paused && !settings.reduced) {
+        time += delta;
+        const chapter = locateChapter(positions, window.scrollY);
+        phase = chapter.index + chapter.blend;
+      } else if (settings.reduced) {
+        const chapter = locateChapter(positions, window.scrollY);
+        phase = chapter.blend > 0.5 ? chapter.next : chapter.index;
       }
-      rings.forEach((ring, index) => {
-        ring.position.x = (1 - progress) * Math.sin(index * 2) * 0.35;
-      });
-      tiles.forEach((tile, index) => {
-        const angle = tile.userData.angle + time * 0.045;
-        const radius = MathUtils.lerp(tile.userData.radius, 1.95, progress);
-        tile.position.set(
-          Math.cos(angle) * radius,
-          Math.sin(angle) * radius,
-          Math.sin(angle * 2) * 0.65
+      applyPose(phase);
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, width, height);
+      renderer.clear();
+      renderer.info.reset();
+      try {
+        camera.aspect = width / height;
+        const distance = fitDistance(
+          { width: 6.4, height: 3.6, depth: 1.8 },
+          camera.aspect,
+          camera.fov,
+          1.05
         );
-        tile.rotation.set(angle * 0.3, angle, angle + Math.PI / 4);
-        tile.scale.setScalar(1 - progress * 0.45);
-        if (index % 3 === 0) tile.position.z += 0.4;
+        camera.position.set(0.3, 1.0, distance);
+        camera.lookAt(target);
+        camera.updateProjectionMatrix();
+        renderer.render(scene, camera);
+      } catch {
+        lost = true;
+        markReady(false);
+        return;
+      }
+      renderer.setScissorTest(false);
+      if (lost) return;
+      markReady(true);
+      if (now - metricsTime > 900) {
+        metricsTime = now;
+        element.dataset.sceneMetrics = JSON.stringify({
+          phase: Math.round(phase * 100) / 100,
+          calls: renderer.info.render.calls,
+          triangles: renderer.info.render.triangles,
+          geometries: renderer.info.memory.geometries,
+          textures: renderer.info.memory.textures,
+          dpr: renderer.getPixelRatio(),
+          time: Math.round(time * 100) / 100,
+        });
+      }
+      if (!settings.paused && !settings.reduced) frame = requestAnimationFrame(render);
+    };
+    const measure = () => {
+      width = element.clientWidth;
+      height = element.clientHeight;
+      if (!width || !height) return;
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1 : 1.5)
+      );
+      renderer.setSize(width, height, false);
+      positions = sceneOrder.map(id => {
+        const node = region.querySelector(`#${id}`);
+        return node
+          ? node.getBoundingClientRect().top +
+              window.scrollY +
+              node.clientHeight / 2 -
+              window.innerHeight / 2
+          : 0;
       });
-      const dark = state.theme === 'dark';
-      materials[0].color.set(dark ? '#267cdb' : '#1565c0');
-      renderer.render(scene, camera);
-      onReady(true);
-      if (!still) frame = requestAnimationFrame(render);
-    };
-    const wake = () => {
-      if (!frame && !disposed && !lost) frame = requestAnimationFrame(render);
-    };
-    redraw.current = wake;
-    const resize = () => {
-      width = container.clientWidth;
-      height = container.clientHeight;
-      renderer.setSize(width, height);
-      camera.aspect = width / Math.max(1, height);
-      // Portrait needs more vertical room for the sculpture below the hero copy.
-      camera.fov = window.innerWidth < 768 ? 46 : 34;
-      camera.updateProjectionMatrix();
       wake();
     };
-    const observer = new window.ResizeObserver(resize);
-    observer.observe(container);
-    const intersection = new window.IntersectionObserver(entries => {
-      visible = entries[0].isIntersecting;
-      if (!visible) {
-        cancelAnimationFrame(frame);
-        frame = 0;
-        previous = 0;
-      } else wake();
-    });
-    intersection.observe(container);
-    const move = event => {
-      if (controls.current.reduced || controls.current.paused) return;
-      pointer.x = event.clientX / window.innerWidth - 0.5;
-      pointer.y = event.clientY / window.innerHeight - 0.5;
-    };
+    const resize = new window.ResizeObserver(measure);
+    resize.observe(region);
+    resize.observe(element);
+    window.addEventListener('resize', measure);
+    const observer = new window.IntersectionObserver(
+      entries => {
+        visible = entries[0].isIntersecting;
+        if (visible) wake();
+        else {
+          cancelAnimationFrame(frame);
+          frame = 0;
+          last = 0;
+        }
+      },
+      { rootMargin: '-80px 0px 0px 0px' }
+    );
+    observer.observe(element);
     const visibility = () => {
       if (document.hidden) {
         cancelAnimationFrame(frame);
         frame = 0;
-        previous = 0;
+        last = 0;
       } else wake();
     };
     const contextLost = event => {
@@ -202,35 +210,38 @@ export default function LandingScene({ stageRef, paused, reduced, theme, onReady
       lost = true;
       cancelAnimationFrame(frame);
       frame = 0;
-      onReady(false);
+      markReady(false);
     };
     const contextRestored = () => {
       lost = false;
       wake();
     };
+    renderer.debug.onShaderError = () => {
+      lost = true;
+      markReady(false);
+    };
     renderer.domElement.addEventListener('webglcontextlost', contextLost);
     renderer.domElement.addEventListener('webglcontextrestored', contextRestored);
-    window.addEventListener('pointermove', move, { passive: true });
     window.addEventListener('scroll', wake, { passive: true });
     document.addEventListener('visibilitychange', visibility);
-    resize();
+    refresh.current = wake;
+    measure();
     return () => {
       disposed = true;
       cancelAnimationFrame(frame);
+      resize.disconnect();
       observer.disconnect();
-      intersection.disconnect();
-      redraw.current = () => {};
-      window.removeEventListener('pointermove', move);
+      refresh.current = () => {};
+      window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', wake);
       document.removeEventListener('visibilitychange', visibility);
       renderer.domElement.removeEventListener('webglcontextlost', contextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', contextRestored);
-      geometries.forEach(geometry => geometry.dispose());
-      materials.forEach(material => material.dispose());
+      workspace.dispose();
       renderer.dispose();
       renderer.domElement.remove();
-      onReady(false);
+      markReady(false);
     };
-  }, [stageRef, onReady]);
-  return <div ref={host} style={{ width: '100%', height: '100%' }} />;
+  }, [storyRef, onReady, onChapter]);
+  return <div className="ml-scene-layer" ref={host} aria-hidden="true" />;
 }

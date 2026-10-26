@@ -10,6 +10,18 @@
   --font-tertiary: 'Poppins';
 }
 
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+}
+
+#root {
+  overflow-x: clip;
+}
+
 html[data-ui-text-size='small'] {
   font-size: 14px;
 }
@@ -95,7 +107,7 @@ body {
   margin: 0;
   padding: 0;
   min-width: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
   letter-spacing: -0.005em;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -110,6 +122,7 @@ body {
    allowed to shrink inside both grid and flex layouts at narrow widths. */
 main {
   width: 100%;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -123,8 +136,15 @@ main :where(.grid, .flex) > * {
 
 main :where(.overflow-x-auto) {
   max-width: 100%;
+  min-width: 0;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
+}
+
+/* Keep wide data tables scrollable inside their own panel on small screens. */
+main :where(.overflow-x-auto) :where(table) {
+  width: max-content;
+  min-width: 100%;
 }
 
 img,

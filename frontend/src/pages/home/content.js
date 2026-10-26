@@ -1,106 +1,179 @@
-// Replace image with a public asset path, e.g. '/screenshots/dashboard.webp'.
+// Public landing copy and screenshot slots. Put images in frontend/public/screenshots
+// and use a path such as '/screenshots/overview.webp'. Leave image empty for the placeholder.
+export const hero = {
+  label: 'Employee management, built around people.',
+  title: ['Your team.', 'Working as one.'],
+  text: 'Manage attendance, leave, tasks, and payroll in one workspace. See who’s here, what’s moving, and what needs your attention.',
+  link: 'See how it works',
+  audience: 'For business owners, HR teams, and the people they support.',
+  previewTitle: 'A clear view of your workday.',
+  previewText: 'Your team, your updates, your next step.',
+  scrollLabel: 'Follow a workday, from check in to payroll.',
+  modules: [
+    { label: 'People', text: 'Employee profiles & details', style: 'people' },
+    { label: 'Attendance', text: 'Check ins & working hours', style: 'attendance' },
+    { label: 'Tasks', text: 'Assignments & progress', style: 'tasks' },
+    { label: 'Leave', text: 'Requests & team availability', style: 'leave' },
+    { label: 'Payroll', text: 'Salary details & breakdowns', style: 'payroll' },
+    { label: 'Reports', text: 'Daily work & team updates', style: 'reports' },
+  ],
+};
+export const actions = {
+  workspace: 'Open your workspace',
+  explore: 'Explore the workday',
+  login: 'Log in',
+  friction: 'When work is scattered',
+  solution: 'With OneBranding',
+};
+export const story = [
+  {
+    id: 'opening',
+    title: 'One workday. A lot of moving parts.',
+    label: 'A connected view of everyday work',
+    text: 'An arrival. A task update. A salary review. Each tells part of the story. OneBranding gives them a shared place in your workday.',
+    phase: 0,
+    sceneLabel: 'Attendance, tasks, and payroll. Connected.',
+  },
+  {
+    id: 'how-it-works',
+    title: 'The updates are there. The picture isn’t.',
+    text: 'Attendance in one record. Task progress in another. Salary details somewhere else. Before you can act, you have to piece the day together.',
+    label: '01 / The problem with scattered work',
+    labels: [
+      'Who checked in today?',
+      'Where does this task stand?',
+      'What went into this month’s pay?',
+    ],
+    phase: 1,
+    sceneLabel: 'Separate records. More questions.',
+  },
+  {
+    id: 'connection',
+    title: 'Give the whole day a shared home.',
+    text: 'Keep employee records and everyday workflows together. Move from checking attendance to following tasks and reviewing payroll with the details close at hand.',
+    label: '02 / Bring the work together',
+    steps: [
+      { title: 'Start with attendance', text: 'Review check ins, working hours, and history.' },
+      { title: 'Follow the work', text: 'See task status and daily reports.' },
+      { title: 'Connect the month', text: 'Review attendance alongside salary details.' },
+    ],
+    phase: 2,
+    sceneLabel: 'One workspace for the next step.',
+  },
+  {
+    id: 'a-clearer-start',
+    title: 'Know how the day is taking shape.',
+    label: '03 / Attendance with context',
+    text: 'See more than a check in. Follow arrivals, working hours, and attendance history to understand the day behind the record.',
+    contrast: {
+      problem: 'A check in answers “who arrived?” Working out the rest means looking elsewhere.',
+      solution:
+        'Review selfie and location check ins alongside working hours and past attendance, in one place.',
+    },
+    detail: 'Check ins → working hours → attendance history',
+    phase: 3,
+    sceneLabel: 'Attendance comes into focus',
+  },
+  {
+    id: 'work-in-motion',
+    title: 'See progress. Plan the next step.',
+    label: '04 / Work you can follow',
+    text: 'Give assignments and daily updates a shared place. See what’s pending, what’s in progress, and what’s complete before the next conversation.',
+    contrast: {
+      problem: 'When updates live apart from the task, it’s harder to know where things stand.',
+      solution:
+        'Follow task status and review daily work reports, so you can ask a more useful question than “any update?”',
+    },
+    detail: 'Pending → in progress → completed',
+    phase: 4,
+    sceneLabel: 'From an assignment to visible progress.',
+  },
+  {
+    id: 'a-connected-payday',
+    title: 'See what goes into every salary.',
+    label: '05 / Payroll you can follow',
+    text: 'Bring attendance, salary components, deductions, and adjustments into the review. Follow the breakdown behind the final amount.',
+    contrast: {
+      problem: 'A final amount alone doesn’t explain the attendance or adjustments behind it.',
+      solution:
+        'Review salary details with attendance context and an itemized payroll breakdown for the period.',
+    },
+    detail: 'Attendance → salary components → payroll review',
+    phase: 5,
+    sceneLabel: 'Attendance. Adjustments. A clearer breakdown.',
+  },
+  {
+    id: 'outcome',
+    title: 'Get to the next step with a clearer view.',
+    text: 'When everyday records share a workspace, your next decision has somewhere to start. Keep the details in reach and the conversation moving.',
+    label: '06 / From updates to understanding',
+    benefits: [
+      { title: 'Know the day.', text: 'See attendance and working hours before following up.' },
+      {
+        title: 'Understand the progress.',
+        text: 'Use task status and daily reports to plan the next conversation.',
+      },
+      {
+        title: 'Review the details.',
+        text: 'Follow salary components with attendance context close at hand.',
+      },
+    ],
+    phase: 6,
+    sceneLabel: 'The full picture, ready for your next step.',
+  },
+];
+export const product = {
+  title: 'Take a closer look at your workday.',
+  text: 'Explore the overview, attendance, and payroll views. Each brings a different part of daily work into focus.',
+  features: ['People', 'Attendance', 'Leave & holidays', 'Tasks', 'Payroll', 'Reports'],
+};
 export const screenshots = [
   {
-    id: 'dashboard',
-    label: 'Dashboard',
+    id: 'overview',
+    label: 'Overview',
     image: '',
-    alt: 'Team dashboard overview',
-    caption: 'Your team, at a glance.',
-    description: 'A clear starting point for the people and work that need your attention.',
+    alt: 'OneBranding workspace overview',
+    caption: 'Keep employee details, leave requests, and task updates within reach.',
+    previewTitle: 'Start with a view of the team.',
+    previewCards: ['People', 'Attendance', 'Payroll'],
+    previewRows: [
+      ['Employee records', 'Find profiles and team details'],
+      ['Leave requests', 'Review requests and time away'],
+      ['Task updates', 'See where daily work stands'],
+    ],
   },
   {
     id: 'attendance',
     label: 'Attendance',
     image: '',
-    alt: 'Employee attendance overview',
-    caption: 'Every workday accounted for.',
-    description: 'Follow check-ins, working hours, and attendance history in one place.',
+    alt: 'Attendance records in the OneBranding workspace',
+    caption: 'Review check ins and working hours, then look back through attendance history.',
+    previewTitle: 'See the day behind each check in.',
+    previewCards: ['Check ins', 'Working hours', 'History'],
+    previewRows: [
+      ['Check ins', 'Selfie and location records'],
+      ['Working hours', 'Follow the recorded workday'],
+      ['Attendance history', 'Look back through past periods'],
+    ],
   },
   {
     id: 'payroll',
     label: 'Payroll',
     image: '',
-    alt: 'Monthly payroll overview',
-    caption: 'The details behind every payday.',
-    description: 'Bring salary details, attendance adjustments, and payroll records into view.',
+    alt: 'Payroll overview and salary details in OneBranding',
+    caption:
+      'Follow salary components, adjustments, and attendance context through the payroll review.',
+    previewTitle: 'Understand the amount. See the details.',
+    previewCards: ['Salary records', 'Adjustments', 'Payroll'],
+    previewRows: [
+      ['Salary details', 'Review employee salary components'],
+      ['Attendance context', 'Understand the selected period'],
+      ['Payroll breakdown', 'Follow deductions and adjustments'],
+    ],
   },
 ];
-export const chapters = [
-  {
-    number: '01',
-    title: 'Start with clarity.',
-    text: 'A workday starts with people. Give everyone a simple way to check in, and give your team a clear view of who’s here.',
-    tags: ['Employee profiles', 'Selfie & location check-in', 'Attendance history'],
-    screenshot: 'attendance',
-  },
-  {
-    number: '02',
-    title: 'Keep everyone moving.',
-    text: 'From a leave request to the next task, keep everyday decisions moving. Less back-and-forth. More room for the work that matters.',
-    tags: ['Leave requests', 'Task tracking', 'Holiday calendars'],
-    screenshot: 'dashboard',
-  },
-  {
-    number: '03',
-    title: 'Close the month with confidence.',
-    text: 'When the month comes together, so should the details. Review attendance, salary adjustments, and payroll in a connected workspace.',
-    tags: ['Salary management', 'Payroll overview', 'Reports'],
-    screenshot: 'payroll',
-  },
-];
-export const features = [
-  {
-    icon: 'users',
-    title: 'People, before paperwork.',
-    label: 'EMPLOYEE RECORDS',
-    text: 'Keep employee profiles and essential details together. Make room for the people behind the records.',
-    wide: true,
-  },
-  {
-    icon: 'clock',
-    title: 'A clearer picture of presence.',
-    label: 'ATTENDANCE',
-    text: 'Follow check-ins, working hours, and attendance history without piecing the day together.',
-  },
-  {
-    icon: 'calendar',
-    title: 'Time off. In the loop.',
-    label: 'LEAVE & HOLIDAYS',
-    text: 'Bring leave requests and holiday calendars into the everyday flow of your team.',
-  },
-  {
-    icon: 'tasks',
-    title: 'Turn plans into progress.',
-    label: 'TASKS & DAILY WORK',
-    text: 'Organize tasks and daily work updates so the next step stays visible.',
-  },
-  {
-    icon: 'wallet',
-    title: 'Every detail has its place.',
-    label: 'PAYROLL & REPORTS',
-    text: 'Review salary records, payroll details, and reports with the context you need.',
-    wide: true,
-  },
-];
-export const faqs = [
-  {
-    question: 'How do I access my workspace?',
-    answer:
-      'Select “Enter your workspace” and sign in with your assigned email or employee ID and password. Accounts are provided by your administrator.',
-  },
-  {
-    question: 'What can administrators and employees see?',
-    answer:
-      'Administrators manage employees, attendance, leave, tasks, payroll, and reports. Employees have a dedicated view for their own attendance, leave, work updates, and profile.',
-  },
-  {
-    question: 'Can employees check in from a phone?',
-    answer:
-      'Yes. Attendance check-in uses a fresh phone-camera selfie and location. Desktop users can use the QR handoff to complete check-in on their phone.',
-  },
-  {
-    question: 'Which workflows does the platform bring together?',
-    answer:
-      'The workspace brings together employee records, attendance, leave and holidays, tasks and daily work, salary management, payroll, and reporting.',
-  },
-];
+export const closing = {
+  title: 'Your next workday starts here.',
+  text: 'Bring your team’s attendance, tasks, and payroll into focus. Open your workspace and pick up where the day left off.',
+  note: 'Sign in with your existing OneBranding account.',
+};
