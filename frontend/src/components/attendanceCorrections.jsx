@@ -123,6 +123,8 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
       const result = await send(`/corrections/${review._id}/decision`, 'POST', {
         decision,
         expectedRevision: review.revision,
+        expectedAttendanceRevision: Number(review.current?.revision || 0),
+        expectedAttendanceId: review.currentAttendanceId || null,
         reason: reviewReason,
       });
       setReview(null);
@@ -324,7 +326,7 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
                 <p className="text-sm text-amber-800 dark:text-amber-300">
                   {[
                     item.payrollLocked && 'Paid payroll: changes locked',
-                    item.stale && 'Attendance changed: withdraw and resubmit',
+                    item.stale && 'Attendance changed: review the latest times before approval',
                     item.manualPayrollStatus && `Payroll override: ${item.manualPayrollStatus}`,
                     item.conditions?.holiday && 'Holiday rules apply',
                     item.payrollPending && 'Payroll recalculation pending',
@@ -477,8 +479,8 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
             {review.payrollLocked && <p role="status">Paid payroll month: approval is blocked.</p>}
             {review.stale && (
               <p role="status">
-                Attendance changed after submission. Reject this request and ask the employee to
-                resubmit.
+                Attendance changed after submission. Review the current times above before approving
+                the requested correction.
               </p>
             )}
             {review.status === 'pending' && (
@@ -496,7 +498,7 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
                   <button
                     type="button"
                     className={`${buttonClass} bg-primary text-white`}
-                    disabled={busy || review.payrollLocked || review.stale}
+                    disabled={busy || review.payrollLocked}
                     onClick={() => decide('approved')}
                   >
                     Approve requested times

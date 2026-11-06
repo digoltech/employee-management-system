@@ -26,6 +26,7 @@ let requests = [
     employee,
     before: baseline,
     current: baseline,
+    currentAttendanceId: id,
     proposed: { checkInTime: new Date(`${today}T08:30:00+05:30`).toISOString() },
     reason: 'The first punch was delayed by a camera permission issue.',
     status: 'pending',
@@ -63,6 +64,7 @@ window.fetch = async (input, options = {}) => {
         ...body,
         employee,
         current: baseline,
+        currentAttendanceId: id,
         before: baseline,
         proposed: { checkInTime: body.checkInTime, checkOutTime: body.checkOutTime },
         status: 'pending',
@@ -78,8 +80,12 @@ window.fetch = async (input, options = {}) => {
     const item = requests.find(request => request._id === requestId);
     if (item.payrollLocked && body.decision === 'approved')
       return json({ message: 'Payroll is paid. Changes are locked.' }, 409);
-    if (item.stale && body.decision === 'approved')
-      return json({ message: 'Attendance changed. Withdraw and resubmit.' }, 409);
+    if (
+      body.decision === 'approved' &&
+      (body.expectedAttendanceId !== item.currentAttendanceId ||
+        body.expectedAttendanceRevision !== Number(item.current?.revision || 0))
+    )
+      return json({ message: 'Attendance changed since review. Refresh the list.' }, 409);
     item.status = body.decision || 'withdrawn';
     item.revision += 1;
     item.reviewReason = body.reason;

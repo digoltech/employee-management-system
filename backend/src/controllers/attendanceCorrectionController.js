@@ -207,6 +207,7 @@ export async function listCorrections(req, res) {
         item.month === period.month &&
         item.year === period.year;
       request.current = punchSnapshot(record);
+      request.currentAttendanceId = record?._id || null;
       request.stale =
         String(record?._id || '') !== String(request.attendance || '') ||
         Number(record?.revision || 0) !== request.baseRevision;
@@ -260,7 +261,13 @@ export async function withdrawCorrection(req, res) {
 export async function decideCorrection(req, res) {
   try {
     if (!validId(req.params.id)) throw attendanceError('Invalid request ID.');
-    keysAllowed(req.body, ['decision', 'expectedRevision', 'reason']);
+    keysAllowed(req.body, [
+      'decision',
+      'expectedRevision',
+      'expectedAttendanceRevision',
+      'expectedAttendanceId',
+      'reason',
+    ]);
     requireRevision(req.body.expectedRevision);
     if (!['approved', 'rejected'].includes(req.body.decision))
       throw attendanceError('Choose approved or rejected.');
@@ -282,16 +289,33 @@ export async function decideCorrection(req, res) {
         );
       if (req.body.decision === 'approved') {
         const current = await findAttendanceDay(item.employee, item.date);
-        if (String(current?._id || '') !== String(item.attendance || ''))
+        const currentId = String(current?._id || '');
+        const originalId = String(item.attendance || '');
+        const currentRevision = Number(current?.revision || 0);
+        const reviewedLatest =
+          req.body.expectedAttendanceId !== undefined &&
+          req.body.expectedAttendanceRevision !== undefined;
+        if (reviewedLatest) {
+          requireRevision(req.body.expectedAttendanceRevision);
+          if (
+            currentId !== String(req.body.expectedAttendanceId || '') ||
+            currentRevision !== req.body.expectedAttendanceRevision
+          )
+            throw attendanceError(
+              'Attendance changed since review. Refresh and review the latest times.',
+              409,
+              'STALE_ATTENDANCE'
+            );
+        } else if (currentId !== originalId || currentRevision !== item.baseRevision)
           throw attendanceError(
-            'Attendance changed. The employee must withdraw and resubmit.',
+            'Attendance changed. Refresh and review the latest times.',
             409,
             'STALE_ATTENDANCE'
           );
         const record = await applyAttendanceChange({
           employeeId: item.employee,
           date: item.date,
-          expectedRevision: item.baseRevision,
+          expectedRevision: currentRevision,
           actor: req.user,
           reason: item.reason,
           changes: item.toObject().proposed,
