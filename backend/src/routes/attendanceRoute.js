@@ -19,6 +19,7 @@ import {
   createCorrection,
   listCorrections,
   withdrawCorrection,
+  deleteCorrection,
   decideCorrection,
   attendanceAudit,
 } from '../controllers/attendanceCorrectionController.js';
@@ -59,6 +60,7 @@ const mobileEmployeeLimiter = rateLimit({
 router.post('/corrections', verifyToken, checkRole(['employee']), createCorrection);
 router.get('/corrections', verifyToken, checkRole(['employee', 'admin']), listCorrections);
 router.patch('/corrections/:id/withdraw', verifyToken, checkRole(['employee']), withdrawCorrection);
+router.delete('/corrections/:id', verifyToken, checkRole(['employee', 'admin']), deleteCorrection);
 router.post('/corrections/:id/decision', verifyToken, checkRole(['admin']), decideCorrection);
 router.get('/:attendanceId/audit', verifyToken, checkRole(['employee', 'admin']), attendanceAudit);
 router.post(

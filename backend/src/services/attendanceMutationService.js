@@ -85,6 +85,27 @@ export function validateAttendanceInterval(
     throw attendanceError('End the active break before changing attendance.', 409);
 }
 
+export function reconcileRecessDuration(record) {
+  const start = new Date(record.checkInTime).getTime();
+  const end = record.checkOutTime ? new Date(record.checkOutTime).getTime() : Date.now();
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return record;
+  const sessions = record.recessSessions || [];
+  record.totalRecessDuration = sessions.length
+    ? sessions.reduce((total, session) => {
+        if (!session.startTime || !session.endTime) return total;
+        return (
+          total +
+          Math.max(
+            0,
+            Math.min(end, new Date(session.endTime).getTime()) -
+              Math.max(start, new Date(session.startTime).getTime())
+          )
+        );
+      }, 0)
+    : Math.min(Number(record.totalRecessDuration || 0), end - start);
+  return record;
+}
+
 /** Called inside the period transaction by corrections and existing admin endpoints. */
 export async function applyAttendanceChange({
   employeeId,
@@ -132,6 +153,13 @@ export async function applyAttendanceChange({
     };
   const proposed = buildChanges ? await buildChanges(record, employee, settings) : changes;
   Object.assign(record, proposed);
+  if (
+    (proposed.checkInTime !== undefined || proposed.checkOutTime !== undefined) &&
+    proposed.manualPayrollStatus === undefined
+  )
+    record.manualPayrollStatus = null;
+  if (proposed.checkInTime !== undefined || proposed.checkOutTime !== undefined)
+    reconcileRecessDuration(record);
   // A corrected leave-generated row now carries independently approved attendance history.
   if (record.generatedForLeave) record.generatedForLeave = false;
   validateAttendanceInterval(record, { employeeRequest });
@@ -160,23 +188,18 @@ export async function applyAttendanceChange({
     if (saved.matchedCount !== 1)
       throw attendanceError('Attendance changed. Refresh and retry.', 409, 'STALE_ATTENDANCE');
   }
+  await LateCheckIn.deleteMany({
+    employee: employeeId,
+    date: { $gte: date, $lt: new Date(date.getTime() + 86400000) },
+  });
   if (late.lateCheckIn)
-    await LateCheckIn.updateOne(
-      { employee: employeeId, date },
-      {
-        $set: {
-          employeeEmail: employee.email,
-          lateByMinutes: late.lateByMinutes,
-          predefinedCheckInTime: late.scheduled.toISOString(),
-          actualCheckInTime: record.checkInTime.toISOString(),
-        },
-      },
-      { upsert: true }
-    );
-  else
-    await LateCheckIn.deleteMany({
+    await LateCheckIn.create({
       employee: employeeId,
-      date: { $gte: date, $lt: new Date(date.getTime() + 86400000) },
+      date,
+      employeeEmail: employee.email,
+      lateByMinutes: late.lateByMinutes,
+      predefinedCheckInTime: late.scheduled.toISOString(),
+      actualCheckInTime: record.checkInTime,
     });
   await AttendanceAudit.create({
     attendance: record._id,

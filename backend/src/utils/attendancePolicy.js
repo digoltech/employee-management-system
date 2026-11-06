@@ -48,6 +48,7 @@ export function attendanceSnapshot(
     totalRecessDuration: Number(record.totalRecessDuration || 0) + activeBreak,
     breakStartTime: settings.breakStartTime,
     breakEndTime: settings.breakEndTime,
+    useScheduledBreak: !record.recessSessions?.length,
   });
   const isLive = !record.checkOutTime && getIstDayKey(record.date) === getIstDayKey(asOf);
   const totalWorkingTime =

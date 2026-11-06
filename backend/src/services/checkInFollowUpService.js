@@ -16,39 +16,43 @@ export async function completeCheckInFollowUp(attendance) {
         { 'checkInFollowUp.lockedUntil': { $lte: new Date() } },
       ],
     },
-    { $set: { 'checkInFollowUp.lockedUntil': new Date(Date.now() + 300000) } }
+    { $set: { 'checkInFollowUp.lockedUntil': new Date(Date.now() + 300000) } },
+    { new: true }
   );
   if (!lease) return;
   try {
     await CheckInSession.updateOne(
-      { _id: attendance.checkInEvidence.sessionId },
+      { _id: lease.checkInEvidence.sessionId },
       { $set: { state: 'consumed' } }
     );
-    if (attendance.lateCheckIn) {
+    if (lease.lateCheckIn) {
       await LateCheckIn.updateOne(
-        { employee: attendance.employee, date: attendance.date },
+        { employee: lease.employee, date: lease.date },
         {
-          $setOnInsert: {
-            employee: attendance.employee,
-            employeeEmail: attendance.employeeEmail,
-            date: attendance.date,
-            lateByMinutes: details.lateByMinutes,
+          $set: {
+            employee: lease.employee,
+            employeeEmail: lease.employeeEmail,
+            date: lease.date,
+            lateByMinutes: Math.max(
+              0,
+              Math.floor((lease.checkInTime - details.predefinedTime) / 60000)
+            ),
             predefinedCheckInTime: details.predefinedTime.toISOString(),
-            actualCheckInTime: attendance.checkInTime,
+            actualCheckInTime: lease.checkInTime,
           },
         },
         { upsert: true }
       );
-    }
+    } else await LateCheckIn.deleteMany({ employee: lease.employee, date: lease.date });
     const { syncSundayCompensationForAttendanceChange } = await import(
       '../services/payrollEngine.js'
     );
-    const date = toIstDate(attendance.date);
+    const date = toIstDate(lease.date);
     await syncSundayCompensationForAttendanceChange({
-      employeeId: attendance.employee,
+      employeeId: lease.employee,
       month: date.getUTCMonth() + 1,
       year: date.getUTCFullYear(),
-      processedBy: attendance.employee,
+      processedBy: lease.employee,
     });
     await Attendance.updateOne(
       { _id: attendance._id },

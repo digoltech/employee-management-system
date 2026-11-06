@@ -69,12 +69,13 @@ export const calculateWorkingMinutes = ({
   totalRecessDuration = 0,
   breakStartTime,
   breakEndTime,
+  useScheduledBreak = true,
 }) => {
   if (!checkInTime || !checkOutTime) return 0;
 
   const elapsedMs = Math.max(0, new Date(checkOutTime) - new Date(checkInTime));
   const recessMs =
-    Number(totalRecessDuration) > 0
+    Number(totalRecessDuration) > 0 || !useScheduledBreak
       ? Number(totalRecessDuration)
       : getScheduledBreakDuration({
           dayStart,

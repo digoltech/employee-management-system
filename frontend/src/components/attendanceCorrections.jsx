@@ -66,7 +66,7 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
           setPending(data.pendingCount);
           setTotal(data.total);
           setReview(previous =>
-            previous ? data.requests.find(item => item._id === previous._id) || previous : previous
+            previous ? data.requests.find(item => item._id === previous._id) || null : null
           );
         }
       } catch (failure) {
@@ -131,6 +131,25 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
       changed(result.message);
     } catch (failure) {
       setReviewError(failure.message);
+      setRefresh(value => value + 1);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const deleteRequest = async (item, inReview = false) => {
+    if (!window.confirm('Delete this pending correction request?')) return;
+    setBusy(true);
+    if (inReview) setReviewError('');
+    else setError('');
+    try {
+      const result = await send(`/corrections/${item._id}`, 'DELETE', {
+        expectedRevision: item.revision,
+      });
+      if (inReview) setReview(null);
+      changed(result.message);
+    } catch (failure) {
+      if (inReview) setReviewError(failure.message);
+      else setError(failure.message);
       setRefresh(value => value + 1);
     } finally {
       setBusy(false);
@@ -349,27 +368,37 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
                 </button>
               ) : (
                 item.status === 'pending' && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    className={buttonClass}
-                    onClick={async () => {
-                      setBusy(true);
-                      setError('');
-                      try {
-                        const data = await send(`/corrections/${item._id}/withdraw`, 'PATCH', {
-                          expectedRevision: item.revision,
-                        });
-                        changed(data.message);
-                      } catch (failure) {
-                        setError(failure.message);
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                  >
-                    Withdraw request
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className={buttonClass}
+                      onClick={async () => {
+                        setBusy(true);
+                        setError('');
+                        try {
+                          const data = await send(`/corrections/${item._id}/withdraw`, 'PATCH', {
+                            expectedRevision: item.revision,
+                          });
+                          changed(data.message);
+                        } catch (failure) {
+                          setError(failure.message);
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      Withdraw request
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className={buttonClass}
+                      onClick={() => deleteRequest(item)}
+                    >
+                      Delete request
+                    </button>
+                  </div>
                 )
               )}
             </article>
@@ -471,8 +500,8 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
               Recorded break: {Math.round((review.current?.totalRecessDuration || 0) / 60000)}{' '}
               minutes. Leave, holiday and manual payroll rules are preserved.
             </p>
-            {review.attendance ? (
-              <CheckInProof attendanceId={review.attendance} />
+            {review.currentAttendanceId || review.attendance ? (
+              <CheckInProof attendanceId={review.currentAttendanceId || review.attendance} />
             ) : (
               <p>Missed day: approval creates a manual record without camera or GPS evidence.</p>
             )}
@@ -510,6 +539,14 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
                     onClick={() => decide('rejected')}
                   >
                     Reject with reason
+                  </button>
+                  <button
+                    type="button"
+                    className={buttonClass}
+                    disabled={busy}
+                    onClick={() => deleteRequest(review, true)}
+                  >
+                    Delete pending request
                   </button>
                 </div>
               </>

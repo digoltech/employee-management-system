@@ -15,6 +15,7 @@ import {
   findAttendanceDay,
   punchSnapshot,
   validateAttendanceInterval,
+  reconcileRecessDuration,
 } from '../services/attendanceMutationService.js';
 import {
   attendanceError,
@@ -92,7 +93,10 @@ export async function createCorrection(req, res) {
       if (!record && (!proposed.checkInTime || !proposed.checkOutTime))
         throw attendanceError('A missed day requires both check-in and checkout.');
       validateAttendanceInterval(
-        { ...(record?.toObject() || { date, totalRecessDuration: 0 }), ...proposed },
+        reconcileRecessDuration({
+          ...(record?.toObject() || { date, totalRecessDuration: 0 }),
+          ...proposed,
+        }),
         { employeeRequest: true }
       );
       const period = periodFor(req.user._id, date);
@@ -253,6 +257,46 @@ export async function withdrawCorrection(req, res) {
       return item;
     });
     return res.json({ message: 'Request withdrawn.', request });
+  } catch (error) {
+    return errorResponse(res, error);
+  }
+}
+
+export async function deleteCorrection(req, res) {
+  try {
+    if (!validId(req.params.id)) throw attendanceError('Invalid request ID.');
+    keysAllowed(req.body, ['expectedRevision']);
+    requireRevision(req.body.expectedRevision);
+    const deleted = await attendanceTransaction(async () => {
+      const filter = {
+        _id: req.params.id,
+        status: 'pending',
+        revision: req.body.expectedRevision,
+        ...(req.user.role === 'employee' ? { employee: req.user._id } : {}),
+      };
+      const item = await Correction.findOneAndDelete(filter);
+      if (!item)
+        throw attendanceError(
+          'Only a pending request can be deleted. Refresh the list.',
+          409,
+          'STALE_REQUEST'
+        );
+      await Audit.create({
+        attendance: item.attendance,
+        employee: item.employee,
+        date: item.date,
+        actor: req.user._id,
+        actorRole: req.user.role,
+        action: 'request_deleted',
+        source: req.user.role === 'admin' ? 'admin_review' : 'employee_request',
+        request: item._id,
+        reason: item.reason,
+        before: item.before,
+        after: item.proposed,
+      });
+      return item;
+    });
+    return res.json({ message: 'Pending request deleted.', requestId: deleted._id });
   } catch (error) {
     return errorResponse(res, error);
   }

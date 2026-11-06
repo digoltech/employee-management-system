@@ -91,6 +91,14 @@ window.fetch = async (input, options = {}) => {
     item.reviewReason = body.reason;
     return json({ message: `Request ${item.status}.` });
   }
+  if (url.pathname.includes('/corrections/') && options.method === 'DELETE') {
+    const requestId = url.pathname.split('/').at(-1);
+    const item = requests.find(request => request._id === requestId);
+    if (!item || item.status !== 'pending')
+      return json({ message: 'Only pending requests can be deleted.' }, 409);
+    requests = requests.filter(request => request._id !== requestId);
+    return json({ message: 'Pending request deleted.' });
+  }
   if (url.pathname.endsWith('/evidence'))
     return json({
       status: 'legacy',
