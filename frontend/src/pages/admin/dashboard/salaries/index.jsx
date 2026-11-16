@@ -905,8 +905,9 @@ const AdminSalaryManagement = () => {
     const request = ++panelRequestRef.current;
     if (panelCloseTimeoutRef.current) clearTimeout(panelCloseTimeoutRef.current);
     const payroll = row || { ...mergedPayrollMap[employee._id], month, year };
+    const savedPayroll = payroll.isPreview ? null : payroll;
     const apply = value => {
-      setSelectedEmployee({ ...employee, payroll: value });
+      setSelectedEmployee({ ...employee, payroll: { ...value, savedPayroll } });
       setFormState(payrollFormValues(value));
     };
     apply(payroll);
@@ -1783,9 +1784,14 @@ const AdminSalaryManagement = () => {
         ) : null}
         {payroll?.recalculateFromSource ? (
           <p role="status" className="rounded-lg border border-amber-300 p-4 text-sm">
-            Latest source records loaded. Review the amounts below. Saving payroll updates this
-            calculation to the table and payslip; previous manual overrides have been reset for this
-            review.
+            <strong className="block">Recalculated preview · not saved</strong>
+            The table still shows the saved payroll. This review uses current attendance and
+            adjustments; saving payroll will replace the saved figures with this calculation.
+            {payroll.savedPayroll && Number(payroll.savedPayroll.fullDays || 0) !== Number(payroll.fullDays || 0) ? (
+              <span className="mt-2 block font-medium">
+                Full days: saved {Number(payroll.savedPayroll.fullDays || 0)} · preview {Number(payroll.fullDays || 0)}
+              </span>
+            ) : null}
           </p>
         ) : null}
         <nav aria-label="Payroll review sections" className="grid grid-cols-3 gap-2 rounded-xl border border-light-border dark:border-dark-border p-1">
