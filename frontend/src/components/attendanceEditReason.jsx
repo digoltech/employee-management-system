@@ -33,16 +33,14 @@ export function useAttendanceEditReason() {
         }}
         className="space-y-4 rounded-xl bg-white p-5 text-slate-900 dark:bg-slate-900 dark:text-white"
       >
-        <h2 className="text-xl font-semibold">Reason for attendance change</h2>
+        <h2 className="text-xl font-semibold">Reason for attendance change (optional)</h2>
         <p className="text-sm">
-          This explanation is recorded with the original and updated values in the attendance audit
-          history.
+          Add a reason if it helps explain this change. The original and updated values are recorded
+          in the attendance audit history either way.
         </p>
         <label className="block">
-          Reason
+          Reason (optional)
           <textarea
-            required
-            minLength={10}
             maxLength={1000}
             value={reason}
             onChange={event => setReason(event.target.value)}
@@ -59,10 +57,10 @@ export function useAttendanceEditReason() {
           </button>
           <button
             type="submit"
-            disabled={reason.trim().length < 10}
+            disabled={reason.trim().length > 0 && reason.trim().length < 10}
             className="min-h-11 rounded bg-primary px-4 text-white disabled:opacity-50"
           >
-            Save change with reason
+            {reason.trim() ? 'Save change with reason' : 'Save without reason'}
           </button>
         </div>
       </form>

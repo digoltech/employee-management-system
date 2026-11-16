@@ -17,6 +17,7 @@ import React, { useEffect, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 
 import Header from '../../../../components/pageHeader';
+import useUrlState from '../../../../hooks/useUrlState';
 
 const Leaves = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -36,7 +37,7 @@ const Leaves = () => {
   });
   const [leaveRequests, setLeaveRequests] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [sortOption, setSortOption] = useState('latest'); // Sorting option
+  const [sortOption, setSortOption] = useUrlState('sort', 'latest', { validate: value => ['latest', 'oldest', 'approved'].includes(value) });
 
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 

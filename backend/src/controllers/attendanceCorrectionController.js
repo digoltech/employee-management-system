@@ -23,6 +23,7 @@ import {
   withAttendancePeriod,
   periodFor,
   queueAttendanceRecalculation,
+  runAttendanceRecalculation,
 } from '../services/attendanceTransactionService.js';
 import {
   getManualFullDayTimes,
@@ -323,6 +324,8 @@ export async function decideCorrection(req, res) {
       throw attendanceError('Review reason must be at most 1000 characters.');
     const initial = await Correction.findById(req.params.id);
     if (!initial) throw attendanceError('Correction request not found.', 404);
+    const correctionPeriod = periodFor(initial.employee, initial.date);
+    let payrollPaid = false;
     const review = async () => {
       const item = await Correction.findById(initial._id);
       if (item.status !== 'pending' || item.revision !== req.body.expectedRevision)
@@ -332,6 +335,7 @@ export async function decideCorrection(req, res) {
           'STALE_REQUEST'
         );
       if (req.body.decision === 'approved') {
+        payrollPaid = Boolean(await Payroll.exists({ ...correctionPeriod, status: 'paid' }));
         const current = await findAttendanceDay(item.employee, item.date);
         const currentId = String(current?._id || '');
         const originalId = String(item.attendance || '');
@@ -365,7 +369,8 @@ export async function decideCorrection(req, res) {
           changes: item.toObject().proposed,
           requestId: item._id,
           source: 'approved_correction',
-          employeeRequest: true,
+          employeeRequest: false,
+          skipPayrollRecalculation: payrollPaid,
         });
         item.attendance = record._id;
       }
@@ -390,14 +395,14 @@ export async function decideCorrection(req, res) {
     };
     const request =
       req.body.decision === 'approved'
-        ? await withAttendancePeriod(periodFor(initial.employee, initial.date), review)
+        ? await withAttendancePeriod(correctionPeriod, review, { allowPaid: true })
         : await attendanceTransaction(review);
-    if (request.status === 'approved')
-      queueAttendanceRecalculation(periodFor(initial.employee, initial.date));
+    if (request.status === 'approved' && !payrollPaid)
+      queueAttendanceRecalculation(correctionPeriod);
     return res.json({
       message: `Request ${request.status}.`,
       request,
-      payrollPending: request.status === 'approved',
+      payrollPending: request.status === 'approved' && !payrollPaid,
     });
   } catch (error) {
     return errorResponse(res, error);
@@ -471,7 +476,7 @@ export async function updateAttendanceWithAudit(req, res) {
   }
 }
 
-export async function changeAttendanceMaster(req, res, mode) {
+export async function changeAttendanceMaster(req, res, mode, options = {}) {
   try {
     keysAllowed(req.body, [
       'employeeId',
@@ -494,9 +499,11 @@ export async function changeAttendanceMaster(req, res, mode) {
       employeeId: req.body.employeeId,
       date,
       expectedRevision: req.body.expectedRevision,
-      reason: req.body.reason,
+      reason: typeof req.body.reason === 'string' && req.body.reason.trim()
+        ? req.body.reason
+        : 'Admin attendance change; no reason provided',
       actor: req.user,
-      source: `attendance_master_${mode}`,
+      source: options.source || `attendance_master_${mode}`,
       buildChanges: (record, employee, settings) => {
         const checkInTime =
           record.checkInTime ||
@@ -512,10 +519,12 @@ export async function changeAttendanceMaster(req, res, mode) {
         if (status === 'full-day')
           return {
             manualPayrollStatus: status,
+            ...(options.source === 'payroll_review' ? { correctedViaPayroll: true } : {}),
             ...getManualFullDayTimes(record, predefined, settings),
           };
         return {
           manualPayrollStatus: status,
+          ...(options.source === 'payroll_review' ? { correctedViaPayroll: true } : {}),
           checkInTime: predefined,
           checkOutTime:
             status === 'half-day'
@@ -531,11 +540,12 @@ export async function changeAttendanceMaster(req, res, mode) {
         };
       },
     });
-    queueAttendanceRecalculation(periodFor(req.body.employeeId, date));
+    if (options.recalculateNow) await runAttendanceRecalculation(periodFor(req.body.employeeId, date));
+    else queueAttendanceRecalculation(periodFor(req.body.employeeId, date));
     return res.json({
-      message: 'Attendance updated; payroll recalculation queued.',
+      message: options.recalculateNow ? 'Attendance and payroll updated.' : 'Attendance updated; payroll recalculation queued.',
       attendance,
-      payrollPending: true,
+      payrollPending: !options.recalculateNow,
     });
   } catch (error) {
     return errorResponse(res, error);

@@ -75,7 +75,8 @@ const Header = ({ title = 'Dashboard', description = '', className = '', icon = 
     <header
       className={twMerge(
         'relative z-30 flex w-full flex-col items-stretch gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 bg-light-bg dark:bg-dark-card text-light-text dark:text-dark-text shadow-md rounded-xl mb-6 transition-all duration-300',
-        className
+        className,
+        dropdownOpen && 'z-[100]'
       )}
     >
       {/* Title section with subtle animation */}
@@ -148,8 +149,8 @@ const Header = ({ title = 'Dashboard', description = '', className = '', icon = 
             onClick={() => setDropdownOpen(prev => !prev)}
             className="flex items-center gap-3 px-4 py-2 bg-light-card dark:bg-dark-card rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-300 shadow-sm hover:shadow-md"
           >
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-primary-dark text-white flex items-center justify-center font-semibold uppercase shadow-inner">
-              {isLoading ? '...' : userData.username.charAt(0)}
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-primary-dark text-white flex items-center justify-center shadow-inner">
+              <UserRound className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="hidden md:flex flex-col text-left max-w-52">
               <span className="text-base font-medium transition-colors duration-300">
@@ -172,7 +173,7 @@ const Header = ({ title = 'Dashboard', description = '', className = '', icon = 
           {dropdownOpen && (
             <div
               id="account-dropdown"
-              className="absolute right-0 mt-3 w-80 max-w-[calc(100vw-2rem)] max-h-[75vh] overflow-y-auto rounded-xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card shadow-xl z-50"
+              className="absolute right-0 z-[110] mt-3 w-80 max-w-[calc(100vw-2rem)] max-h-[75vh] overflow-y-auto rounded-xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card shadow-xl"
             >
               <div className="p-5 border-b border-light-border dark:border-dark-border">
                 <p className="font-semibold break-words">{userData.username}</p>

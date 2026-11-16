@@ -9,6 +9,7 @@ const leaveTemplateAssignmentSchema = new mongoose.Schema(
     },
     template: { type: mongoose.Schema.Types.ObjectId, ref: 'LeaveTemplate', required: true },
     assignedAt: { type: Date, default: Date.now },
+    quotaRevision: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

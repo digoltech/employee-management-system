@@ -3,14 +3,17 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
+import useEnsureUrlDefaults from '../../../../../hooks/useEnsureUrlDefaults';
+import useUrlState from '../../../../../hooks/useUrlState';
 import HolidaysTab from './components/holidaysTab';
 import InformationTab from './components/informationTab';
 import LeaveRequestsTab from './components/leaveRequestsTab';
 
 const AdminEmployeeProfile = () => {
+  useEnsureUrlDefaults({ tab: 'information' });
   const { id } = useParams();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('information');
+  const [activeTab, setActiveTab] = useUrlState('tab', 'information', { validate: value => ['information', 'leaves', 'holidays'].includes(value) });
   const [employeeDetails, setEmployeeDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showDeleteModal, setShowDeleteModal] = useState(false);

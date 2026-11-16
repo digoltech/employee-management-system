@@ -17,27 +17,17 @@ export const validatePayrollAdjustments = (adjustments) => {
   }
 };
 
-export const resolvePayrollDayCounts = ({
-  workingDays,
-  fullDays,
-  halfDays,
-  paidLeaves,
-  unpaidDays,
-}) => {
-  const full = fullDays == null ? workingDays - halfDays - paidLeaves - unpaidDays : fullDays;
-  const expectedUnpaid = Math.max(0, workingDays - full - halfDays - paidLeaves);
-  const unpaid = unpaidDays == null ? expectedUnpaid : unpaidDays;
-  if (
-    Math.min(full, halfDays, paidLeaves, unpaid) < -0.000001 ||
-    Math.abs(unpaid - expectedUnpaid) > 0.000001
-  ) {
-    const error = new Error(
-      'Unpaid days must match working days minus full, half, and paid leave days.'
-    );
-    error.statusCode = 400;
+export const validatePayrollLeaveOffset = ({ days, grossPenalty, dailyWage, option }) => {
+  const dayValue = payrollMoney(dailyWage);
+  const maximumDays = dayValue > 0
+    ? Math.floor((payrollMoney(grossPenalty) + 0.000001) / dayValue) : 0;
+  if (!Number.isInteger(days) || days < 0 || days > maximumDays ||
+      (days > 0 && (!option || Number(option.maximumSelectableDays || 0) < days))) {
+    const error = new Error('Paid-leave offset exceeds the late penalty or available leave balance. Refresh and review payroll.');
+    error.statusCode = 409;
     throw error;
   }
-  return { fullDays: Math.max(0, full), halfDays, paidLeaves, unpaidDays: Math.max(0, unpaid) };
+  return payrollMoney(days * dayValue);
 };
 
 export const calculateLatePenalty = ({ lateCount, dailyWage, penalties = {} }) => {
@@ -116,7 +106,11 @@ export const payrollAmounts = (row = {}) => {
     totalSalary,
     netPayAdjustment: payrollMoney(totalSalary - amounts.netPay),
     halfDayReduction: payrollMoney(Number(row.halfDays || 0) * Number(row.dailyWage || 0) * 0.5),
-    unpaidDayReduction: payrollMoney(Number(row.unpaidDays || 0) * Number(row.dailyWage || 0)),
+    absentDayReduction: payrollMoney(Number(row.absentDays || 0) * Number(row.dailyWage || 0)),
+    unpaidLeaveReduction: payrollMoney(Number(row.unpaidLeaveDays || 0) * Number(row.dailyWage || 0)),
+    shortDayReduction: payrollMoney(Number(row.shortDays || 0) * Number(row.dailyWage || 0)),
+    pendingDayReduction: payrollMoney(Number(row.pendingDays || 0) * Number(row.dailyWage || 0)),
+    beforeJoiningReduction: payrollMoney(Number(row.beforeJoiningDays || 0) * Number(row.dailyWage || 0)),
   };
 };
 

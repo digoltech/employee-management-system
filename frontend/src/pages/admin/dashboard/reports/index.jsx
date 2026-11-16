@@ -19,6 +19,8 @@ import EmployeeDetails from '../../../../components/employeeDetails';
 import Modal from '../../../../components/Modal';
 import Header from '../../../../components/pageHeader';
 import { useAuth } from '../../../../context/authContext';
+import useEnsureUrlDefaults from '../../../../hooks/useEnsureUrlDefaults';
+import useUrlState from '../../../../hooks/useUrlState';
 import { getAttendanceHighlight } from '../../../../utils/attendanceHighlights';
 
 // Tab identifiers — kept as constants to satisfy sonarjs/no-duplicate-string.
@@ -188,23 +190,21 @@ const AnimatedStatusBadge = ({ status, label }) => {
 };
 
 const AdminReports = () => {
+  useEnsureUrlDefaults({ tab: 'attendance' });
   const { requestReason, reasonDialog } = useAttendanceEditReason();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') || 'attendance';
-  const employeeParam = searchParams.get('employee') || 'all';
-  const attendanceFromParam = searchParams.get('attendanceFrom');
-  const attendanceToParam = searchParams.get('attendanceTo');
   const auth = useAuth();
   const adminEmail = auth?.email ?? 'Unknown';
   const [loading, setLoading] = useState(false);
   const [attendanceReport, setAttendanceReport] = useState([]);
-  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [dateFilterType, setDateFilterType] = useState('monthly');
-  const [particularDate, setParticularDate] = useState(new Date().toISOString().split('T')[0]);
-  const [customStartDate, setCustomStartDate] = useState('');
-  const [customEndDate, setCustomEndDate] = useState('');
-  const [filterEmployee, setFilterEmployee] = useState(employeeParam);
+  const [selectedMonth, setSelectedMonth] = useUrlState('month', new Date().getMonth() + 1, { parse: Number, validate: value => Number.isInteger(value) && value >= 1 && value <= 12 });
+  const [selectedYear, setSelectedYear] = useUrlState('year', new Date().getFullYear(), { parse: Number, validate: value => Number.isInteger(value) && value >= 2000 && value <= 2100 });
+  const [dateFilterType, setDateFilterType] = useUrlState('dateMode', 'monthly', { validate: value => ['monthly', 'particular', 'custom'].includes(value) });
+  const [particularDate, setParticularDate] = useUrlState('date', new Date().toISOString().split('T')[0]);
+  const [customStartDate, setCustomStartDate] = useUrlState('from', '');
+  const [customEndDate, setCustomEndDate] = useUrlState('to', '');
+  const [filterEmployee, setFilterEmployee] = useUrlState('employee', 'all');
   const [currentPage, setCurrentPage] = useState(1);
   const [employees, setEmployees] = useState([]);
   const [punchRecords, setPunchRecords] = useState([]);
@@ -215,20 +215,16 @@ const AdminReports = () => {
   const [attendanceLogPanel, setAttendanceLogPanel] = useState(null);
   const [selectedLogEntryKey, setSelectedLogEntryKey] = useState('');
   const [statusFilterOpen, setStatusFilterOpen] = useState(false);
-  const [statusFilters, setStatusFilters] = useState({
-    'full-day': true,
-    'half-day': true,
-    leave: true,
-    absent: true,
-    holiday: true,
+  const [hiddenStatuses, setHiddenStatuses] = useUrlState('hideStatus', '');
+  const statusFilters = useMemo(() => Object.fromEntries(['full-day', 'half-day', 'leave', 'absent', 'holiday'].map(status => [status, !hiddenStatuses.split(',').includes(status)])), [hiddenStatuses]);
+  const setStatusFilters = updater => setHiddenStatuses(previous => {
+    const current = Object.fromEntries(['full-day', 'half-day', 'leave', 'absent', 'holiday'].map(status => [status, !previous.split(',').includes(status)]));
+    const updated = typeof updater === 'function' ? updater(current) : updater;
+    return Object.entries(updated).filter(([, shown]) => !shown).map(([status]) => status).join(',');
   });
   const [isLogPanelVisible, setIsLogPanelVisible] = useState(false);
-  const [attendanceMasterFromDate, setAttendanceMasterFromDate] = useState(
-    () => attendanceFromParam || new Date().toISOString().split('T')[0]
-  );
-  const [attendanceMasterToDate, setAttendanceMasterToDate] = useState(
-    () => attendanceToParam || new Date().toISOString().split('T')[0]
-  );
+  const [attendanceMasterFromDate, setAttendanceMasterFromDate] = useUrlState('attendanceFrom', new Date().toISOString().split('T')[0]);
+  const [attendanceMasterToDate, setAttendanceMasterToDate] = useUrlState('attendanceTo', new Date().toISOString().split('T')[0]);
   const attendanceMasterTableScrollRef = useRef(null);
   const attendanceMasterScrollIntervalRef = useRef(null);
   const attendanceTableScrollRef = useRef(null);
@@ -282,21 +278,6 @@ const AdminReports = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [employees]);
-
-  // Keep the URL's `employee` query param in sync with the active filter so
-  // deep links remain shareable and the filter survives tab switches.
-  useEffect(() => {
-    const next = new URLSearchParams(searchParams);
-    if (filterEmployee && filterEmployee !== 'all') {
-      next.set('employee', filterEmployee);
-    } else {
-      next.delete('employee');
-    }
-    if (next.toString() !== searchParams.toString()) {
-      setSearchParams(next, { replace: true });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterEmployee]);
 
   // Fetch data based on active tab
   useEffect(() => {
@@ -604,13 +585,6 @@ const AdminReports = () => {
       if (!response.ok) throw new Error('Failed to fetch attendance master');
       const data = await response.json();
       setAttendanceMasterRows(data.rows || []);
-      setStatusFilters({
-        'full-day': true,
-        'half-day': true,
-        leave: true,
-        absent: true,
-        holiday: true,
-      });
       setStatusFilterOpen(false);
     } catch (error) {
       toast.error(error.message || 'Failed to load attendance master');
@@ -652,7 +626,7 @@ const AdminReports = () => {
       return;
     }
     const reason = await requestReason();
-    if (!reason) return;
+    if (reason === null) return;
     const key = `${row.employeeId}_${row.date}`;
     setSavingAttendanceKey(key);
     try {
@@ -713,7 +687,7 @@ const AdminReports = () => {
       return;
     }
     const reason = await requestReason();
-    if (!reason) return;
+    if (reason === null) return;
     const key = `${row.employeeId}_${row.date}`;
     setSavingAttendanceKey(key);
     try {

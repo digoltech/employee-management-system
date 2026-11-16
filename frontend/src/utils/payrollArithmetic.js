@@ -8,34 +8,25 @@ export const payrollFormValues = row => ({
       'fullDays',
       'halfDays',
       'paidLeaves',
-      'unpaidDays',
       'overtimeHours',
       'penalties',
       'loanAmount',
       'extraAmount',
     ].map(field => [field, Number(row[field] || 0)])
   ),
+  penalties: Number(row.penalties || 0) + Number(row.leaveOffsetAmount || 0),
+  leaveOffsetDays: Number(row.leaveOffsetDays || 0),
+  leaveOffsetTemplate: row.leaveOffsetTemplate || '',
   netPay: Math.abs(payrollAmounts(row).netPayAdjustment) >= 0.005 ? row.totalSalary : '',
   status: row.status || 'unpaid',
 });
 
 export const editPayrollForm = (form, field, value, row) => {
   const next = { ...form, [field]: value };
-  if (row.workingDays != null) {
-    if (field === 'unpaidDays')
-      next.fullDays =
-        Number(row.workingDays) -
-        Number(next.halfDays || 0) -
-        Number(next.paidLeaves || 0) -
-        Number(value || 0);
-    else if (['fullDays', 'halfDays', 'paidLeaves'].includes(field))
-      next.unpaidDays = Math.max(
-        0,
-        Number(row.workingDays) -
-          Number(next.fullDays || 0) -
-          Number(next.halfDays || 0) -
-          Number(next.paidLeaves || 0)
-      );
+  if (field === 'penalties' && row?.dailyWage) {
+    const dayValue = payrollMoney(row.dailyWage);
+    const maximumDays = dayValue > 0 ? Math.floor(Number(value || 0) / dayValue) : 0;
+    next.leaveOffsetDays = Math.min(Number(form.leaveOffsetDays || 0), maximumDays);
   }
   return next;
 };
@@ -47,7 +38,6 @@ export const payrollDraft = (row, form, settings) => {
       'fullDays',
       'halfDays',
       'paidLeaves',
-      'unpaidDays',
       'overtimeHours',
       'penalties',
       'loanAmount',
@@ -59,8 +49,16 @@ export const payrollDraft = (row, form, settings) => {
     ...form,
     ...numeric,
     overtimeRate,
-    overtimeAmount: payrollMoney(Number(form.overtimeHours || 0) * overtimeRate),
+    overtimeAmount: row.status === 'paid' ? Number(row.overtimeAmount || 0) :
+      row.overtimeEnabled ? payrollMoney(Number(form.overtimeHours || 0) * overtimeRate) : 0,
+    overtimeHours: row.status === 'paid' ? Number(row.overtimeHours || 0) :
+      row.overtimeEnabled ? Number(form.overtimeHours || 0) : 0,
+    grossLatePenalty: Number(form.penalties ?? (Number(row.penalties || 0) + Number(row.leaveOffsetAmount || 0))),
+    leaveOffsetDays: Number(form.leaveOffsetDays || 0),
+    leaveOffsetTemplate: form.leaveOffsetTemplate || '',
   };
+  draft.leaveOffsetAmount = payrollMoney(draft.leaveOffsetDays * payrollMoney(row.dailyWage || 0));
+  draft.penalties = payrollMoney(Math.max(0, draft.grossLatePenalty - draft.leaveOffsetAmount));
   const amounts = payrollAmounts(draft);
   draft.totalSalary =
     form.netPay === '' || form.netPay == null

@@ -32,6 +32,7 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [filters, setFilters] = useState({});
+  const [showFilters, setShowFilters] = useState(false);
   const [date, setDate] = useState(initialDate ? dateKey(initialDate) : dateKey(new Date()));
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
@@ -162,19 +163,26 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
       aria-label="Attendance corrections"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">
-          Corrections{' '}
-          <span className="rounded-full bg-amber-100 px-3 py-1 text-sm text-amber-900">
-            {pending} pending
-          </span>
-        </h2>
-        <button
-          type="button"
-          className={buttonClass}
-          onClick={() => setRefresh(value => value + 1)}
-        >
-          Refresh requests
-        </button>
+        <div>
+          <h2 className="text-lg font-semibold">{admin ? 'Review requests' : 'My corrections'}</h2>
+          {!admin && <p className="text-sm text-light-text/65 dark:text-dark-text/65">{pending} pending</p>}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-sm">
+            <span>Show</span>
+            <select value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}
+              className={`${fieldClass} w-auto min-w-32`}>
+              <option value="">All requests</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+              <option value="withdrawn">Withdrawn</option>
+            </select>
+          </label>
+          {admin && <button type="button" className={buttonClass} aria-expanded={showFilters}
+            onClick={() => setShowFilters(value => !value)}>Filters{Object.keys(filters).length ? ' · active' : ''}</button>}
+          <button type="button" className={buttonClass} onClick={() => setRefresh(value => value + 1)}>Refresh</button>
+        </div>
       </div>
       {!admin && (
         <form
@@ -238,7 +246,7 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
           </button>
         </form>
       )}
-      <form
+      {(showFilters || !admin) && <form
         onSubmit={event => {
           event.preventDefault();
           setPage(1);
@@ -248,26 +256,8 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
             ...(admin && employeeId.trim() ? { employeeSearch: employeeId.trim() } : {}),
           });
         }}
-        className="flex flex-wrap items-end gap-3"
+        className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-300 p-3 dark:border-slate-600"
       >
-        <label>
-          Status
-          <select
-            value={status}
-            onChange={event => {
-              setStatus(event.target.value);
-              setPage(1);
-            }}
-            className={fieldClass}
-          >
-            <option value="">All</option>
-            {['pending', 'approved', 'rejected', 'withdrawn'].map(value => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </select>
-        </label>
         {admin && (
           <label>
             Employee name, code or email
@@ -300,7 +290,12 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
         <button type="submit" className={buttonClass}>
           Apply filters
         </button>
-      </form>
+        {(from || to || employeeId || Object.keys(filters).length > 0) && (
+          <button type="button" className={buttonClass} onClick={() => {
+            setFrom(''); setTo(''); setEmployeeId(''); setFilters({}); setPage(1);
+          }}>Clear</button>
+        )}
+      </form>}
       {error && (
         <p role="alert" className="text-red-700 dark:text-red-300">
           {error}
@@ -314,7 +309,15 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
       {loading ? (
         <p role="status">Loading correction requests…</p>
       ) : !requests.length ? (
-        <p>No correction requests match these filters.</p>
+        <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center dark:border-slate-600">
+          <p className="font-medium">{status === 'pending' && !Object.keys(filters).length ? 'No pending corrections to review' : 'No correction requests found'}</p>
+          <p className="mt-1 text-sm text-light-text/65 dark:text-dark-text/65">{status === 'pending' && !Object.keys(filters).length ? 'New employee requests will appear here.' : 'Try a different status or clear the filters.'}</p>
+          {(status !== 'pending' || Object.keys(filters).length > 0) && (
+            <button type="button" className="mt-3 text-sm font-medium text-primary underline" onClick={() => {
+              setStatus(''); setFilters({}); setFrom(''); setTo(''); setEmployeeId(''); setPage(1);
+            }}>Show all requests</button>
+          )}
+        </div>
       ) : (
         <div className="space-y-3">
           {requests.map(item => (
@@ -344,7 +347,7 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
                 item.payrollPending) && (
                 <p className="text-sm text-amber-800 dark:text-amber-300">
                   {[
-                    item.payrollLocked && 'Paid payroll: changes locked',
+                    item.payrollLocked && 'Paid payroll: approval updates attendance only',
                     item.stale && 'Attendance changed: review the latest times before approval',
                     item.manualPayrollStatus && `Payroll override: ${item.manualPayrollStatus}`,
                     item.conditions?.holiday && 'Holiday rules apply',
@@ -405,7 +408,7 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
           ))}
         </div>
       )}
-      <div className="flex items-center gap-3">
+      {total > 25 && <div className="flex items-center gap-3">
         <button
           type="button"
           disabled={page <= 1 || loading}
@@ -425,7 +428,7 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
         >
           Next
         </button>
-      </div>
+      </div>}
       {review && (
         <AttendanceDialog
           label="Review attendance correction"
@@ -505,7 +508,7 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
             ) : (
               <p>Missed day: approval creates a manual record without camera or GPS evidence.</p>
             )}
-            {review.payrollLocked && <p role="status">Paid payroll month: approval is blocked.</p>}
+            {review.payrollLocked && <p role="status">This month’s payroll is paid. Approval updates attendance and its audit history; the paid payroll amount stays locked.</p>}
             {review.stale && (
               <p role="status">
                 Attendance changed after submission. Review the current times above before approving
@@ -527,7 +530,7 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
                   <button
                     type="button"
                     className={`${buttonClass} bg-primary text-white`}
-                    disabled={busy || review.payrollLocked}
+                    disabled={busy}
                     onClick={() => decide('approved')}
                   >
                     Approve requested times

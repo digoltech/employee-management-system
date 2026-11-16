@@ -1,7 +1,16 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 
 const ThemeContext = createContext();
-const defaults = { textSize: 'default', tableSpacing: 'comfortable', motion: 'system' };
+const defaults = {
+  textSize: 'default',
+  tableSpacing: 'comfortable',
+  motion: 'system',
+  font: 'poppins',
+  contrast: 'standard',
+  contentWidth: 'standard',
+  lineSpacing: 'standard',
+  linkStyle: 'standard',
+};
 const read = (key, fallback) => {
   try {
     return localStorage.getItem(key) || fallback;
@@ -27,6 +36,17 @@ const readPreferences = () => {
         ? saved.tableSpacing
         : defaults.tableSpacing,
       motion: ['system', 'reduced'].includes(saved?.motion) ? saved.motion : defaults.motion,
+      font: ['poppins', 'system'].includes(saved?.font) ? saved.font : defaults.font,
+      contrast: ['standard', 'high'].includes(saved?.contrast) ? saved.contrast : defaults.contrast,
+      contentWidth: ['standard', 'wide'].includes(saved?.contentWidth)
+        ? saved.contentWidth
+        : defaults.contentWidth,
+      lineSpacing: ['standard', 'relaxed'].includes(saved?.lineSpacing)
+        ? saved.lineSpacing
+        : defaults.lineSpacing,
+      linkStyle: ['standard', 'underlined'].includes(saved?.linkStyle)
+        ? saved.linkStyle
+        : defaults.linkStyle,
     };
   } catch {
     return defaults;
@@ -74,6 +94,11 @@ export const ThemeProvider = ({ children }) => {
     root.dataset.uiTextSize = preferences.textSize;
     root.dataset.uiTableSpacing = preferences.tableSpacing;
     root.dataset.uiReducedMotion = String(preferences.motion === 'reduced' || systemReducedMotion);
+    root.dataset.uiFont = preferences.font;
+    root.dataset.uiContrast = preferences.contrast;
+    root.dataset.uiContentWidth = preferences.contentWidth;
+    root.dataset.uiLineSpacing = preferences.lineSpacing;
+    root.dataset.uiLinkStyle = preferences.linkStyle;
     write('theme', theme);
     write('theme-preference', themePreference);
     write('ui-preferences', JSON.stringify(preferences));

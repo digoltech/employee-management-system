@@ -109,7 +109,8 @@ export const generatePayslipHtml = ({
   );
   const deductions = breakdown
     ? [
-        ['Penalties', breakdown.penalties],
+        ['Original late check-in penalty', payrollMoney(Number(breakdown.penalties) + Number(payroll.leaveOffsetAmount || 0))],
+        ['Paid-leave offset', -payrollMoney(payroll.leaveOffsetAmount)],
         ['Loan / Advance', breakdown.loanAmount],
         ['Professional Tax', breakdown.professionalTax],
       ]
@@ -146,19 +147,28 @@ export const generatePayslipHtml = ({
           <div><span>Full Days Present</span><strong>${fullDays}</strong></div>
           <div><span>Half Days Present</span><strong>${halfDays}</strong></div>
           <div><span>Paid Leaves</span><strong>${paidLeaves}</strong></div>
-          <div><span>Unpaid / Absent Days</span><strong>${Number(payroll.unpaidDays || 0)}</strong></div>
+          <div><span>Absent Days</span><strong>${Number(payroll.absentDays || 0)}</strong></div>
+          <div><span>Approved Unpaid Leave</span><strong>${Number(payroll.unpaidLeaveDays || 0)}</strong></div>
+          <div><span>Short Days</span><strong>${Number(payroll.shortDays || 0)}</strong></div>
+          <div><span>Upcoming Days</span><strong>${Number(payroll.pendingDays || 0)}</strong></div>
+          <div><span>Before Joining</span><strong>${Number(payroll.beforeJoiningDays || 0)}</strong></div>
+          <div><span>Checkout Pending (Full Pay)</span><strong>${Number(payroll.checkoutPendingDays || 0)}</strong></div>
+          ${payroll.absentDays == null && Number(payroll.unpaidDays || 0) > 0 ? `<div><span>Historical days to review</span><strong>${Number(payroll.unpaidDays || 0)}</strong></div>` : ''}
         </div>
-        <p>Daily wage: INR ${dailyWage.toFixed(2)}. Half days earn 50% of the daily wage. Unpaid days are excluded from earnings.</p>
+        <p>Daily wage: INR ${dailyWage.toFixed(2)}. Half days earn 50%. Absent, approved unpaid leave, short, and pre-joining days do not earn daily pay.</p>
       </section>`
     : '';
   const earningsReductions =
-    payroll && (halfDays || Number(payroll.unpaidDays || 0))
+    payroll && (halfDays || Number(payroll.absentDays || 0) || Number(payroll.unpaidLeaveDays || 0) || Number(payroll.shortDays || 0) || Number(payroll.beforeJoiningDays || 0))
       ? `<section class="attendance">
         <h2>Earnings reductions</h2>
         <p>Already reflected in worked-day earnings. These amounts are not deducted again.</p>
         <table><thead><tr><th>Reason</th><th>Amount (INR)</th></tr></thead><tbody>
           <tr><td>Half days (${halfDays} × 50% daily wage)</td><td>${(halfDays * dailyWage * 0.5).toFixed(2)}</td></tr>
-          <tr><td>Unpaid / absent days (${Number(payroll.unpaidDays || 0)} × daily wage)</td><td>${(Number(payroll.unpaidDays || 0) * dailyWage).toFixed(2)}</td></tr>
+          <tr><td>Absent days (${Number(payroll.absentDays || 0)} × daily wage)</td><td>${(Number(payroll.absentDays || 0) * dailyWage).toFixed(2)}</td></tr>
+          <tr><td>Approved unpaid leave (${Number(payroll.unpaidLeaveDays || 0)} × daily wage)</td><td>${(Number(payroll.unpaidLeaveDays || 0) * dailyWage).toFixed(2)}</td></tr>
+          <tr><td>Short days (${Number(payroll.shortDays || 0)} × daily wage)</td><td>${(Number(payroll.shortDays || 0) * dailyWage).toFixed(2)}</td></tr>
+          <tr><td>Before joining (${Number(payroll.beforeJoiningDays || 0)} × daily wage)</td><td>${(Number(payroll.beforeJoiningDays || 0) * dailyWage).toFixed(2)}</td></tr>
         </tbody></table>
       </section>`
       : '';
@@ -246,12 +256,12 @@ export const generatePayslipHtml = ({
         <tbody>
           ${isFull ? '<tr class="group-row"><td colspan="2">Earnings</td></tr>' : ''}
           ${componentRows(earnings)}
-          <tr><td>Gross Salary</td><td>${gross.toFixed(2)}</td></tr>
+          <tr><td>Gross earnings</td><td>${gross.toFixed(2)}</td></tr>
           ${isFull ? '<tr class="group-row"><td colspan="2">Deductions</td></tr>' : ''}
           ${componentRows(deductions)}
           <tr><td>Total Deductions</td><td>${totalDeductions.toFixed(2)}</td></tr>
-          ${Math.abs(adjustment) >= 0.005 ? `<tr><td>Net Pay Adjustment</td><td>${adjustment.toFixed(2)}</td></tr>` : ''}
-          <tr><td class="total">Net Salary</td><td class="total">${net.toFixed(2)}</td></tr>
+          ${Math.abs(adjustment) >= 0.005 ? `<tr><td>Manual adjustment</td><td>${adjustment.toFixed(2)}</td></tr>` : ''}
+          <tr><td class="total">Take-home pay</td><td class="total">${net.toFixed(2)}</td></tr>
         </tbody>
       </table>
 

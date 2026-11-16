@@ -6,6 +6,7 @@ import Correction from '../src/models/attendanceCorrectionSchema.js';
 import Audit from '../src/models/attendanceAuditSchema.js';
 import Employee from '../src/models/employeeSchema.js';
 import LateCheckIn from '../src/models/lateCheckInSchema.js';
+import Payroll from '../src/models/payrollSchema.js';
 import {
   decideCorrection,
   deleteCorrection,
@@ -161,6 +162,40 @@ test('admin approves a changed check-in after reviewing the latest attendance', 
   const clippedAttendance = await Attendance.findById(attendance._id);
   expect(clippedAttendance.totalRecessDuration).toBe(1800000);
   expect(clippedAttendance.totalWorkingTime).toBe(30);
+});
+
+test('admin approval updates attendance without changing paid payroll', async () => {
+  const employee = await Employee.create({
+    name: 'Paid Correction Employee', employeeCode: 'CORRECTION-PAID',
+    email: 'paid-correction@example.test', phoneNumber: '1000000002', password: 'unused',
+  });
+  const date = new Date('2026-10-05T00:00:00+05:30');
+  const attendance = await Attendance.create({
+    employee: employee._id, employeeEmail: employee.email, date,
+    checkInTime: new Date('2026-10-05T09:30:00+05:30'),
+    checkOutTime: new Date('2026-10-05T18:00:00+05:30'), revision: 0,
+  });
+  const payroll = await Payroll.create({
+    employee: employee._id, month: 10, year: 2026, status: 'paid', totalSalary: 12345,
+  });
+  const correction = await Correction.create({
+    employee: employee._id, date, attendance: attendance._id, baseRevision: 0,
+    proposed: { checkInTime: new Date('2026-10-05T09:00:00+05:30') },
+    reason: 'Admin verified the actual arrival time.',
+  });
+  const result = response();
+  await decideCorrection({
+    params: { id: String(correction._id) },
+    user: { _id: new mongoose.Types.ObjectId(), role: 'admin' },
+    body: { decision: 'approved', expectedRevision: 0,
+      expectedAttendanceId: String(attendance._id), expectedAttendanceRevision: 0 },
+  }, result);
+  expect(result.statusCode).toBe(200);
+  expect(result.body.payrollPending).toBe(false);
+  expect((await Attendance.findById(attendance._id)).checkInTime.getTime())
+    .toBe(new Date('2026-10-05T09:00:00+05:30').getTime());
+  expect((await Payroll.findById(payroll._id)).totalSalary).toBe(12345);
+  expect(await Audit.countDocuments({ request: correction._id, action: 'attendance_changed' })).toBe(1);
 });
 
 test('only the owner or admin can delete a pending request', async () => {

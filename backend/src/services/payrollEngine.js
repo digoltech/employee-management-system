@@ -16,6 +16,8 @@ import AdminAttendanceSettings from '../models/adminAttendanceSettingsSchema.js'
 import LoanAdvance from '../models/loanAdvanceSchema.js';
 import ExtraAllowance from '../models/extraAllowanceSchema.js';
 import LateCheckIn from '../models/lateCheckInSchema.js';
+import PayrollMonthSetting from '../models/payrollMonthSettingSchema.js';
+import PayrollLeaveUse from '../models/payrollLeaveUseSchema.js';
 
 import { getDefaultPayslipSettings } from "../utils/payslipUtils.js";
 import {
@@ -23,8 +25,8 @@ import {
   payrollOvertimeRate,
   calculateLatePenalty,
   payrollMoney,
-  resolvePayrollDayCounts,
   validatePayrollAdjustments,
+  validatePayrollLeaveOffset,
 } from '../utils/payrollCalculation.js';
 import { allocatePayrollPaidLeave } from '../utils/payrollLeaveAllocation.js';
 import { payrollSalarySource } from '../utils/payrollSalarySource.js';
@@ -39,6 +41,7 @@ import {
 import { getTemplateBalance } from '../utils/leaveTemplateUtils.js';
 import { getEmployeeHolidayDateSet } from '../services/holidayPayrollService.js';
 import { calculateWorkingMinutes } from '../utils/attendanceTimeUtils.js';
+import { classifyPayrollDays } from '../utils/payrollDayClassification.js';
 
 export const validPayrollPeriod = (month, year) =>
   Number.isInteger(month) &&
@@ -442,16 +445,14 @@ export const computePayroll = async ({
   employee,
   month,
   year,
-  fullDays,
-  halfDays,
-  paidLeaves,
-  unpaidDays,
   overtimeHours,
   penalties,
   loanAmount,
   extraAmount,
   netPay,
   baseSalaryOverride,
+  leaveOffsetDays,
+  leaveOffsetTemplate,
   payrollSettings,
   attendanceSettings,
   processedBy,
@@ -459,10 +460,6 @@ export const computePayroll = async ({
   includeBreakdown = false,
 }) => {
   validatePayrollAdjustments({
-    fullDays,
-    halfDays,
-    paidLeaves,
-    unpaidDays,
     overtimeHours,
     penalties,
     loanAmount,
@@ -478,6 +475,8 @@ export const computePayroll = async ({
     adminAttendanceSettings,
     salaryRecord,
     leaveTemplateAssignments,
+    monthSetting,
+    existingLeaveUse,
   ] = await transactionReads([
     () => (getLoanAdvanceDeduction(employee._id, month, year, false)),
     () => (getEmployeeHolidayDateSet({ employeeId: employee._id, month, year })),
@@ -487,6 +486,8 @@ export const computePayroll = async ({
       : AdminAttendanceSettings.findOne().lean()),
     () => (payrollSalarySource(employee._id, month, year)),
     () => (LeaveTemplateAssignment.find({ employee: employee._id }).populate('template').lean()),
+    () => PayrollMonthSetting.findOne({ employee: employee._id, month, year }).lean(),
+    () => PayrollLeaveUse.findOne({ employee: employee._id, month, year }).lean(),
   ]);
   const hasManualLoanAmount = loanAmount !== undefined && loanAmount !== null;
   const totalLoanAmount = hasManualLoanAmount
@@ -496,7 +497,9 @@ export const computePayroll = async ({
 
   const { fixedDates, floatingDates, all: holidayDays } = holidayData;
 
-  const workingDays = Math.max(0, nonSundayDays - holidayDays.size);
+  const workingDays = Math.max(0, nonSundayDays - [...holidayDays].filter(date =>
+    getIstDayOfWeek(new Date(`${date}T00:00:00+05:30`)) !== 0
+  ).length);
   const requiredWorkingMinutes = Number(
     adminAttendanceSettings?.totalWorkingHours || HOURS_PER_DAY * 60
   );
@@ -510,7 +513,7 @@ export const computePayroll = async ({
   } else {
     totalBufferMinutes = Math.max(0, Number(bufferMinutesValue || 0));
   }
-  const isOvertimeEnabled = payrollSettings?.overtime?.enabled !== false;
+  const isOvertimeEnabled = monthSetting?.overtimeEnabled === true;
 
   const baseSalary = Number(
     baseSalaryOverride ?? salaryRecord?.contractBaseSalary ?? salaryRecord?.baseSalary ?? 0
@@ -575,34 +578,6 @@ export const computePayroll = async ({
   const storedExtraAmount = await getExtraAllowanceTotal(employee._id, month, year);
   const autoExtraAmount = storedExtraAmount + sundayCompensationTotal;
 
-  let calculatedFullDays = 0;
-  let calculatedHalfDays = 0;
-  let manualLeaveDays = 0;
-
-  attendanceRecords.forEach((record) => {
-    const isSunday = getIstDayOfWeek(new Date(record.date)) === 0;
-    if (isSunday) {
-      return;
-    }
-
-    const resolvedStatus = resolveAttendanceStatus(record, adminAttendanceSettings);
-
-    if (resolvedStatus === 'leave') {
-      if (!record.leaveId) {
-        manualLeaveDays += 1;
-      }
-      return;
-    }
-    if (resolvedStatus === 'absent') {
-      return;
-    }
-    if (resolvedStatus === 'half-day') {
-      calculatedHalfDays += 1;
-      return;
-    }
-    calculatedFullDays += 1;
-  });
-
   const approvedLeaves = await Leave.find({
     employee: employee._id,
     status: 'approved',
@@ -620,29 +595,13 @@ export const computePayroll = async ({
       }))
     )
   );
-  const approvedPaidLeaves = paidLeaveEntries.reduce(
-    (sum, entry) => sum + Number(entry.days || 0),
-    0
-  );
-
-  const calculatedPaidLeaves = approvedPaidLeaves + manualLeaveDays;
-  const {
-    fullDays: resolvedFullDays,
-    halfDays: resolvedHalfDays,
-    paidLeaves: resolvedPaidLeaves,
-    unpaidDays: resolvedUnpaidDays,
-  } = resolvePayrollDayCounts({
-    workingDays,
-    fullDays:
-      fullDays === undefined && unpaidDays !== undefined
-        ? undefined
-        : fullDays === undefined
-          ? calculatedFullDays
-          : Number(fullDays),
-    halfDays: halfDays === undefined ? calculatedHalfDays : Number(halfDays),
-    paidLeaves: paidLeaves === undefined ? calculatedPaidLeaves : Number(paidLeaves),
-    unpaidDays: unpaidDays === undefined ? undefined : Number(unpaidDays),
+  const daySummary = classifyPayrollDays({
+    month, year, attendance: attendanceRecords, paidLeaveEntries,
+    holidayDays, attendanceSettings: adminAttendanceSettings, employee,
   });
+  const resolvedFullDays = daySummary.fullDays;
+  const resolvedHalfDays = daySummary.halfDays;
+  const resolvedPaidLeaves = daySummary.paidLeaves;
   if (persistSundayCompensation) {
     await getLoanAdvanceDeduction(employee._id, month, year, true);
     await syncSundayCompensationExtras({
@@ -699,7 +658,7 @@ export const computePayroll = async ({
       }, 0)
     : 0;
   const resolvedOvertimeHours =
-    overtimeHours !== undefined && overtimeHours !== null
+    !isOvertimeEnabled ? 0 : overtimeHours !== undefined && overtimeHours !== null
       ? Number(overtimeHours || 0)
       : Math.round((autoOvertimeMinutes / 60) * 100) / 100;
   const overtimeAmount = payrollMoney(resolvedOvertimeHours * overtimeRate);
@@ -712,6 +671,39 @@ export const computePayroll = async ({
       ? Number(extraAmount || 0)
       : defaultExtra + Number(autoExtraAmount || 0);
   const leaveEncashmentAmount = Number(leaveEncashmentTotal || 0);
+  const leaveOffsetDayValue = payrollMoney(dailyWage);
+  let requestedOffsetDays = leaveOffsetDays === undefined
+    ? Number(existingLeaveUse?.days || 0) : Number(leaveOffsetDays);
+  const requestedTemplate = leaveOffsetTemplate === undefined
+    ? String(existingLeaveUse?.template || '') : String(leaveOffsetTemplate || '');
+  const leaveOffsetOptions = [];
+  if (leaveOffsetDayValue > 0 && payrollMoney(resolvedPenalties) >= leaveOffsetDayValue) {
+    for (const assignment of leaveTemplateAssignments) {
+      if (!assignment.template?.countAsPaidLeave) continue;
+      const balance = await getTemplateBalance({
+        employeeId: employee._id, template: assignment.template, referenceDate: end,
+      });
+      const alreadyUsedDays = String(existingLeaveUse?.template || '') === String(assignment.template._id)
+        ? Number(existingLeaveUse.days || 0) : 0;
+      const available = Number(balance.remaining || 0) + alreadyUsedDays;
+      leaveOffsetOptions.push({
+        templateId: String(assignment.template._id), name: assignment.template.name,
+        availableDays: Number(balance.remaining || 0), alreadyUsedDays,
+        maximumSelectableDays: available,
+      });
+    }
+  }
+  const selectedOption = leaveOffsetOptions.find(option => option.templateId === requestedTemplate);
+  const maximumOffsetDays = leaveOffsetDayValue > 0
+    ? Math.floor((payrollMoney(resolvedPenalties) + 0.000001) / leaveOffsetDayValue) : 0;
+  if (leaveOffsetDays === undefined)
+    requestedOffsetDays = Math.min(requestedOffsetDays, maximumOffsetDays,
+      Math.floor(Number(selectedOption?.maximumSelectableDays || 0)));
+  const leaveOffsetAmount = validatePayrollLeaveOffset({
+    days: requestedOffsetDays, grossPenalty: resolvedPenalties,
+    dailyWage, option: selectedOption,
+  });
+  const netPenalty = payrollMoney(resolvedPenalties - leaveOffsetAmount);
 
   const { netPay: totalSalary } = calculatePayrollAmounts({
     fullDays: resolvedFullDays,
@@ -721,7 +713,7 @@ export const computePayroll = async ({
     overtimeAmount,
     extraAmount: totalExtraAmount,
     leaveEncashmentAmount,
-    penalties: payrollMoney(resolvedPenalties),
+    penalties: netPenalty,
     loanAmount: totalLoanAmount,
     professionalTax,
   });
@@ -744,7 +736,18 @@ export const computePayroll = async ({
     fullDays: resolvedFullDays,
     halfDays: resolvedHalfDays,
     paidLeaves: resolvedPaidLeaves,
-    unpaidDays: resolvedUnpaidDays,
+    absentDays: daySummary.absentDays,
+    unpaidLeaveDays: daySummary.unpaidLeaveDays,
+    shortDays: daySummary.shortDays,
+    pendingDays: daySummary.pendingDays,
+    beforeJoiningDays: daySummary.beforeJoiningDays,
+    checkoutPendingDays: daySummary.checkoutPendingDays,
+    overtimeEnabled: isOvertimeEnabled,
+    grossLatePenalty: payrollMoney(resolvedPenalties),
+    leaveOffsetDays: requestedOffsetDays,
+    leaveOffsetAmount,
+    leaveOffsetTemplate: requestedOffsetDays ? requestedTemplate : null,
+    leaveOffsetOptions,
     baseSalary,
     salarySource:
       baseSalaryOverride !== undefined
@@ -754,7 +757,7 @@ export const computePayroll = async ({
     overtimeHours: resolvedOvertimeHours,
     overtimeRate,
     overtimeAmount,
-    penalties: payrollMoney(resolvedPenalties),
+    penalties: netPenalty,
     extraAmount: payrollMoney(totalExtraAmount),
     leaveEncashmentAmount: payrollMoney(leaveEncashmentAmount),
     halfDayDeduction,
@@ -806,6 +809,7 @@ export const computePayroll = async ({
         resolvedStatus: resolveAttendanceStatus(record, adminAttendanceSettings),
       })),
       paidLeaveEntries,
+      classifiedDays: daySummary.days,
       overtimeEntries,
       lateRecords,
       loans,
@@ -821,10 +825,6 @@ export const computePayroll = async ({
       attendanceRules: adminAttendanceSettings,
       overrides: Object.fromEntries(
         Object.entries({
-          fullDays,
-          halfDays,
-          paidLeaves,
-          unpaidDays,
           overtimeHours,
           penalties,
           loanAmount,
@@ -844,16 +844,14 @@ const upsertPayrollInTransaction = async ({
   employee,
   month,
   year,
-  fullDays,
-  halfDays,
-  paidLeaves,
-  unpaidDays,
   overtimeHours,
   penalties,
   loanAmount,
   extraAmount,
   netPay,
   baseSalaryOverride,
+  leaveOffsetDays,
+  leaveOffsetTemplate,
   status = 'unpaid',
   payrollSettings: providedPayrollSettings,
   attendanceSettings,
@@ -870,21 +868,27 @@ const upsertPayrollInTransaction = async ({
     error.statusCode = 409;
     throw error;
   }
+  const priorLeaveUse = await PayrollLeaveUse.findOne({ employee: employee._id, month, year }).lean();
+  const quotaTemplates = [...new Set([leaveOffsetTemplate, priorLeaveUse?.template]
+    .filter(Boolean).map(String))].sort();
+  for (const template of quotaTemplates) {
+    await LeaveTemplateAssignment.updateOne(
+      { employee: employee._id, template }, { $inc: { quotaRevision: 1 } }
+    );
+  }
   const payrollSettings = providedPayrollSettings || (await resolvePayrollSettings());
   const payrollValues = await computePayroll({
     employee,
     month,
     year,
-    fullDays,
-    halfDays,
-    paidLeaves,
-    unpaidDays,
     overtimeHours,
     penalties,
     loanAmount,
     extraAmount,
     netPay,
     baseSalaryOverride,
+    leaveOffsetDays,
+    leaveOffsetTemplate,
     payrollSettings,
     attendanceSettings,
     processedBy,
@@ -987,7 +991,17 @@ const upsertPayrollInTransaction = async ({
       fullDays: payrollValues.fullDays,
       halfDays: payrollValues.halfDays,
       paidLeaves: payrollValues.paidLeaves,
-      unpaidDays: payrollValues.unpaidDays,
+      absentDays: payrollValues.absentDays,
+      unpaidLeaveDays: payrollValues.unpaidLeaveDays,
+      shortDays: payrollValues.shortDays,
+      pendingDays: payrollValues.pendingDays,
+      beforeJoiningDays: payrollValues.beforeJoiningDays,
+      checkoutPendingDays: payrollValues.checkoutPendingDays,
+      overtimeEnabled: payrollValues.overtimeEnabled,
+      grossLatePenalty: payrollValues.grossLatePenalty,
+      leaveOffsetDays: payrollValues.leaveOffsetDays,
+      leaveOffsetAmount: payrollValues.leaveOffsetAmount,
+      leaveOffsetTemplate: payrollValues.leaveOffsetTemplate,
       overtimeHours: Number(payrollValues.overtimeHours || 0),
       overtimeRate: payrollValues.overtimeRate,
       overtimeAmount: payrollValues.overtimeAmount,
@@ -1010,6 +1024,23 @@ const upsertPayrollInTransaction = async ({
     { new: true, upsert: true }
   );
 
+  if (payrollValues.leaveOffsetDays > 0) {
+    await PayrollLeaveUse.findOneAndUpdate(
+      { employee: employee._id, month, year },
+      {
+        employee: employee._id, month, year, payroll: payroll._id,
+        template: payrollValues.leaveOffsetTemplate,
+        days: payrollValues.leaveOffsetDays, amount: payrollValues.leaveOffsetAmount,
+        usedAt: getIstMonthRange(month, year).end,
+      },
+      { upsert: true, new: true, runValidators: true }
+    );
+  } else {
+    await PayrollLeaveUse.deleteOne({ employee: employee._id, month, year });
+  }
+  await Payroll.updateOne({ _id: payroll._id }, { $unset: { unpaidDays: 1 } });
+  payroll.unpaidDays = undefined;
+
   const sundayCompensationCount = Number(payrollValues?.sundayCompensation?.count || 0);
   const sundayCompensationTotal = Number(payrollValues?.sundayCompensation?.total || 0);
   const leaveEncashmentCount = Number(payrollValues?.leaveEncashment?.count || 0);
@@ -1021,6 +1052,9 @@ const upsertPayrollInTransaction = async ({
         : '',
       leaveEncashmentCount > 0
         ? `Leave encashment added: ${leaveEncashmentCount} entry (₹${leaveEncashmentTotal.toFixed(2)}).`
+        : '',
+      payrollValues.leaveOffsetDays > 0
+        ? `${payrollValues.leaveOffsetDays} paid-leave day(s) offset late penalties by ₹${payrollValues.leaveOffsetAmount.toFixed(2)}.`
         : '',
     ]
       .filter(Boolean)
@@ -1044,6 +1078,12 @@ const upsertPayrollInTransaction = async ({
         total: 0,
         dates: [],
       },
+      leaveOffset: {
+        days: payrollValues.leaveOffsetDays,
+        amount: payrollValues.leaveOffsetAmount,
+        template: payrollValues.leaveOffsetTemplate,
+      },
+      overtimeEnabled: payrollValues.overtimeEnabled,
     },
   });
 

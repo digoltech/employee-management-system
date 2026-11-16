@@ -31,6 +31,39 @@ html[data-ui-text-size='default'] {
 html[data-ui-text-size='large'] {
   font-size: 18px;
 }
+html[data-ui-font='system'] {
+  --font-primary: system-ui;
+  --font-secondary: system-ui;
+  --font-tertiary: system-ui;
+}
+html[data-ui-font='system'] body {
+  font-family: system-ui, sans-serif;
+}
+html[data-ui-content-width='wide'] main .max-w-7xl {
+  max-width: 100%;
+}
+html[data-ui-line-spacing='relaxed'] main :is(p, li, dd) {
+  line-height: 1.8;
+}
+html[data-ui-link-style='underlined'] main a:not([role='button']) {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+html[data-ui-contrast='high'] main,
+html[data-ui-contrast='high'] [role='dialog'] {
+  --tw-border-opacity: 1;
+}
+html[data-ui-contrast='high'] main :is(button, input, select, textarea, a):focus-visible,
+html[data-ui-contrast='high']
+  [role='dialog']
+  :is(button, input, select, textarea, a):focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+html[data-ui-contrast='high'] main :is(.border, .border-b, .border-t),
+html[data-ui-contrast='high'] [role='dialog'] :is(.border, .border-b, .border-t) {
+  border-color: currentColor;
+}
 html[data-ui-table-spacing='compact'] main table th,
 html[data-ui-table-spacing='compact'] main table td {
   padding-top: 0.5rem;

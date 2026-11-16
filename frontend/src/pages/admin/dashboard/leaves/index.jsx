@@ -14,6 +14,7 @@ import {
   Filter,
   Loader2,
   NotebookTabsIcon,
+  Plus,
   RefreshCw,
   Search,
   SlidersHorizontal,
@@ -23,19 +24,23 @@ import {
   XCircle,
 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
 import DateDay from '../../../../components/dateDay';
 import EmployeeDetails from '../../../../components/employeeDetails';
 import Header from '../../../../components/pageHeader';
+import useEnsureUrlDefaults from '../../../../hooks/useEnsureUrlDefaults';
+import useUrlState from '../../../../hooks/useUrlState';
 
+// eslint-disable-next-line sonarjs/cognitive-complexity
 const AdminLeaveManagement = () => {
+  useEnsureUrlDefaults({ tab: 'requests' });
   const navigate = useNavigate();
-  const location = useLocation();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [sortOrder, setSortOrder] = useState('newest');
+  const [, setSearchParams] = useSearchParams();
+  const [searchQuery] = useUrlState('search', '');
+  const [statusFilter] = useUrlState('status', 'all', { validate: value => ['all', 'approved', 'pending', 'rejected'].includes(value) });
+  const [sortOrder] = useUrlState('sort', 'newest', { validate: value => ['newest', 'oldest'].includes(value) });
   const [leaveRequests, setLeaveRequests] = useState([]);
   const [loading, setLoading] = useState(false);
   const [currentLeave, setCurrentLeave] = useState(null);
@@ -47,10 +52,7 @@ const AdminLeaveManagement = () => {
   const [templateQuotaLoading, setTemplateQuotaLoading] = useState(false);
   const [isSlideOverOpen, setIsSlideOverOpen] = useState(false);
   const [isDocumentPreviewOpen, setIsDocumentPreviewOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState(() => {
-    const searchParams = new URLSearchParams(window.location.search);
-    return searchParams.get('tab') || 'requests';
-  });
+  const [activeTab, setActiveTab] = useUrlState('tab', 'requests', { validate: value => ['requests', 'create'].includes(value) });
   const [isTemplatePanelOpen, setIsTemplatePanelOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [templates, setTemplates] = useState([]);
@@ -62,18 +64,72 @@ const AdminLeaveManagement = () => {
   // eslint-disable-next-line unused-imports/no-unused-vars
   const [hoveredRequest, setHoveredRequest] = useState(null);
 
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useUrlState('page', 1, { parse: Number, validate: value => Number.isInteger(value) && value > 0 });
   const [totalPages, setTotalPages] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize] = useUrlState('limit', 10, { parse: Number, validate: value => [5, 10, 25, 50].includes(value) });
   const [totalRequests, setTotalRequests] = useState(0);
 
-  const [dateFilter, setDateFilter] = useState('all');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [dateFilter] = useUrlState('dateFilter', 'all', { validate: value => ['all', 'today', 'week', 'month', 'custom'].includes(value) });
+  const [startDate] = useUrlState('startDate', '');
+  const [endDate] = useUrlState('endDate', '');
+  const leaveRequestId = useRef(0);
+  const updateFilter = (key, value, fallback = '') => setSearchParams(previous => {
+    const next = new URLSearchParams(previous);
+    if (value === fallback || value === '') next.delete(key);
+    else next.set(key, String(value));
+    next.delete('page');
+    if (key === 'dateFilter' && value !== 'custom') {
+      next.delete('startDate');
+      next.delete('endDate');
+    }
+    return next;
+  }, { replace: key === 'search' });
   const [isAdvancedFilterOpen, setIsAdvancedFilterOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [expandedRequestId, setExpandedRequestId] = useState(null);
+  const [isCreateRequestOpen, setIsCreateRequestOpen] = useState(false);
+  const [creatingRequest, setCreatingRequest] = useState(false);
+  const [requestForm, setRequestForm] = useState({ employeeEmail: '', startDate: '', endDate: '', reason: '', leaveCategory: 'other' });
+  const [requestEmployees, setRequestEmployees] = useState([]);
+  const [requestEmployeeSearch, setRequestEmployeeSearch] = useState('');
+  const [requestEmployeesLoading, setRequestEmployeesLoading] = useState(false);
+  const [requestEmployeesError, setRequestEmployeesError] = useState('');
 
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+
+  useEffect(() => {
+    if (!isCreateRequestOpen) return undefined;
+    const controller = new window.AbortController();
+    const loadEmployees = async () => {
+      setRequestEmployeesLoading(true);
+      setRequestEmployeesError('');
+      try {
+        const all = [];
+        for (let page = 1, totalPages = 1; page <= totalPages; page += 1) {
+          const response = await fetch(`${BASE_URL}/employee/all?status=active&page=${page}&limit=200`, {
+            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+            signal: controller.signal,
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.message || 'Could not load employees.');
+          all.push(...(result.employees || []));
+          totalPages = Math.max(1, Number(result.pagination?.totalPages || 1));
+        }
+        if (!controller.signal.aborted) setRequestEmployees(all);
+      } catch (error) {
+        if (!controller.signal.aborted) setRequestEmployeesError(error.message);
+      } finally {
+        if (!controller.signal.aborted) setRequestEmployeesLoading(false);
+      }
+    };
+    loadEmployees();
+    return () => controller.abort();
+  }, [BASE_URL, isCreateRequestOpen]);
+
+  const matchingRequestEmployees = requestEmployees.filter(employee =>
+    [employee.name, employee.email, employee.employeeCode]
+      .some(value => String(value || '').toLowerCase().includes(requestEmployeeSearch.trim().toLowerCase()))
+  );
 
   const fetchEmployeeTemplateQuota = async (employeeId, templateId = null) => {
     if (!employeeId) return;
@@ -103,7 +159,7 @@ const AdminLeaveManagement = () => {
           balance: data.balance,
         });
       }
-    } catch (error) {
+    } catch {
       setTemplateQuota(null);
     } finally {
       setTemplateQuotaLoading(false);
@@ -111,6 +167,7 @@ const AdminLeaveManagement = () => {
   };
 
   const fetchLeaves = async (page = currentPage) => {
+    const requestId = ++leaveRequestId.current;
     setLoading(true);
     try {
       const queryParams = new URLSearchParams({
@@ -135,14 +192,15 @@ const AdminLeaveManagement = () => {
       if (!response.ok) throw new Error('Failed to fetch leave requests.');
 
       const data = await response.json();
+      if (requestId !== leaveRequestId.current) return;
       setLeaveRequests(data.leaves || []);
       setTotalPages(data.totalPages || 1);
       setTotalRequests(data.totalLeaves || 0);
-      setCurrentPage(page);
+      if (page !== currentPage) setCurrentPage(page);
     } catch (error) {
       toast.error(error.message || 'Failed to fetch leave requests.');
     } finally {
-      setLoading(false);
+      if (requestId === leaveRequestId.current) setLoading(false);
       setIsRefreshing(false);
     }
   };
@@ -218,7 +276,8 @@ const AdminLeaveManagement = () => {
 
   const handleSearch = e => {
     e.preventDefault();
-    fetchLeaves(1);
+    if (currentPage === 1) fetchLeaves(1);
+    else setCurrentPage(1);
   };
 
   const refreshData = () => {
@@ -226,10 +285,38 @@ const AdminLeaveManagement = () => {
     fetchLeaves();
   };
 
+  const submitAdminRequest = async event => {
+    event.preventDefault();
+    if (!requestEmployees.some(employee => employee.email === requestForm.employeeEmail)) {
+      toast.error('Select an active employee from the list.');
+      return;
+    }
+    setCreatingRequest(true);
+    try {
+      const response = await fetch(`${BASE_URL}/leaves/create`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...requestForm, leaveMode: 'special' }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || 'Could not create leave request.');
+      toast.success(result.message || 'Leave request created.');
+      setIsCreateRequestOpen(false);
+      setRequestForm({ employeeEmail: '', startDate: '', endDate: '', reason: '', leaveCategory: 'other' });
+      setRequestEmployeeSearch('');
+      await fetchLeaves(1);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setCreatingRequest(false);
+    }
+  };
+
   useEffect(() => {
-    fetchLeaves();
+    const timer = setTimeout(() => fetchLeaves(currentPage), searchQuery ? 250 : 0);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter, sortOrder, pageSize, dateFilter]);
+  }, [currentPage, searchQuery, statusFilter, sortOrder, pageSize, dateFilter, startDate, endDate]);
 
   useEffect(() => {
     if (activeTab === 'create') {
@@ -238,21 +325,6 @@ const AdminLeaveManagement = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
-
-  useEffect(() => {
-    if (dateFilter !== 'custom') {
-      setStartDate('');
-      setEndDate('');
-    }
-  }, [dateFilter]);
-
-  useEffect(() => {
-    const searchParams = new URLSearchParams(location.search);
-    const tab = searchParams.get('tab');
-    if (tab && (tab === 'requests' || tab === 'create')) {
-      setActiveTab(tab);
-    }
-  }, [location.search]);
 
   useEffect(() => {
     if (!isSlideOverOpen || !currentLeave?.employee?._id) {
@@ -453,76 +525,28 @@ const AdminLeaveManagement = () => {
         </div>
       ) : leaveRequests.length > 0 ? (
         <>
-          <div className="grid gap-4 mb-6">
+          <div className="grid gap-2 mb-6">
             {leaveRequests.map(request => (
               <div
                 key={request._id}
-                className="group bg-light-card dark:bg-dark-card rounded-lg p-6 shadow-lg border border-light-border dark:border-dark-border hover:border-primary/50 transition-all duration-300"
-                onMouseEnter={() => setHoveredRequest(request._id)}
-                onMouseLeave={() => setHoveredRequest(null)}
+                className="rounded-lg border border-light-border bg-light-card p-4 text-light-text transition-colors hover:border-primary/40 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
               >
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-light-bg dark:bg-dark-bg rounded-full">
-                        <User className="w-4 h-4 text-primary" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-light-text dark:text-dark-text">
-                          {request.employeeEmail}
-                        </p>
-                        <p className="text-xs text-light-text dark:text-dark-text opacity-50">
-                          Requested {formatDate(request.createdAt)}
-                        </p>
-                      </div>
-                    </div>
-                    <p className="mt-3 text-lg font-medium text-light-text dark:text-dark-text">
-                      {request.reason}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2 mt-3">
-                      {request.templateName && (
-                        <span className="px-2 py-1 rounded-full text-xs bg-primary/10 text-primary border border-primary/20">
-                          Template: {request.templateName}
-                          {Array.isArray(request.additionalTemplates) &&
-                            request.additionalTemplates.map(t => `, ${t.templateName}`)}
-                        </span>
-                      )}
-                      {request.leaveCategory && (
-                        <span className="px-2 py-1 rounded-full text-xs bg-warning/10 text-warning border border-warning/20 capitalize">
-                          {request.leaveCategory === 'special_other'
-                            ? 'other'
-                            : request.leaveCategory.replaceAll('_', ' ')}
-                        </span>
-                      )}
-                      {request.documentName && (
-                        <span className="px-2 py-1 rounded-full text-xs bg-success/10 text-success border border-success/20">
-                          Document uploaded
-                        </span>
-                      )}
-                      {request.isPaidLeave && (
-                        <span className="px-2 py-1 rounded-full text-xs bg-success/10 text-success border border-success/20">
-                          Paid Leave
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3 mt-3">
-                      <div className="flex items-center gap-2 text-light-text dark:text-dark-text opacity-70 bg-light-bg dark:bg-dark-bg px-3 py-1 rounded-full">
-                        <Calendar className="w-4 h-4" />
-                        <p className="text-sm">
-                          {formatDate(request.startDate)} - {formatDate(request.endDate)}
-                        </p>
-                      </div>
-                    </div>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-2 text-sm font-semibold"><User className="h-4 w-4 shrink-0 text-primary" /><span className="break-all">{request.employeeEmail}</span></p>
+                    <p className="mt-0.5 pl-6 text-xs text-light-text/60 dark:text-dark-text/60">Requested {formatDate(request.createdAt)}</p>
                   </div>
-                  <div className="flex items-center gap-4">
+                  <div className="flex shrink-0 items-center gap-1">
                     <div
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium ${getStatusStyles(request.status)}`}
+                      className={`mr-2 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${getStatusStyles(request.status)}`}
                     >
                       {getStatusIcon(request.status)}
                       {request.status}
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1">
                       <button
+                        type="button"
+                        aria-label={`Review leave request from ${request.employeeEmail}`}
                         onClick={() => {
                           setCurrentLeave(request);
                           setNewStatus(request.status);
@@ -534,6 +558,8 @@ const AdminLeaveManagement = () => {
                         <Edit className="w-4 h-4" />
                       </button>
                       <button
+                        type="button"
+                        aria-label={`Delete leave request from ${request.employeeEmail}`}
                         onClick={() => {
                           setLeaveToDelete(request);
                           setDeleteConfirmOpen(true);
@@ -544,6 +570,20 @@ const AdminLeaveManagement = () => {
                       </button>
                     </div>
                   </div>
+                </div>
+                <p className={`mt-2 text-sm leading-5 ${expandedRequestId === request._id ? '' : 'line-clamp-2'}`}>{request.reason}</p>
+                {String(request.reason || '').length > 60 ? (
+                  <button type="button" onClick={() => setExpandedRequestId(current => current === request._id ? null : request._id)}
+                    className="mt-1 text-xs font-medium text-primary hover:underline">
+                    {expandedRequestId === request._id ? 'Show less' : 'Read full reason'}
+                  </button>
+                ) : null}
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-light-text/70 dark:text-dark-text/70">
+                  <span className="inline-flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{formatDate(request.startDate)} – {formatDate(request.endDate)}</span>
+                  {request.templateName ? <span>Template: {request.templateName}{Array.isArray(request.additionalTemplates) && request.additionalTemplates.map(t => `, ${t.templateName}`)}</span> : null}
+                  {request.leaveCategory ? <span className="capitalize">{request.leaveCategory === 'special_other' ? 'Other' : request.leaveCategory.replaceAll('_', ' ')}</span> : null}
+                  {request.documentName ? <span>Document attached</span> : null}
+                  {request.isPaidLeave ? <span className="font-medium text-success">Paid leave</span> : null}
                 </div>
               </div>
             ))}
@@ -571,8 +611,7 @@ const AdminLeaveManagement = () => {
                 <select
                   value={pageSize}
                   onChange={e => {
-                    setPageSize(Number(e.target.value));
-                    setCurrentPage(1);
+                    updateFilter('limit', Number(e.target.value), 10);
                   }}
                   className="px-2 py-1 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg text-sm focus:ring-2 focus:ring-primary transition-all appearance-none text-light-text dark:text-dark-text"
                 >
@@ -584,7 +623,7 @@ const AdminLeaveManagement = () => {
               </div>
 
               <button
-                onClick={() => fetchLeaves(currentPage - 1)}
+                onClick={() => setCurrentPage(currentPage - 1)}
                 disabled={currentPage === 1}
                 className={`p-2 rounded-md ${currentPage === 1 ? 'text-light-text dark:text-dark-text opacity-30 cursor-not-allowed' : 'text-light-text dark:text-dark-text opacity-70 hover:bg-light-bg dark:hover:bg-dark-bg hover:text-primary'}`}
               >
@@ -607,7 +646,7 @@ const AdminLeaveManagement = () => {
                   <button
                     key={pageNumber}
                     className={`w-8 h-8 flex items-center justify-center rounded-md ${currentPage === pageNumber ? 'bg-primary text-white' : 'text-light-text dark:text-dark-text opacity-70 hover:bg-light-bg dark:hover:bg-dark-bg hover:text-primary'}`}
-                    onClick={() => fetchLeaves(pageNumber)}
+                    onClick={() => setCurrentPage(pageNumber)}
                   >
                     {pageNumber}
                   </button>
@@ -615,7 +654,7 @@ const AdminLeaveManagement = () => {
               })}
 
               <button
-                onClick={() => fetchLeaves(currentPage + 1)}
+                onClick={() => setCurrentPage(currentPage + 1)}
                 disabled={currentPage === totalPages}
                 className={`p-2 rounded-md ${currentPage === totalPages ? 'text-light-text dark:text-dark-text opacity-30 cursor-not-allowed' : 'text-light-text dark:text-dark-text opacity-70 hover:bg-light-bg dark:hover:bg-dark-bg hover:text-primary'}`}
               >
@@ -823,7 +862,7 @@ const AdminLeaveManagement = () => {
         />
 
         <div className="rounded-2xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4 mb-4 mt-4">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             {tabs.map(tabItem => {
               const isActive = activeTab === tabItem.id;
               return (
@@ -841,46 +880,27 @@ const AdminLeaveManagement = () => {
                 </button>
               );
             })}
+            {activeTab === 'requests' ? (
+              <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+                <form onSubmit={handleSearch} className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-light-text/50 dark:text-dark-text/50" />
+                  <input type="search" placeholder="Search by email or reason..." value={searchQuery}
+                    onChange={event => updateFilter('search', event.target.value)}
+                    className="w-64 rounded-lg border border-light-border bg-light-bg py-2 pl-10 pr-3 text-sm dark:border-dark-border dark:bg-dark-bg" />
+                </form>
+                <button type="button" onClick={refreshData} aria-label="Refresh requests" className="rounded-lg border border-light-border p-2 dark:border-dark-border"><RefreshCw className={`h-5 w-5 ${isRefreshing ? 'animate-spin' : ''}`} /></button>
+                <button type="button" onClick={() => setIsAdvancedFilterOpen(!isAdvancedFilterOpen)} aria-label="Filters" className="rounded-lg border border-light-border p-2 dark:border-dark-border"><SlidersHorizontal className="h-5 w-5" /></button>
+              </div>
+            ) : null}
+            <button type="button" onClick={() => setIsCreateRequestOpen(true)}
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white">
+              <Plus className="h-4 w-4" /> Create leave request
+            </button>
           </div>
         </div>
 
         {activeTab === 'requests' && (
           <>
-            <div className="max-w-7xl mx-auto bg-light-card dark:bg-dark-card px-6 -mx-6 py-4 border-b border-light-border dark:border-dark-border rounded-lg p-4 border ">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <form onSubmit={handleSearch} className="relative group">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-light-text dark:text-dark-text opacity-50 w-4 h-4 group-hover:text-primary transition-colors" />
-                    <input
-                      type="text"
-                      placeholder="Search by email or reason..."
-                      value={searchQuery}
-                      onChange={e => setSearchQuery(e.target.value)}
-                      className="pl-10 pr-4 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg text-sm focus:ring-2 focus:ring-primary focus:border-transparent w-64 md:w-72 transition-all placeholder:text-light-text dark:placeholder:text-dark-text placeholder:opacity-50 text-light-text dark:text-dark-text"
-                    />
-                    <button
-                      type="submit"
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1 hover:bg-light-card dark:hover:bg-dark-card rounded-md"
-                    >
-                      <Check className="w-4 h-4 text-primary" />
-                    </button>
-                  </form>
-                  <button
-                    onClick={refreshData}
-                    className="p-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg hover:border-primary/50 transition-all text-light-text dark:text-dark-text opacity-50 hover:text-primary"
-                  >
-                    <RefreshCw className={`w-5 h-5 ${isRefreshing ? 'animate-spin' : ''}`} />
-                  </button>
-                  <button
-                    onClick={() => setIsAdvancedFilterOpen(!isAdvancedFilterOpen)}
-                    className={`p-2 bg-light-bg dark:bg-dark-bg border rounded-lg transition-all text-light-text dark:text-dark-text opacity-50 hover:text-primary ${isAdvancedFilterOpen ? 'border-primary/50 text-primary' : 'border-light-border dark:border-dark-border'}`}
-                  >
-                    <SlidersHorizontal className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-
             {isAdvancedFilterOpen && (
               <div className="bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg p-4 my-4 transition-all">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -892,7 +912,7 @@ const AdminLeaveManagement = () => {
                       <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-light-text dark:text-dark-text opacity-50 w-4 h-4" />
                       <select
                         value={statusFilter}
-                        onChange={e => setStatusFilter(e.target.value)}
+                        onChange={e => updateFilter('status', e.target.value, 'all')}
                         className="pl-10 pr-8 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg text-sm focus:ring-2 focus:ring-primary transition-all appearance-none w-full text-light-text dark:text-dark-text"
                       >
                         <option value="all">All Status</option>
@@ -912,7 +932,7 @@ const AdminLeaveManagement = () => {
                       <Clock className="absolute left-3 top-1/2 -translate-y-1/2 text-light-text dark:text-dark-text opacity-50 w-4 h-4" />
                       <select
                         value={sortOrder}
-                        onChange={e => setSortOrder(e.target.value)}
+                        onChange={e => updateFilter('sort', e.target.value, 'newest')}
                         className="pl-10 pr-8 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg text-sm focus:ring-2 focus:ring-primary transition-all appearance-none w-full text-light-text dark:text-dark-text"
                       >
                         <option value="newest">Newest First</option>
@@ -930,7 +950,10 @@ const AdminLeaveManagement = () => {
                       <CalendarRange className="absolute left-3 top-1/2 -translate-y-1/2 text-light-text dark:text-dark-text opacity-50 w-4 h-4" />
                       <select
                         value={dateFilter}
-                        onChange={e => setDateFilter(e.target.value)}
+                        onChange={e => {
+                          const value = e.target.value;
+                          updateFilter('dateFilter', value, 'all');
+                        }}
                         className="pl-10 pr-8 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg text-sm focus:ring-2 focus:ring-primary transition-all appearance-none w-full text-light-text dark:text-dark-text"
                       >
                         <option value="all">All Time</option>
@@ -952,7 +975,7 @@ const AdminLeaveManagement = () => {
                         <input
                           type="date"
                           value={startDate}
-                          onChange={e => setStartDate(e.target.value)}
+                          onChange={e => updateFilter('startDate', e.target.value)}
                           className="w-full px-4 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg text-sm focus:ring-2 focus:ring-primary transition-all text-light-text dark:text-dark-text"
                         />
                       </div>
@@ -963,7 +986,7 @@ const AdminLeaveManagement = () => {
                         <input
                           type="date"
                           value={endDate}
-                          onChange={e => setEndDate(e.target.value)}
+                          onChange={e => updateFilter('endDate', e.target.value)}
                           className="w-full px-4 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg text-sm focus:ring-2 focus:ring-primary transition-all text-light-text dark:text-dark-text"
                         />
                       </div>
@@ -986,6 +1009,82 @@ const AdminLeaveManagement = () => {
 
         {activeTab === 'requests' ? renderRequestsSection() : renderCreateSection()}
       </div>
+
+      {isCreateRequestOpen ? (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-3 sm:p-6">
+          <div role="dialog" aria-modal="true" aria-labelledby="create-leave-title"
+            className="flex max-h-[94vh] min-h-[82vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-light-border bg-light-card text-light-text shadow-2xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+            <div className="flex-1 overflow-y-auto p-5 sm:p-7">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 id="create-leave-title" className="text-lg font-semibold">Create leave request</h2>
+              <button type="button" onClick={() => setIsCreateRequestOpen(false)} aria-label="Close" className="rounded-lg p-2 hover:bg-light-bg dark:hover:bg-dark-bg"><X className="h-5 w-5" /></button>
+            </div>
+            <p className="mb-4 text-sm text-light-text/70 dark:text-dark-text/70">Create a pending request for an active employee. Review and approve it from Leave Requests.</p>
+            <form id="create-leave-form" onSubmit={submitAdminRequest} className="space-y-5">
+              <div>
+                <label htmlFor="leave-employee-search" className="block text-sm font-medium">Employee</label>
+                <input id="leave-employee-search" type="search" value={requestEmployeeSearch}
+                  onChange={event => setRequestEmployeeSearch(event.target.value)}
+                  placeholder="Search name, email, or employee code"
+                  className="mt-1 min-h-11 w-full rounded-lg border border-light-border bg-light-bg px-3 dark:border-dark-border dark:bg-dark-bg" />
+                {requestForm.employeeEmail ? (
+                  <p className="mt-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm">Selected: {requestEmployees.find(employee => employee.email === requestForm.employeeEmail)?.name || requestForm.employeeEmail} · {requestForm.employeeEmail}</p>
+                ) : <p className="mt-2 text-xs text-light-text/70 dark:text-dark-text/70">Select an employee from the list.</p>}
+                <div role="listbox" aria-label="Active employees" className="mt-2 max-h-52 overflow-y-auto rounded-lg border border-light-border dark:border-dark-border">
+                  {requestEmployeesLoading ? <p className="p-3 text-sm">Loading employees…</p> : null}
+                  {requestEmployeesError ? <p role="alert" className="p-3 text-sm text-danger">{requestEmployeesError}</p> : null}
+                  {!requestEmployeesLoading && !requestEmployeesError && matchingRequestEmployees.length === 0 ? <p className="p-3 text-sm">No active employees match this search.</p> : null}
+                  {!requestEmployeesLoading && !requestEmployeesError && matchingRequestEmployees.map(employee => (
+                    <button key={employee._id} type="button" role="option" aria-selected={requestForm.employeeEmail === employee.email}
+                      onClick={() => setRequestForm(previous => ({ ...previous, employeeEmail: employee.email }))}
+                      className={`flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-light-border px-3 py-2 text-left text-sm last:border-b-0 hover:bg-primary/10 dark:border-dark-border ${requestForm.employeeEmail === employee.email ? 'bg-primary/10 text-primary' : ''}`}>
+                      <span className="font-medium">{employee.name || 'Unnamed employee'}</span>
+                      <span className="break-all text-xs opacity-75">{employee.email}</span>
+                      <span className="text-xs opacity-75">{employee.employeeCode || 'No code'}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="block text-sm font-medium">Leave type
+                <select required value={requestForm.leaveCategory}
+                  onChange={event => setRequestForm(previous => ({ ...previous, leaveCategory: event.target.value }))}
+                  className="mt-1 min-h-11 w-full rounded-lg border border-light-border bg-light-bg px-3 dark:border-dark-border dark:bg-dark-bg">
+                  <option value="other">Other</option>
+                  <option value="casual_leave">Casual leave</option>
+                  <option value="sick_leave">Sick leave</option>
+                  <option value="medical_leave">Medical leave</option>
+                  <option value="emergency_leave">Emergency leave</option>
+                  <option value="bed_rest">Bed rest</option>
+                  <option value="maternity_leave">Maternity leave</option>
+                  <option value="paternity_leave">Paternity leave</option>
+                </select>
+              </label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-sm font-medium">Start date
+                  <input type="date" required value={requestForm.startDate}
+                    onChange={event => setRequestForm(previous => ({ ...previous, startDate: event.target.value }))}
+                    className="mt-1 w-full rounded-lg border border-light-border bg-light-bg p-2 dark:border-dark-border dark:bg-dark-bg" />
+                </label>
+                <label className="block text-sm font-medium">End date
+                  <input type="date" required min={requestForm.startDate} value={requestForm.endDate}
+                    onChange={event => setRequestForm(previous => ({ ...previous, endDate: event.target.value }))}
+                    className="mt-1 w-full rounded-lg border border-light-border bg-light-bg p-2 dark:border-dark-border dark:bg-dark-bg" />
+                </label>
+              </div>
+              <label className="block text-sm font-medium">Reason
+                <textarea required rows={5} value={requestForm.reason}
+                  onChange={event => setRequestForm(previous => ({ ...previous, reason: event.target.value }))}
+                  className="mt-1 w-full rounded-lg border border-light-border bg-light-bg p-2 dark:border-dark-border dark:bg-dark-bg" />
+              </label>
+            </form>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-light-border p-4 dark:border-dark-border sm:px-7">
+              <button type="button" onClick={() => setIsCreateRequestOpen(false)} className="min-h-11 rounded-lg border border-light-border px-4 py-2 dark:border-dark-border">Cancel</button>
+              <button type="submit" form="create-leave-form" disabled={creatingRequest || !requestForm.employeeEmail || requestEmployeesLoading} className="min-h-11 rounded-lg bg-primary px-4 py-2 font-medium text-white disabled:opacity-50">{creatingRequest ? 'Creating…' : 'Create request'}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {isSlideOverOpen && currentLeave && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">

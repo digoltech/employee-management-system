@@ -22,7 +22,20 @@ export const createLeave = async (req, res) => {
       documentType,
       documentData,
     } = req.body;
-    const { _id: employeeId, email: employeeEmail } = req.user;
+    let employeeId = req.user._id;
+    let employeeEmail = req.user.email;
+    if (req.user.role === 'admin') {
+      const submittedEmail = String(req.body.employeeEmail || '').trim().toLowerCase();
+      if (!submittedEmail) return res.status(400).json({ message: 'Employee email is required' });
+      const escapedEmail = submittedEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const employee = await Employee.findOne({
+        email: { $regex: `^${escapedEmail}$`, $options: 'i' },
+        employmentStatus: { $nin: ['relieved', 'deleting'] },
+      });
+      if (!employee) return res.status(404).json({ message: 'Active employee not found for this email' });
+      employeeId = employee._id;
+      employeeEmail = employee.email;
+    }
 
     if (!reason || !startDate || !endDate) {
       return res.status(400).json({ message: 'Reason, start date, and end date are required' });
@@ -79,7 +92,7 @@ export const createLeave = async (req, res) => {
           .json({ message: 'Leave category is required for special leave requests' });
       }
 
-      if (leaveCategory !== 'other') {
+      if (req.user.role !== 'admin' && leaveCategory !== 'other') {
         if (!documentName || !documentType || !documentData) {
           return res
             .status(400)
@@ -243,7 +256,6 @@ export const updateLeaveStatus = async (req, res) => {
       return res.status(404).json({ message: 'Leave not found' });
     }
 
-    const updatePayload = { status };
     const isApproval = status === 'approved';
     const isRejection = status === 'rejected';
     const requestedDays = await getPayrollLeaveDaysForRange({
@@ -252,6 +264,15 @@ export const updateLeaveStatus = async (req, res) => {
       endDate: existingLeave.endDate,
     });
 
+    const leave = await mongoose.connection.transaction(async () => {
+    const selectedIds = Array.isArray(templateIds) ? templateIds : templateId ? [templateId] : [];
+    const previousIds = [existingLeave.template, ...(existingLeave.additionalTemplates || []).map(item => item.template)];
+    for (const template of [...new Set([...selectedIds, ...previousIds].filter(Boolean).map(String))].sort()) {
+      await LeaveTemplateAssignment.updateOne(
+        { employee: existingLeave.employee, template }, { $inc: { quotaRevision: 1 } }
+      );
+    }
+    const updatePayload = { status };
     if (isApproval) {
       const useQuota = Boolean(useTemplateQuota);
       const wantsPaid = Boolean(isPaidLeave);
@@ -316,9 +337,7 @@ export const updateLeaveStatus = async (req, res) => {
           }).populate('template');
 
           if (!assignment?.template) {
-            return res
-              .status(404)
-              .json({ message: 'Selected leave template assignment not found' });
+            throw Object.assign(new Error('Selected leave template assignment not found'), { statusCode: 404 });
           }
 
           updatePayload.template = assignment.template._id;
@@ -365,9 +384,10 @@ export const updateLeaveStatus = async (req, res) => {
       updatePayload.additionalTemplates = [];
     }
 
-    const leave = await Leave.findByIdAndUpdate(leaveId, updatePayload, {
+    return Leave.findByIdAndUpdate(leaveId, updatePayload, {
       new: true,
       runValidators: true,
+    });
     });
 
     if (!leave) {
@@ -420,7 +440,7 @@ export const updateLeaveStatus = async (req, res) => {
 
     res.status(200).json({ message: 'Leave status updated successfully', leave });
   } catch (err) {
-    res.status(500).json({ message: 'Error updating leave status', error: err.message });
+    res.status(err.statusCode || 500).json({ message: 'Error updating leave status', error: err.message });
   }
 };
 

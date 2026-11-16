@@ -94,6 +94,7 @@ const attendanceSchema = new mongoose.Schema(
       enum: ['full-day', 'half-day', 'leave', 'absent'],
       default: null,
     },
+    correctedViaPayroll: { type: Boolean, default: false },
     leaveId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Leave',

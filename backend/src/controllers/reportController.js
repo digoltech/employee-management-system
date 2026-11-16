@@ -222,6 +222,7 @@ export const getAttendanceMaster = async (req, res) => {
           ...attendanceSnapshot(attendance, settings, { holiday: isHoliday }),
           source: attendance?.source || 'legacy',
           corrected: Boolean(attendance?.originalPunches),
+          correctedViaPayroll: Boolean(attendance?.correctedViaPayroll),
           status: resolvedStatus,
           statusLabel,
           payrollStatus,
@@ -246,3 +247,5 @@ export const updateAttendanceMasterStatus = (req, res) =>
   changeAttendanceMaster(req, res, 'status');
 export const updateAttendanceMasterCheckout = (req, res) =>
   changeAttendanceMaster(req, res, 'checkout');
+export const updatePayrollAttendanceStatus = (req, res) =>
+  changeAttendanceMaster(req, res, 'status', { source: 'payroll_review', recalculateNow: true });

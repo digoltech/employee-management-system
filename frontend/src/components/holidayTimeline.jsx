@@ -26,6 +26,62 @@ const getDateKey = value => {
   return `${parts.year}-${parts.month}-${parts.day}`;
 };
 
+const AdminHolidayCard = ({ activeTab, setActiveTab, showAll, setShowAll, timeline, activeEntries, visibleEntries, loading, error }) => (
+    <section className="rounded-lg bg-light-card dark:bg-dark-card" aria-labelledby="admin-holiday-heading">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-border p-4 dark:border-dark-border">
+        <h2 id="admin-holiday-heading" className="flex items-center gap-2 text-sm font-medium text-light-text dark:text-dark-text">
+          <CalendarDays className="h-4 w-4 text-primary" aria-hidden="true" />
+          Employee Holidays ({activeEntries.length})
+        </h2>
+        <div className="flex gap-1" role="tablist" aria-label="Holiday period">
+          {['upcoming', 'past'].map(tab => (
+            <button key={tab} type="button" role="tab" aria-selected={activeTab === tab}
+              onClick={() => { setActiveTab(tab); setShowAll(false); }}
+              className={`rounded-md px-2.5 py-1.5 text-xs font-medium ${activeTab === tab ? 'bg-primary/10 text-primary' : 'text-light-text/65 hover:bg-light-bg dark:text-dark-text/65 dark:hover:bg-dark-bg'}`}>
+              {tab === 'upcoming' ? 'Upcoming' : 'Past'} {timeline[tab].length}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="p-4" role="tabpanel">
+        {loading ? <p role="status" className="py-4 text-center text-sm">Loading holidays…</p>
+          : error ? <p role="alert" className="py-4 text-center text-sm text-danger">{error}</p>
+            : !activeEntries.length ? (
+              <p className="py-4 text-center text-sm text-light-text/70 dark:text-dark-text/70">
+                No {activeTab} employee holidays
+              </p>
+            ) : (
+              <>
+                <ul>
+                  {visibleEntries.map((entry, index) => (
+                    <li key={`${entry.employee?._id || 'employee'}-${entry.dateKey}-${entry.name}-${index}`}
+                      className="border-b border-light-border py-3 last:border-b-0 dark:border-dark-border">
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-light-text dark:text-dark-text">
+                        <span>{entry.employee?.name || 'Employee'}</span>
+                        <span className="text-xs">{entry.employee?.email}</span>
+                      </div>
+                      <p className="mt-1 text-sm text-primary">
+                        {dateFormatter.format(new Date(entry.date))} · {entry.name || 'Holiday'}
+                        <span className="ml-2 text-xs text-light-text/60 dark:text-dark-text/60">
+                          {entry.source === 'floating' ? 'Floating' : 'Fixed'}
+                        </span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+                {activeEntries.length > 5 && (
+                  <button type="button" onClick={() => setShowAll(value => !value)}
+                    className="mt-2 text-sm font-medium text-primary hover:underline">
+                    {showAll ? 'Show fewer' : `Show all ${activeEntries.length} holidays`}
+                  </button>
+                )}
+              </>
+            )}
+      </div>
+    </section>
+  );
+
+
 const HolidayTimeline = ({ audience = 'employee' }) => {
   const isAdmin = audience === 'admin';
   const [holidays, setHolidays] = useState([]);
@@ -77,6 +133,8 @@ const HolidayTimeline = ({ audience = 'employee' }) => {
 
   const activeEntries = timeline[activeTab];
   const visibleEntries = showAll ? activeEntries : activeEntries.slice(0, 5);
+
+  if (isAdmin) return <AdminHolidayCard activeTab={activeTab} setActiveTab={setActiveTab} showAll={showAll} setShowAll={setShowAll} timeline={timeline} activeEntries={activeEntries} visibleEntries={visibleEntries} loading={loading} error={error} />;
 
   return (
     <section

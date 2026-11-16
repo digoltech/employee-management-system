@@ -12,7 +12,7 @@ import checkRole from '../middleware/checkRole.js';
 const router = express.Router();
 
 // Employee - Create Leave
-router.post('/create', verifyToken, checkRole(['employee']), createLeave);
+router.post('/create', verifyToken, checkRole(['employee', 'admin']), createLeave);
 
 // Employee - Get My Leaves
 router.get('/employee-leaves/:id?', verifyToken, checkRole(['employee', 'admin']), getMyLeaves);

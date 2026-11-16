@@ -1,5 +1,6 @@
-import { Loader2, UserRound } from 'lucide-react';
+import { ArrowUpRight, Loader2, UserRound } from 'lucide-react';
 import React from 'react';
+import { Link } from 'react-router-dom';
 
 import Header from '../components/pageHeader';
 import { useAuth } from '../context/authContext';
@@ -120,10 +121,10 @@ export default function Profile() {
               </button>
             </div>
           ) : (
-            <article className="rounded-xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card px-5 sm:px-9">
-              <div className="flex flex-wrap items-center gap-4 border-b border-light-border dark:border-dark-border py-8">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xl font-semibold text-primary dark:text-blue-300">
-                  {(profile.name || profile.username || '?').slice(0, 1).toUpperCase()}
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-4 rounded-xl border border-light-border bg-light-card p-5 dark:border-dark-border dark:bg-dark-card sm:p-7">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:text-blue-300">
+                  <UserRound className="h-7 w-7" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <h2 className="text-xl font-semibold break-words">
@@ -133,9 +134,14 @@ export default function Profile() {
                     {profile.email}
                   </p>
                 </div>
-                <span className="rounded-full border border-light-border dark:border-dark-border px-3 py-1 text-xs">
-                  View only
-                </span>
+                {userRole === 'admin' ? (
+                  <Link
+                    to="/admin/dashboard/settings?tab=profile"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-light-border px-4 py-2 text-sm font-medium hover:bg-light-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary dark:border-dark-border dark:hover:bg-dark-bg"
+                  >
+                    Edit account <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                ) : null}
               </div>
               {sections.map(([title, fields]) => {
                 const visible = fields.filter(([key]) => hasValue(profile[key]));
@@ -143,9 +149,11 @@ export default function Profile() {
                 return (
                   <section
                     key={title}
-                    className="border-b last:border-b-0 border-light-border dark:border-dark-border py-7"
+                    className="rounded-xl border border-light-border bg-light-card p-5 dark:border-dark-border dark:bg-dark-card sm:p-7"
                   >
-                    <h3 className="text-sm font-semibold mb-5">{title}</h3>
+                    <h3 className="mb-5 border-b border-light-border pb-4 text-lg font-semibold dark:border-dark-border">
+                      {title}
+                    </h3>
                     <dl className="grid grid-cols-1 gap-x-10 gap-y-5 sm:grid-cols-2">
                       {visible.map(([key, label]) => (
                         <div key={key} className="min-w-0">
@@ -162,8 +170,10 @@ export default function Profile() {
                 );
               })}
               {profile.documents?.length > 0 ? (
-                <section className="py-7">
-                  <h3 className="text-sm font-semibold mb-5">Documents</h3>
+                <section className="rounded-xl border border-light-border bg-light-card p-5 dark:border-dark-border dark:bg-dark-card sm:p-7">
+                  <h3 className="mb-5 border-b border-light-border pb-4 text-lg font-semibold dark:border-dark-border">
+                    Documents
+                  </h3>
                   <ul className="space-y-4">
                     {profile.documents.map((document, index) => (
                       <li key={document._id || index}>
@@ -180,7 +190,7 @@ export default function Profile() {
                   </ul>
                 </section>
               ) : null}
-            </article>
+            </div>
           )}
         </div>
       </div>

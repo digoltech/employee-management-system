@@ -1,6 +1,6 @@
 import { ArrowLeft, Check, ChevronRight, Pencil, Plus, Save, Trash2, UserPlus } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
 import Header from '../../../../../components/pageHeader';
@@ -86,8 +86,11 @@ const ACCOUNT_REGEX = /^[0-9]{8,20}$/;
 const NAME_REGEX = /^[A-Za-z][A-Za-z\s.'-]{1,99}$/;
 
 const AdminAddEmployee = () => {
-  const [form, setForm] = useState(INITIAL_FORM);
-  const [stepIndex, setStepIndex] = useState(0);
+  const DRAFT_KEY = 'employee-onboarding-draft';
+  const [searchParams, setSearchParams] = useSearchParams();
+  const draft = (() => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}'); } catch { return {}; } })();
+  const [form, setForm] = useState(() => ({ ...INITIAL_FORM, ...(draft.form || {}) }));
+  const [stepIndex, setStepIndex] = useState(() => Math.max(0, Math.min(STEPS.length - 1, Number(searchParams.get('step') || draft.step || 0))));
   const [loading, setLoading] = useState(false);
   const [masterOptionsLoading, setMasterOptionsLoading] = useState(false);
   const [masterOptions, setMasterOptions] = useState({
@@ -102,6 +105,15 @@ const AdminAddEmployee = () => {
   const [stepErrors, setStepErrors] = useState({});
   const navigate = useNavigate();
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
+
+  useEffect(() => {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ form, step: stepIndex }));
+    if (searchParams.get('step') !== String(stepIndex)) {
+      const next = new URLSearchParams(searchParams);
+      next.set('step', String(stepIndex));
+      setSearchParams(next, { replace: true });
+    }
+  }, [form, searchParams, setSearchParams, stepIndex]);
 
   const onboardingComplete = useMemo(
     () => REQUIRED_FOR_ONBOARDING.every(field => String(form[field] || '').trim()),
@@ -470,6 +482,7 @@ const AdminAddEmployee = () => {
 
       toast.success('Employee created successfully');
       navigate('/admin/dashboard/employees');
+      localStorage.removeItem(DRAFT_KEY);
     } catch (error) {
       toast.error(error.message || 'Failed to add employee');
     } finally {

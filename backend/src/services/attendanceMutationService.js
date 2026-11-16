@@ -118,6 +118,7 @@ export async function applyAttendanceChange({
   requestId,
   source = 'admin_edit',
   employeeRequest = false,
+  skipPayrollRecalculation = false,
 }) {
   requireRevision(expectedRevision);
   requireReason(reason);
@@ -214,12 +215,14 @@ export async function applyAttendanceChange({
     before,
     after: punchSnapshot(record),
   });
-  await AttendancePeriod.updateOne(periodFor(employeeId, date), {
-    $set: {
-      payrollPending: true,
-      processedBy: actor._id,
-    },
-  });
+  if (!skipPayrollRecalculation) {
+    await AttendancePeriod.updateOne(periodFor(employeeId, date), {
+      $set: {
+        payrollPending: true,
+        processedBy: actor._id,
+      },
+    });
+  }
   return record;
 }
 

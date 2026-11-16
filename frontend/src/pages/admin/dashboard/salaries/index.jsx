@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
 import DateDay from '../../../../components/dateDay';
@@ -21,6 +21,8 @@ import PayrollDetails, { PayrollSummary } from '../../../../components/payrollDe
 import PayrollOverview from '../../../../components/payrollOverview';
 import PayrollTable from '../../../../components/payrollTable';
 import { useTheme } from '../../../../context/themeContext';
+import useEnsureUrlDefaults from '../../../../hooks/useEnsureUrlDefaults';
+import useUrlState from '../../../../hooks/useUrlState';
 import {
   editPayrollForm,
   payrollDraft,
@@ -80,7 +82,10 @@ const getLeaveDisplayName = record => {
 
 // eslint-disable-next-line sonarjs/cognitive-complexity
 const AdminSalaryManagement = () => {
+  const currentPeriod = getCurrentIstMonthYear();
+  useEnsureUrlDefaults({ period: 'month', month: currentPeriod.month, year: currentPeriod.year, view: 'summary' });
   const navigate = useNavigate();
+  const [, setSearchParams] = useSearchParams();
   const { theme } = useTheme();
   const [employees, setEmployees] = useState([]);
   const [salaries, setSalaries] = useState([]);
@@ -92,9 +97,9 @@ const AdminSalaryManagement = () => {
   const [extraDetails, setExtraDetails] = useState(null);
   const [loanDetails, setLoanDetails] = useState(null);
   const [paidLeaveDetails, setPaidLeaveDetails] = useState(null);
-  const [loanFilterMode, setLoanFilterMode] = useState('all');
-  const [loanFilterMonth, setLoanFilterMonth] = useState(new Date().getMonth() + 1);
-  const [loanFilterYear, setLoanFilterYear] = useState(new Date().getFullYear());
+  const [loanFilterMode] = useUrlState('loanPeriod', 'all', { validate: value => ['all', 'month'].includes(value) });
+  const [loanFilterMonth, setLoanFilterMonth] = useUrlState('loanMonth', new Date().getMonth() + 1, { parse: Number, validate: value => Number.isInteger(value) && value >= 1 && value <= 12 });
+  const [loanFilterYear, setLoanFilterYear] = useUrlState('loanYear', new Date().getFullYear(), { parse: Number, validate: value => Number.isInteger(value) && value >= 2000 && value <= 2100 });
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [pendingPayrollAction, setPendingPayrollAction] = useState(null);
   const [isPayrollActionPending, setIsPayrollActionPending] = useState(false);
@@ -103,19 +108,20 @@ const AdminSalaryManagement = () => {
   const [isPanelVisible, setIsPanelVisible] = useState(false);
   const [isPanelLoading, setIsPanelLoading] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortOrder, setSortOrder] = useState('name');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [departmentFilter, setDepartmentFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useUrlState('search', '', { replace: true, resetPage: true });
+  const [sortOrder, setSortOrder] = useUrlState('sort', 'name', { resetPage: true });
+  const [statusFilter, setStatusFilter] = useUrlState('status', 'all', { validate: value => ['all', 'paid', 'unpaid'].includes(value), resetPage: true });
+  const [departmentFilter, setDepartmentFilter] = useUrlState('department', 'all', { resetPage: true });
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [month, setMonth] = useState(() => getCurrentIstMonthYear().month);
-  const [year, setYear] = useState(() => getCurrentIstMonthYear().year);
-  const [periodMode, setPeriodMode] = useState('month');
-  const [fromDate, setFromDate] = useState(() => {
+  const [month] = useUrlState('month', getCurrentIstMonthYear().month, { parse: Number, validate: value => Number.isInteger(value) && value >= 1 && value <= 12 });
+  const [year] = useUrlState('year', getCurrentIstMonthYear().year, { parse: Number, validate: value => Number.isInteger(value) && value >= 2000 && value <= 2100 });
+  const [periodMode] = useUrlState('period', 'month', { validate: value => ['month', 'range'].includes(value) });
+  const defaultRangeMonth = (() => {
     const current = getCurrentIstMonthYear();
     return String(current.year) + '-' + String(current.month).padStart(2, '0');
-  });
-  const [toDate, setToDate] = useState(fromDate);
+  })();
+  const [fromDate, setFromDate] = useUrlState('from', defaultRangeMonth, { resetPage: true });
+  const [toDate, setToDate] = useUrlState('to', defaultRangeMonth, { resetPage: true });
   const [detailTarget, setDetailTarget] = useState(null);
   const rangeRequestRef = useRef(0);
   const payrollRequestRef = useRef(0);
@@ -132,9 +138,9 @@ const AdminSalaryManagement = () => {
   const reportToDate =
     appliedRange?.to ||
     `${year}-${String(month).padStart(2, '0')}-${String(new Date(year, month, 0).getDate()).padStart(2, '0')}`;
-  const [currentPage, setCurrentPage] = useState(1);
-  const [settingsPanel, setSettingsPanel] = useState(null);
-  const [payrollView, setPayrollView] = useState('summary');
+  const [currentPage, setCurrentPage] = useUrlState('page', 1, { parse: Number, validate: value => Number.isInteger(value) && value > 0 });
+  const [settingsPanel, setSettingsPanel] = useUrlState('panel', null, { validate: value => value === null || ['penalties', 'overtime', 'loans', 'extras', 'paidLeaves'].includes(value) });
+  const [payrollView, setPayrollView] = useUrlState('view', 'summary', { validate: value => ['summary', 'detailed'].includes(value) });
   const [overtimeSettings, setOvertimeSettings] = useState({
     rateBasis: 'fixed',
     hourlyRate: 100,
@@ -179,14 +185,17 @@ const AdminSalaryManagement = () => {
     fullDays: 0,
     halfDays: 0,
     paidLeaves: 0,
-    unpaidDays: 0,
     overtimeHours: 0,
     penalties: 0,
     loanAmount: 0,
     extraAmount: 0,
     netPay: '',
     status: 'unpaid',
+    leaveOffsetDays: 0,
+    leaveOffsetTemplate: '',
   });
+  const [snapshotTab, setSnapshotTab] = useState('overview');
+  const [isSavingMonthSetting, setIsSavingMonthSetting] = useState(false);
   const [payslipSettings, setPayslipSettings] = useState({
     logoData: '',
     signatureData: '',
@@ -567,7 +576,6 @@ const AdminSalaryManagement = () => {
   };
 
   useEffect(() => {
-    setCurrentPage(1);
     if (periodMode === 'month') {
       rangeRequestRef.current++;
       setAppliedRange(null);
@@ -892,7 +900,7 @@ const AdminSalaryManagement = () => {
     return (data.payrolls || [])[0] || null;
   };
 
-  const openPanel = async (employee, event, row, recalculate = false) => {
+  const openPanel = async (employee, event, row) => {
     event?.stopPropagation();
     const request = ++panelRequestRef.current;
     if (panelCloseTimeoutRef.current) clearTimeout(panelCloseTimeoutRef.current);
@@ -902,6 +910,7 @@ const AdminSalaryManagement = () => {
       setFormState(payrollFormValues(value));
     };
     apply(payroll);
+    setSnapshotTab('overview');
     setIsPanelMounted(true);
     setIsPanelVisible(false);
     setIsPanelLoading(true);
@@ -909,7 +918,7 @@ const AdminSalaryManagement = () => {
     requestAnimationFrame(() => setIsPanelVisible(true));
     try {
       let latest;
-      if (recalculate && payroll.status !== 'paid') {
+      if (payroll.status !== 'paid') {
         const query = new URLSearchParams({
           month: payroll.month,
           year: payroll.year,
@@ -1369,6 +1378,46 @@ const AdminSalaryManagement = () => {
     ...payrollAdjustments(selectedEmployee?.payroll || {}, formState),
     recalculateFromSource: selectedEmployee?.payroll?.recalculateFromSource === true,
   });
+  const openSnapshotBreakdown = (row, component) => openBreakdown({
+    ...row,
+    draft: !isPayrollPaidLocked,
+    isPreview: !isPayrollPaidLocked,
+    draftAdjustments: {
+      ...getPayrollActionBody(),
+      overtimeHours: Number(formState.overtimeHours || 0),
+      penalties: Number(formState.penalties || 0),
+      loanAmount: Number(formState.loanAmount || 0),
+      extraAmount: Number(formState.extraAmount || 0),
+      netPay: formState.netPay === '' ? undefined : Number(formState.netPay),
+    },
+  }, component);
+
+  const setEmployeeMonthOvertime = async enabled => {
+    if (!selectedEmployee || isPayrollPaidLocked) return;
+    setIsSavingMonthSetting(true);
+    try {
+      const response = await fetch(`${BASE_URL}/payroll/month-setting/${selectedEmployee._id}`, {
+        method: 'PATCH', headers: { ...authHeaders, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ month: snapshotMonth, year: snapshotYear, overtimeEnabled: enabled }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Unable to save overtime setting.');
+      const query = new URLSearchParams({ month: snapshotMonth, year: snapshotYear, employeeId: selectedEmployee._id });
+      const preview = await fetch(`${BASE_URL}/payroll/preview?${query}`, { headers: authHeaders });
+      const previewData = await preview.json();
+      if (!preview.ok) throw new Error(previewData.message || 'Unable to refresh payroll.');
+      const calculation = previewData.payrolls?.[0];
+      if (calculation) {
+        setSelectedEmployee(prev => ({ ...prev, payroll: { ...calculation, recalculateFromSource: true } }));
+        setFormState(payrollFormValues(calculation));
+      }
+      await fetchPayrollPreview();
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setIsSavingMonthSetting(false);
+    }
+  };
 
   const processPayroll = async () => {
     if (!selectedEmployee) return;
@@ -1396,7 +1445,16 @@ const AdminSalaryManagement = () => {
           const updated = prev.filter(item => item._id !== data.payroll._id);
           return [data.payroll, ...updated];
         });
-      setSelectedEmployee(prev => (prev ? { ...prev, payroll: data.payroll } : prev));
+      let savedForReview = data.payroll;
+      if (data.payroll.status !== 'paid') {
+        const query = new URLSearchParams({ month: snapshotMonth, year: snapshotYear, employeeId: selectedEmployee._id });
+        const refresh = await fetch(`${BASE_URL}/payroll/preview?${query}`, { headers: authHeaders });
+        if (refresh.ok) {
+          const current = (await refresh.json()).payrolls?.[0];
+          if (current) savedForReview = { ...data.payroll, leaveOffsetOptions: current.leaveOffsetOptions };
+        }
+      }
+      setSelectedEmployee(prev => (prev ? { ...prev, payroll: savedForReview } : prev));
       setFormState(payrollFormValues(data.payroll));
       await fetchExtraAllowances();
       if (appliedRange) await fetchRangePayrolls(appliedRange);
@@ -1604,21 +1662,10 @@ const AdminSalaryManagement = () => {
   );
 
   useEffect(() => {
-    setCurrentPage(1);
-  }, [
-    searchQuery,
-    statusFilter,
-    departmentFilter,
-    sortOrder,
-    month,
-    year,
-    selectedExportEmployees,
-    appliedRange,
-  ]);
-
-  useEffect(() => {
-    setCurrentPage(prev => Math.min(prev, totalPages));
-  }, [totalPages]);
+    if (!isLoading && !isMonthLoading && !isRangeLoading) {
+      setCurrentPage(prev => Math.min(prev, totalPages));
+    }
+  }, [totalPages, isLoading, isMonthLoading, isRangeLoading]);
 
   const headerFont = { fontFamily: '"Plus Jakarta Sans", "Segoe UI", sans-serif' };
   const parseBufferMinutes = value => {
@@ -1633,6 +1680,7 @@ const AdminSalaryManagement = () => {
     return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
   };
 
+  // eslint-disable-next-line sonarjs/cognitive-complexity
   const renderPanelContent = (showClose = false) => {
     if (isPanelLoading) {
       return <PanelSkeleton showClose={showClose} />;
@@ -1645,7 +1693,11 @@ const AdminSalaryManagement = () => {
       fullDays = 0,
       halfDays = 0,
       paidLeaves = 0,
-      unpaidDays = 0,
+      absentDays = 0,
+      unpaidLeaveDays = 0,
+      shortDays = 0,
+      pendingDays = 0,
+      beforeJoiningDays = 0,
       overtimeHours = 0,
       overtimeRate,
       overtimeAmount,
@@ -1736,15 +1788,77 @@ const AdminSalaryManagement = () => {
             review.
           </p>
         ) : null}
-        <PayrollSummary
-          row={{ ...payroll, employee: selectedEmployee, month: snapshotMonth, year: snapshotYear }}
-          onOpen={openBreakdown}
-        />
-        <p className="text-xs text-light-text/60 dark:text-dark-text/60">
-          The breakdown reflects saved or currently calculated payroll. Load the latest calculation
-          to review source changes, then save it to update saved amounts. Paid payroll stays
-          locked.
-        </p>
+        <nav aria-label="Payroll review sections" className="grid grid-cols-3 gap-2 rounded-xl border border-light-border dark:border-dark-border p-1">
+          {[['overview', 'Overview'], ['attendance', 'Attendance & leave'], ['adjustments', 'Adjustments']].map(([key, label]) => (
+            <button key={key} type="button" onClick={() => setSnapshotTab(key)}
+              aria-current={snapshotTab === key ? 'page' : undefined}
+              className={`min-h-11 rounded-lg px-2 text-sm font-medium ${snapshotTab === key ? 'bg-primary text-white' : 'hover:bg-primary/10'}`}>
+              {label}
+            </button>
+          ))}
+        </nav>
+        {snapshotTab === 'overview' ? <PayrollSummary
+          row={{ ...draft, employee: selectedEmployee, month: snapshotMonth, year: snapshotYear }}
+          onOpen={openSnapshotBreakdown}
+        /> : null}
+        {snapshotTab === 'attendance' ? (
+          <section className="space-y-3" aria-label="Attendance and leave days">
+            <p className="text-sm text-light-text/70 dark:text-dark-text/70">Select a count to see dated evidence. Only missed check-ins and admin-marked absences appear under Absent.</p>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                ['fullDays', 'Full days'], ['halfDays', 'Half days'], ['paidLeaves', 'Paid leave'],
+                ['absentDays', 'Absent days'], ['unpaidLeaveDays', 'Approved unpaid leave'],
+                ['shortDays', 'Short days'], ['pendingDays', 'Upcoming days'],
+                ['beforeJoiningDays', 'Before joining'],
+                ['checkoutPendingDays', 'Checkout pending · full-day pay'],
+              ].map(([field, label]) => <button key={field} type="button"
+                disabled={field === 'absentDays' && payroll?.absentDays == null && !payroll?.unpaidDays}
+                className="rounded-xl border border-light-border dark:border-dark-border p-4 text-left hover:border-primary"
+                onClick={() => openSnapshotBreakdown({ ...draft, employee: selectedEmployee, month: snapshotMonth, year: snapshotYear }, field)}>
+                <span className="block text-xs text-light-text/65 dark:text-dark-text/65">{label}</span>
+                <strong className="mt-1 block text-xl tabular-nums">{field === 'absentDays' && payroll?.absentDays == null ? 'See evidence' : Number(draft[field] || 0)}</strong>
+              </button>)}
+            </div>
+            {payroll?.absentDays == null && Number(payroll?.unpaidDays || 0) > 0 ? <button type="button" className="text-sm text-amber-700 dark:text-amber-300 underline" onClick={() => openSnapshotBreakdown({ ...draft, employee: selectedEmployee, month: snapshotMonth, year: snapshotYear }, 'legacyUnclassifiedDays')}>Review remaining historical unclassified days from this older saved payroll.</button> : null}
+          </section>
+        ) : null}
+        {snapshotTab === 'adjustments' ? <div className="space-y-5">
+          <section className="rounded-xl border border-light-border dark:border-dark-border p-4 space-y-4" aria-label="Payroll month settings">
+            {isPayrollPaidLocked ? <p className="text-sm">Paid payroll is locked. Saved overtime: ₹{Number(payroll?.overtimeAmount || 0).toFixed(2)}.</p> : <label className="flex items-center justify-between gap-4 text-sm font-semibold">
+              Overtime for this employee and month
+              <input type="checkbox" checked={Boolean(payroll?.overtimeEnabled)}
+                disabled={isPayrollPaidLocked || isSavingMonthSetting}
+                onChange={event => setEmployeeMonthOvertime(event.target.checked)}
+                className="h-5 w-5 accent-primary" />
+            </label>}
+            {!isPayrollPaidLocked ? <p className="text-xs text-light-text/65 dark:text-dark-text/65">Off means zero overtime hours and pay. Turning it on loads a fresh calculation using the configured rate and buffer.</p> : null}
+          </section>
+          <section className="rounded-xl border border-light-border dark:border-dark-border p-4 space-y-3" aria-label="Late check-in leave offset">
+            <h3 className="font-semibold">Late check-in deduction</h3>
+            <p className="text-sm">Original penalty ₹{Number(draft.grossLatePenalty || 0).toFixed(2)} − paid-leave offset ₹{Number(draft.leaveOffsetAmount || 0).toFixed(2)} = <strong>₹{manualPenalty.toFixed(2)} deducted</strong></p>
+            <p className="text-xs">{Number(formState.leaveOffsetDays || 0)} full paid-leave day(s) selected. The leave balance changes when payroll is saved.</p>
+            {(payroll?.leaveOffsetOptions || []).length > 0 ? <label className="block text-sm">Paid-leave balance
+              <select value={formState.leaveOffsetTemplate || ''} disabled={isPayrollPaidLocked || Number(formState.leaveOffsetDays || 0) > 0}
+                onChange={event => setFormState(prev => ({ ...prev, leaveOffsetTemplate: event.target.value }))}
+                className="mt-1 w-full rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-2">
+                <option value="">Choose a leave balance</option>
+                {(payroll.leaveOffsetOptions || []).map(option => <option key={option.templateId} value={option.templateId}>{option.name} · {option.availableDays} day(s) remaining</option>)}
+              </select>
+            </label> : null}
+            {formState.leaveOffsetTemplate ? <p className="text-xs">Balance after save: {Math.max(0, Number((payroll?.leaveOffsetOptions || []).find(option => option.templateId === formState.leaveOffsetTemplate)?.maximumSelectableDays || 0) - Number(formState.leaveOffsetDays || 0))} day(s)</p> : null}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={isPayrollPaidLocked || !formState.leaveOffsetTemplate ||
+                Number(draft.grossLatePenalty || 0) - Number(draft.leaveOffsetAmount || 0) < Math.round(Number(dailyWage || 0) * 100) / 100 ||
+                Number((payroll?.leaveOffsetOptions || []).find(option => option.templateId === formState.leaveOffsetTemplate)?.maximumSelectableDays || 0) <= Number(formState.leaveOffsetDays || 0)}
+                onClick={() => setFormState(prev => ({ ...prev, leaveOffsetDays: Number(prev.leaveOffsetDays || 0) + 1 }))}
+                className="min-h-11 rounded-lg border border-primary px-3 text-sm font-medium text-primary disabled:opacity-50">
+                Use 1 paid-leave day against late penalty
+              </button>
+              {Number(formState.leaveOffsetDays || 0) > 0 ? <button type="button" disabled={isPayrollPaidLocked}
+                onClick={() => setFormState(prev => ({ ...prev, leaveOffsetDays: Number(prev.leaveOffsetDays || 0) - 1 }))}
+                className="min-h-11 rounded-lg border px-3 text-sm">Remove 1 day</button> : null}
+            </div>
+          </section>
 
         {/* 5. Payslip Branding Accordion */}
         <details className="group border border-light-border dark:border-dark-border rounded-xl bg-light-card/40 dark:bg-dark-card/40 transition-all duration-300">
@@ -1832,12 +1946,8 @@ const AdminSalaryManagement = () => {
           <summary className="min-h-7 cursor-pointer text-sm font-semibold">Manual adjustments <span className="font-normal text-light-text/60 dark:text-dark-text/60">· optional</span></summary>
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-light-border/80 dark:border-dark-border/80 p-4 md:grid-cols-3">
             {[
-              ['fullDays', 'Full Days', '0.01'],
-              ['halfDays', 'Half Days', '0.01'],
-              ['paidLeaves', 'Paid Leave Days', '0.01'],
-              ['unpaidDays', 'Unpaid Days', '0.01'],
               ['overtimeHours', 'Overtime Hours', '0.01'],
-              ['penalties', 'Penalty Amount', '0.01'],
+              ['penalties', 'Gross Late Penalty', '0.01'],
               ['loanAmount', 'Loan / Advance Deduction', '0.01'],
               ['extraAmount', 'Extra Amount', '0.01'],
               ['netPay', 'Net Pay Override', '0.01'],
@@ -1852,7 +1962,7 @@ const AdminSalaryManagement = () => {
                   min="0"
                   step={step}
                   value={formState[field]}
-                  disabled={isPayrollPaidLocked}
+                  disabled={isPayrollPaidLocked || (field === 'overtimeHours' && !payroll?.overtimeEnabled)}
                   onChange={event =>
                     setFormState(prev => editPayrollForm(prev, field, event.target.value, payroll))
                   }
@@ -1862,9 +1972,8 @@ const AdminSalaryManagement = () => {
             ))}
           </div>
           <p className="text-xs text-light-text/60 dark:text-dark-text/60">
-            These adjustments stay unsaved until you save payroll. Attendance counts stay
-            balanced; changing unpaid days adjusts full days and earned pay. Leave Net Pay Override
-            empty to use the calculated result.
+            These financial adjustments stay unsaved until payroll is saved. Correct attendance in
+            Attendance Master. Leave Net Pay Override empty to use the calculated result.
           </p>
           <div className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
             <div className="mb-3 space-y-2 border-b border-primary/15 pb-3 font-mono text-xs">
@@ -1905,8 +2014,8 @@ const AdminSalaryManagement = () => {
                 </div>
               ) : null}
               <div className="flex items-center justify-between gap-4 text-light-text/60 dark:text-dark-text/60">
-                <span>Unpaid days (excluded from earnings)</span>
-                <span>{unpaidDays}</span>
+                <span>Absent / unpaid leave / short / upcoming / before joining</span>
+                <span>{absentDays} / {unpaidLeaveDays} / {shortDays} / {pendingDays} / {beforeJoiningDays}</span>
               </div>
               <div className="flex items-center justify-between gap-4 text-danger">
                 <span>Penalties + loan/advance</span>
@@ -1930,15 +2039,16 @@ const AdminSalaryManagement = () => {
               <span>₹{deductions.toFixed(2)}</span>
             </div>
             <div className="flex items-center justify-between font-semibold">
-              <span>Calculated Net Salary</span>
+              <span>Calculated take-home pay</span>
               <span className="text-primary">₹{calculatedNetSalary.toFixed(2)}</span>
             </div>
             <div className="mt-1 flex items-center justify-between text-xs text-light-text/60 dark:text-dark-text/60">
-              <span>Final value after override</span>
+              <span>Take-home pay after manual adjustment</span>
               <span>₹{totalSalary.toFixed(2)}</span>
             </div>
           </div>
         </details>
+        </div> : null}
 
         {/* 7. Action Buttons */}
         <div className="mt-8 flex flex-col gap-3">
@@ -2032,7 +2142,19 @@ const AdminSalaryManagement = () => {
                   <select
                     aria-label="Payroll period mode"
                     value={periodMode}
-                    onChange={event => setPeriodMode(event.target.value)}
+                    onChange={event => {
+                      const nextMode = event.target.value;
+                      setSearchParams(previous => {
+                        const next = new URLSearchParams(previous);
+                        next.set('period', nextMode);
+                        next.delete('page');
+                        if (nextMode === 'range') {
+                          if (!next.has('from')) next.set('from', fromDate);
+                          if (!next.has('to')) next.set('to', toDate);
+                        }
+                        return next;
+                      });
+                    }}
                     className="min-h-11 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card px-3"
                   >
                     <option value="month">Month</option>
@@ -2052,9 +2174,13 @@ const AdminSalaryManagement = () => {
                           .split('-')
                           .map(Number);
                         panelRequestRef.current++;
-                        setYear(selectedYear);
-                        setMonth(selectedMonth);
-                        setCurrentPage(1);
+                        setSearchParams(previous => {
+                          const next = new URLSearchParams(previous);
+                          next.set('year', String(selectedYear));
+                          next.set('month', String(selectedMonth));
+                          next.delete('page');
+                          return next;
+                        });
                         setSelectedEmployee(null);
                         setIsPanelOpen(false);
                       }}
@@ -2980,7 +3106,16 @@ const AdminSalaryManagement = () => {
                           </label>
                           <select
                             value={loanFilterMode}
-                            onChange={e => setLoanFilterMode(e.target.value)}
+                            onChange={e => setSearchParams(previous => {
+                              const next = new URLSearchParams(previous);
+                              if (e.target.value === 'all') next.delete('loanPeriod');
+                              else {
+                                next.set('loanPeriod', 'month');
+                                if (!next.has('loanMonth')) next.set('loanMonth', String(loanFilterMonth));
+                                if (!next.has('loanYear')) next.set('loanYear', String(loanFilterYear));
+                              }
+                              return next;
+                            })}
                             className="mt-2 w-full px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                           >
                             <option value="all">All Months</option>
@@ -3702,6 +3837,7 @@ const AdminSalaryManagement = () => {
 
       <PayrollDetails
         target={detailTarget}
+        onUpdated={refreshPayrollData}
         onSelect={component => setDetailTarget(current => ({ ...current, component }))}
         onClose={() => setDetailTarget(null)}
       />

@@ -1,5 +1,6 @@
 import Leave from '../models/leaveSchema.js';
 import Attendance from '../models/attendanceSchema.js';
+import PayrollLeaveUse from '../models/payrollLeaveUseSchema.js';
 import { getEmployeeHolidayDateSet } from '../services/holidayPayrollService.js';
 import {
   getIstDayKey,
@@ -178,7 +179,12 @@ export const getTemplateUsedDays = async ({ employeeId, templateId, periodStart,
     })
   );
 
-  return usedDays.reduce((sum, value) => sum + Number(value || 0), 0);
+  const payrollUses = await PayrollLeaveUse.find({
+    employee: employeeId, template: templateId,
+    usedAt: { $gte: periodStart, $lte: periodEnd },
+  }).select('days').lean();
+  return usedDays.reduce((sum, value) => sum + Number(value || 0), 0) +
+    payrollUses.reduce((sum, use) => sum + Number(use.days || 0), 0);
 };
 
 export const getTemplateBalance = async ({ employeeId, template, referenceDate = new Date() }) => {

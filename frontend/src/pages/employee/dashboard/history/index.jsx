@@ -1,9 +1,12 @@
 import { Calendar } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
 import AttendanceCorrections from '../../../../components/attendanceCorrections';
 import Header from '../../../../components/pageHeader';
+import useEnsureUrlDefaults from '../../../../hooks/useEnsureUrlDefaults';
+import useUrlState from '../../../../hooks/useUrlState';
 import AbsentTable from './components/absentTable';
 import AttendanceTable from './components/attendanceTable';
 import EmptyState from './components/emptyState';
@@ -14,6 +17,8 @@ import StatsCard from './components/statsCards';
 import Tabs from './components/tabs';
 
 const MonthlyAttendance = () => {
+  useEnsureUrlDefaults({ tab: 'attendance', month: new Date().getMonth() + 1, year: new Date().getFullYear() });
+  const [, setSearchParams] = useSearchParams();
   const [records, setRecords] = useState([]);
   const [correctionDate, setCorrectionDate] = useState(null);
   const requestCorrection = value => {
@@ -23,15 +28,14 @@ const MonthlyAttendance = () => {
   const [lateCheckIns, setLateCheckIns] = useState([]);
   const [absentDays, setAbsentDays] = useState([]);
   const [totalWorkHours, setTotalWorkHours] = useState(0);
-  const [month, setMonth] = useState(new Date().getMonth() + 1);
-  const [year, setYear] = useState(new Date().getFullYear());
+  const [month, setMonth] = useUrlState('month', new Date().getMonth() + 1, { parse: Number, validate: value => Number.isInteger(value) && value >= 1 && value <= 12 });
+  const [year, setYear] = useUrlState('year', new Date().getFullYear(), { parse: Number, validate: value => Number.isInteger(value) && value >= 2000 && value <= 2100 });
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState('attendance');
-  const [sortConfig, setSortConfig] = useState({
-    key: 'date',
-    direction: 'ascending',
-  });
-  const [searchDate, setSearchDate] = useState('');
+  const [activeTab, setActiveTab] = useUrlState('tab', 'attendance', { validate: value => ['attendance', 'late', 'corrections', 'absent'].includes(value) });
+  const [sortKey] = useUrlState('sort', 'date');
+  const [sortDirection] = useUrlState('direction', 'ascending', { validate: value => ['ascending', 'descending'].includes(value) });
+  const sortConfig = useMemo(() => ({ key: sortKey, direction: sortDirection }), [sortKey, sortDirection]);
+  const [searchDate, setSearchDate] = useUrlState('search', '', { replace: true });
   const [filteredRecords, setFilteredRecords] = useState([]);
   const [filteredLateCheckIns, setFilteredLateCheckIns] = useState([]);
   const [filteredAbsentDays, setFilteredAbsentDays] = useState([]);
@@ -40,12 +44,6 @@ const MonthlyAttendance = () => {
   const [locationType, setLocationType] = useState('');
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
   const employeeId = localStorage.getItem('_id');
-
-  const formatTime = minutes => {
-    const hours = Math.floor(minutes / 60);
-    const remainingMinutes = minutes % 60;
-    return `${hours} hours ${remainingMinutes} minutes`;
-  };
 
   const formatLateBy = minutes => {
     const hours = Math.floor(minutes / 60);
@@ -95,27 +93,10 @@ const MonthlyAttendance = () => {
     });
   };
 
-  const formatLocation = (location, type) => {
-    if (
-      !location ||
-      location === 'N/A' ||
-      Object.keys(location).length === 0 ||
-      !Number.isFinite(location.latitude) ||
-      !Number.isFinite(location.longitude)
-    )
-      return 'N/A';
-    return (
-      <button
-        onClick={() => {
-          setSelectedLocation(location);
-          setLocationType(type);
-          setShowMapModal(true);
-        }}
-        className="text-primary hover:underline"
-      >
-        {`${location.latitude}, ${location.longitude}`}
-      </button>
-    );
+  const handleLocationClick = (location, type) => {
+    setSelectedLocation(location);
+    setLocationType(type);
+    setShowMapModal(true);
   };
 
   const fetchMonthlyAttendance = async () => {
@@ -217,14 +198,12 @@ const MonthlyAttendance = () => {
   }, [records, lateCheckIns, absentDays, sortConfig, searchDate]);
 
   const handleSort = key => {
-    setSortConfig(prevConfig => {
-      if (prevConfig.key === key) {
-        return {
-          key,
-          direction: prevConfig.direction === 'ascending' ? 'descending' : 'ascending',
-        };
-      }
-      return { key, direction: 'ascending' };
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.set('sort', key);
+      if (sortKey === key && sortDirection === 'ascending') next.set('direction', 'descending');
+      else next.delete('direction');
+      return next;
     });
   };
 
@@ -289,8 +268,7 @@ const MonthlyAttendance = () => {
                   filteredRecords={filteredRecords}
                   sortConfig={sortConfig}
                   handleSort={handleSort}
-                  formatLocation={formatLocation}
-                  formatTime={formatTime}
+                  onLocationClick={handleLocationClick}
                 />
               ) : (
                 <EmptyState tab="attendance" searchDate={searchDate} />

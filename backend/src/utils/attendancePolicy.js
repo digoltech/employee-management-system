@@ -9,8 +9,11 @@ import { getStartOfIstDay, getIstDayKey } from './timezoneUtils.js';
 export function resolveAttendanceCredit(record, settings = {}) {
   if (!record) return 'absent';
   if (record.manualPayrollStatus) return record.manualPayrollStatus;
+  if (!record.checkInTime) return 'absent';
+  if (!record.checkOutTime) return 'full-day';
   if (record.halfDay) return 'half-day';
-  return getWorkedDayStatus(Number(record.totalWorkingTime || 0), settings);
+  const status = getWorkedDayStatus(Number(record.totalWorkingTime || 0), settings);
+  return status === 'absent' ? 'short-day' : status;
 }
 
 export function attendanceLateness(record, employee, settings = {}, payrollSettings = {}) {

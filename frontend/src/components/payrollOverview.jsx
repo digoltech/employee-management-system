@@ -19,14 +19,14 @@ export default function PayrollOverview({ rows, loading }) {
       {[
         ['Employee-months', rows.length, 'Across the current filters'],
         ['Gross earnings', money(totals.grossPay), 'Worked pay, leave and additions'],
-        ['Deductions', money(totals.deductions), 'Late penalties, loans and tax'],
-        ['Net pay', money(totals.totalSalary), 'Includes any explicit net adjustments'],
+        ['Total deductions', money(totals.deductions), 'Late penalties after leave offset, loans and tax'],
+        ['Take-home pay', money(totals.totalSalary), 'Gross earnings minus deductions, including manual adjustments'],
       ].map(([label, value, hint]) => <div key={label} className="rounded-xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4">
         <p className="text-sm text-light-text/65 dark:text-dark-text/65">{label}</p>
         <p className="mt-2 text-xl sm:text-2xl font-semibold tabular-nums break-words">{loading ? '—' : value}</p>
         <p className="mt-2 text-xs text-light-text/60 dark:text-dark-text/60">{hint}</p>
       </div>)}
     </div>
-    <p className="text-sm text-light-text/70 dark:text-dark-text/70" role="status">{loading ? 'Updating totals…' : `${totals.previews} not processed · ${totals.unpaid} saved unpaid · ${totals.paid} paid and locked`}. Calculated previews are estimates until saved. Half days and unpaid days already reduce earnings.</p>
+    <p className="text-sm text-light-text/70 dark:text-dark-text/70" role="status">{loading ? 'Updating totals…' : `${totals.previews} not processed · ${totals.unpaid} saved unpaid · ${totals.paid} paid and locked`}. Previews are estimates until saved. Absent, unpaid leave, and short days already reduce earnings.</p>
   </section>;
 }

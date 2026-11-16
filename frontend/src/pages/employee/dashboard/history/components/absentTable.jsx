@@ -4,7 +4,10 @@ import React, { useEffect, useRef } from 'react';
 import CurrentEmployeeDetails from '../../../../../components/currentEmployeeDetails';
 import DateDay from '../../../../../components/dateDay';
 
-const AbsentTable = ({ filteredAbsentDays, sortConfig, handleSort, onRequestCorrection }) => {
+const AbsentTable = ({
+  filteredAbsentDays, sortConfig, handleSort, onRequestCorrection,
+  employeeDetails = <CurrentEmployeeDetails />,
+}) => {
   const tableScrollRef = useRef(null);
   const scrollIntervalRef = useRef(null);
 
@@ -55,24 +58,32 @@ const AbsentTable = ({ filteredAbsentDays, sortConfig, handleSort, onRequestCorr
                 className="hover:bg-light-bg dark:hover:bg-dark-bg transition-colors border-b border-light-border dark:border-dark-border"
               >
                 <td className="px-4 py-3">
-                  <CurrentEmployeeDetails />
+                  {employeeDetails}
                 </td>
                 <td className="px-4 py-3">
                   <DateDay value={record.date} />
                 </td>
                 <td className="py-4 px-6">
-                  <span className="inline-flex items-center rounded-full bg-danger/10 text-danger px-2.5 py-0.5 text-xs font-medium">
-                    Absent
+                  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                    record.status === 'current-day'
+                      ? 'bg-primary/10 text-primary'
+                      : 'bg-danger/10 text-danger'
+                  }`}>
+                    {record.status === 'current-day' ? 'Current day' : 'Absent'}
                   </span>
-                </td>
-                <td className="p-3">
-                  <button
-                    type="button"
-                    className="min-h-11 rounded border px-3"
-                    onClick={() => onRequestCorrection(record.date)}
-                  >
-                    Request correction
-                  </button>
+                  {record.status === 'current-day' ? (
+                    <span className="ml-3 text-sm text-light-text/70 dark:text-dark-text/70">
+                      Attendance is still in progress
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="ml-3 min-h-11 rounded border px-3"
+                      onClick={() => onRequestCorrection(record.date)}
+                    >
+                      Request correction
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

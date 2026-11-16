@@ -5,10 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Coffee,
-  Filter,
   Loader2,
-  Timer,
 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
@@ -16,11 +13,11 @@ import { toast, ToastContainer } from 'react-toastify';
 import AttendanceCorrections, {
   CorrectionPendingBadge,
 } from '../../../../components/attendanceCorrections';
-import CheckInProof from '../../../../components/checkInProof';
-import DateDay from '../../../../components/dateDay';
-import EmployeeDetails from '../../../../components/employeeDetails';
+import AttendanceSummaryCells from '../../../../components/attendanceSummaryCells';
 import LocationMap from '../../../../components/locationMap';
 import Header from '../../../../components/pageHeader';
+import useEnsureUrlDefaults from '../../../../hooks/useEnsureUrlDefaults';
+import useUrlState from '../../../../hooks/useUrlState';
 import useVisibleInterval from '../../../../hooks/useVisibleInterval';
 import fetchDeduplicated from '../../../../utils/fetchDeduplicated';
 import StatCard from '../home/components/statCard';
@@ -31,10 +28,26 @@ import HalfDayEmployees from './components/halfDayEmployees';
 import HolidayEmployees from './components/holidayEmployees';
 import PresentEmployees from './components/presentEmployees';
 
+const DEFAULT_ATTENDANCE_TAB = 'attendance';
+const DATE_FORMAT = 'yyyy-MM-dd';
+const ATTENDANCE_VIEWS = [
+  [DEFAULT_ATTENDANCE_TAB, 'Attendance records'],
+  ['present', 'Present'],
+  ['checked-in', 'Checked in'],
+  ['checked-out', 'Checked out'],
+  ['absent', 'Absent'],
+  ['half-day', 'Half day'],
+  ['holiday', 'On holiday'],
+  ['corrections', 'Corrections'],
+];
+
 const AdminAttendance = () => {
+  useEnsureUrlDefaults({ tab: DEFAULT_ATTENDANCE_TAB, date: format(new Date(), DATE_FORMAT) });
   const [attendanceData, setAttendanceData] = useState([]);
-  const [attendanceTab, setAttendanceTab] = useState('attendance');
-  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [attendanceTab, setAttendanceTab] = useUrlState('tab', DEFAULT_ATTENDANCE_TAB, { validate: value => ATTENDANCE_VIEWS.some(([id]) => id === value) });
+  const [dateString, setDateString] = useUrlState('date', format(new Date(), DATE_FORMAT), { validate: value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(parseISO(value).getTime()) });
+  const selectedDate = parseISO(dateString);
+  const setSelectedDate = date => setDateString(format(date, DATE_FORMAT));
   const [loading, setLoading] = useState(false);
   const [hoveredRow, setHoveredRow] = useState(null);
   const [showMapModal, setShowMapModal] = useState(false);
@@ -48,7 +61,7 @@ const AdminAttendance = () => {
   const fetchAttendanceSummary = async date => {
     setLoading(true);
     try {
-      const formattedDate = format(date, 'yyyy-MM-dd');
+      const formattedDate = format(date, DATE_FORMAT);
       const response = await fetchDeduplicated(
         `${BASE_URL}/attendance-summary/date?date=${formattedDate}`,
         {
@@ -91,7 +104,7 @@ const AdminAttendance = () => {
   useEffect(() => {
     fetchAttendanceSummary(selectedDate);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [dateString]);
 
   // Listen for global attendance updates (dispatched after quick actions elsewhere)
   useEffect(() => {
@@ -103,41 +116,6 @@ const AdminAttendance = () => {
     return () => window.removeEventListener('attendanceUpdated', handler);
   }, [selectedDate]);
 
-  const getStatusColor = status => {
-    const lower = status?.toLowerCase() || '';
-    if (lower.startsWith('holiday')) return 'text-sky-600 bg-sky-100';
-    switch (lower) {
-      case 'leave':
-        return 'text-blue-600 bg-blue-100';
-      case 'present':
-        return 'text-success bg-success/10';
-      case 'checked in':
-      case 'checked-in':
-      case 'checkedin':
-        return 'text-primary bg-primary/10';
-      case 'absent':
-        return 'text-danger bg-danger/10';
-      case 'late':
-        return 'text-warning bg-warning/10';
-      case 'half day':
-        return 'text-warning bg-info/10';
-      default:
-        return 'text-light-text dark:text-dark-text bg-light-bg/10 dark:bg-dark-bg/10';
-    }
-  };
-
-  const formatLocation = location => {
-    if (
-      !location ||
-      location === 'N/A' ||
-      Object.keys(location).length === 0 ||
-      !Number.isFinite(location.latitude) ||
-      !Number.isFinite(location.longitude)
-    )
-      return 'N/A';
-    return `${location.latitude}, ${location.longitude}`;
-  };
-
   const getLocationLabel = type => {
     const labels = {
       checkIn: 'Check-in',
@@ -148,55 +126,14 @@ const AdminAttendance = () => {
     return labels[type] || 'Attendance';
   };
 
-  const getBreakSessionLocations = (sessions = [], key) =>
-    sessions
-      .map((session, index) => ({
-        index,
-        location: session?.[key],
-      }))
-      .filter(({ location }) => formatLocation(location) !== 'N/A');
-
-  const formatBreakSessionTime = value => {
-    if (!value) return 'Time N/A';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return 'Time N/A';
-    return format(date, 'hh:mm a');
-  };
-
-  const renderBreakLocations = (record, locationKey, timeKey, type, label) => {
-    const locations = getBreakSessionLocations(record.recessSessions || [], locationKey);
-    if (!locations.length) return 'N/A';
-
-    return (
-      <div className="space-y-1">
-        {locations.map(({ index, location }) => (
-          <div key={`${record._id}-${type}-${index}`} className="space-y-0.5">
-            <p className="text-light-text dark:text-dark-text">
-              Break {index + 1}: {formatBreakSessionTime(record.recessSessions[index]?.[timeKey])}
-            </p>
-            <button
-              onClick={() => handleLocationClick(location, type)}
-              className="block text-left text-primary hover:underline"
-              aria-label={`View ${label} location for break ${index + 1}`}
-            >
-              {formatLocation(location)}
-            </button>
-          </div>
-        ))}
-      </div>
-    );
-  };
-
   const handlePrevDay = () => {
     const newDate = subDays(selectedDate, 1);
     setSelectedDate(newDate);
-    fetchAttendanceSummary(newDate);
   };
 
   const handleNextDay = () => {
     const newDate = addDays(selectedDate, 1);
     setSelectedDate(newDate);
-    fetchAttendanceSummary(newDate);
   };
 
   const handleLocationClick = (location, type) => {
@@ -229,41 +166,31 @@ const AdminAttendance = () => {
     <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg">
       <div className="max-w-7xl mx-auto">
         <Header
-          title="Attendance Dashboard"
+          title="Attendance"
           description="Manage and view attendance records."
           icon={<Calendar className="w-8 h-8 text-primary" />}
         />
-        <div className="mb-4 bg-primary/10 rounded-xl shadow-lg overflow-hidden">
-          <div className="flex flex-col md:flex-row items-center justify-between p-4">
-            <div className="flex items-center gap-3">
-              <div>
-                <h2 className="text-xl font-bold text-light-text dark:text-dark-text">
-                  {format(selectedDate, 'EEEE')}
-                </h2>
-                <p className="text-primary-light">{format(selectedDate, 'dd/MM/yyyy')}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 bg-light-bg/10 dark:bg-dark-bg/10 px-4 py-2 rounded-lg backdrop-blur-sm mt-2 md:mt-0">
-              <Clock className="w-5 h-5 text-light-text dark:text-dark-text animate-pulse" />
-              <span className="text-lg font-medium text-light-text dark:text-dark-text font-mono">
-                <LiveClock />
-              </span>
-            </div>
-          </div>
-        </div>
-
         <div className="bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-xl shadow-xl backdrop-blur-sm">
           {/* Header Section */}
           <div className="p-6 border-b border-light-border dark:border-dark-border">
             <div className="flex flex-col gap-6">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="p-3 bg-primary/10 rounded-lg">
                     <Calendar className="w-6 h-6 text-primary" />
                   </div>
                   <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">
-                    Attendance Dashboard
+                    Attendance Stats
                   </h1>
+                </div>
+                <div className="text-right text-light-text dark:text-dark-text">
+                  <p className="text-sm font-semibold">{format(selectedDate, 'dd/MM/yyyy')}</p>
+                  <p className="mt-1 flex items-center justify-end gap-2 text-xs text-light-text/70 dark:text-dark-text/70">
+                    <span>{format(selectedDate, 'EEEE')}</span>
+                    <span aria-hidden="true">·</span>
+                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="font-mono"><LiveClock /></span>
+                  </p>
                 </div>
               </div>
 
@@ -272,71 +199,38 @@ const AdminAttendance = () => {
             </div>
           </div>
 
-          <div className="flex gap-3 p-4" role="group" aria-label="Attendance views">
-            <button
-              type="button"
-              aria-pressed={attendanceTab === 'attendance'}
-              className="min-h-11 rounded border px-4"
-              onClick={() => setAttendanceTab('attendance')}
-            >
-              Attendance
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-border p-4 dark:border-dark-border">
+            <div className="flex items-center gap-2">
+              <button onClick={handlePrevDay} className="rounded-lg p-2 hover:bg-light-bg dark:hover:bg-dark-bg" aria-label="Previous day"><ChevronLeft className="h-5 w-5" /></button>
+              <input type="date" aria-label="Attendance date" value={format(selectedDate, DATE_FORMAT)}
+                onChange={event => {
+                  const newDate = parseISO(event.target.value);
+                  if (Number.isNaN(newDate.getTime())) return;
+                  setSelectedDate(newDate);
+                }}
+                className="rounded-lg border border-light-border bg-light-bg px-3 py-2 text-sm text-light-text dark:border-dark-border dark:bg-dark-bg dark:text-dark-text" />
+              <button onClick={handleNextDay} className="rounded-lg p-2 hover:bg-light-bg dark:hover:bg-dark-bg" aria-label="Next day"><ChevronRight className="h-5 w-5" /></button>
+            </div>
+            <button type="button" onClick={() => fetchAttendanceSummary(selectedDate)}
+              className="inline-flex items-center gap-2 rounded-lg border border-primary px-3 py-2 text-sm font-medium text-primary" aria-label="Refresh attendance data">
+              <Clock className="h-4 w-4" /> Refresh
             </button>
-            <button
-              type="button"
-              aria-pressed={attendanceTab === 'corrections'}
-              className="min-h-11 rounded border px-4"
-              onClick={() => setAttendanceTab('corrections')}
-            >
-              Corrections <CorrectionPendingBadge />
-            </button>
+          </div>
+          <div className="flex gap-1 overflow-x-auto border-b border-light-border px-4 pt-2 dark:border-dark-border" role="tablist" aria-label="Attendance views">
+            {ATTENDANCE_VIEWS.map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={attendanceTab === id}
+                onClick={() => setAttendanceTab(id)}
+                className={`shrink-0 whitespace-nowrap rounded-t-lg px-4 py-3 text-sm font-medium transition-colors ${attendanceTab === id ? 'border-b-2 border-primary bg-primary/10 text-primary' : 'text-light-text/70 hover:bg-light-bg dark:text-dark-text/70 dark:hover:bg-dark-bg'}`}>
+                {label}{id === 'corrections' ? <CorrectionPendingBadge /> : null}
+              </button>
+            ))}
           </div>
           {attendanceTab === 'corrections' && (
             <div className="p-5">
               <AttendanceCorrections admin onChanged={() => fetchAttendanceSummary(selectedDate)} />
             </div>
           )}
-          <div hidden={attendanceTab !== 'attendance'} className="p-6 space-y-6">
-            {/* Date Controls */}
-            <div className="flex items-center justify-between p-4 bg-light-card dark:bg-dark-card rounded-lg border border-light-border dark:border-dark-border">
-              <div className="flex items-center gap-4">
-                <Filter className="w-5 h-5 text-primary" />
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handlePrevDay}
-                    className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-lg transition-colors"
-                    aria-label="Previous day"
-                  >
-                    <ChevronLeft className="w-5 h-5 text-light-text dark:text-dark-text" />
-                  </button>
-                  <input
-                    type="date"
-                    value={format(selectedDate, 'yyyy-MM-dd')}
-                    onChange={e => {
-                      const newDate = parseISO(e.target.value);
-                      setSelectedDate(newDate);
-                      fetchAttendanceSummary(newDate);
-                    }}
-                    className="px-3 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg text-light-text dark:text-dark-text text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
-                  />
-                  <button
-                    onClick={handleNextDay}
-                    className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-lg transition-colors"
-                    aria-label="Next day"
-                  >
-                    <ChevronRight className="w-5 h-5 text-light-text dark:text-dark-text" />
-                  </button>
-                </div>
-              </div>
-              <button
-                onClick={() => fetchAttendanceSummary(selectedDate)}
-                className="px-4 py-2 bg-primary hover:bg-primary-dark text-white rounded-lg font-Medium transition-all duration-200 flex items-center gap-2 focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-light-bg dark:focus:ring-offset-dark-bg transform hover:scale-105"
-                aria-label="Fetch attendance data"
-              >
-                <Clock className="w-4 h-4" />
-                Fetch Attendance
-              </button>
-            </div>
-
+          <div hidden={attendanceTab !== DEFAULT_ATTENDANCE_TAB} className="p-6 space-y-6">
             {/* Table */}
             {loading ? (
               <div className="flex justify-center items-center py-12">
@@ -352,17 +246,10 @@ const AdminAttendance = () => {
                     <thead className="bg-light-bg/50 dark:bg-dark-bg/50 text-light-text dark:text-dark-text">
                       <tr>
                         <th className="px-4 py-3 text-left font-semibold">Employee</th>
-                        <th className="px-4 py-3 text-left font-semibold">Date & Day</th>
-                        <th className="px-6 py-4 font-medium">Status</th>
-                        <th className="px-6 py-4 font-medium">Check-in</th>
-                        <th className="px-6 py-4 font-medium">Check-in proof</th>
-                        <th className="px-6 py-4 font-medium">Check-in Location</th>
-                        <th className="px-6 py-4 font-medium">Break Time</th>
-                        <th className="px-6 py-4 font-medium">Start Break Location/Time</th>
-                        <th className="px-6 py-4 font-medium">End Break Location/Time</th>
-                        <th className="px-6 py-4 font-medium">Check-out</th>
-                        <th className="px-6 py-4 font-medium">Check-out Location</th>
-                        <th className="px-6 py-4 font-medium">Work Hours</th>
+                        <th className="px-4 py-3 text-left font-semibold">Day & status</th>
+                        <th className="px-4 py-3 text-left font-semibold">Check-in data</th>
+                        <th className="px-4 py-3 text-left font-semibold">Breaks</th>
+                        <th className="px-4 py-3 text-left font-semibold">Checkout & worked time</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-light-border dark:divide-dark-border">
@@ -375,136 +262,11 @@ const AdminAttendance = () => {
                           onMouseEnter={() => setHoveredRow(index)}
                           onMouseLeave={() => setHoveredRow(null)}
                         >
-                          <td className="px-4 py-3">
-                            <EmployeeDetails employee={record} />
-                          </td>
-                          <td className="px-4 py-3">
-                            <DateDay value={record.date || selectedDate} />
-                          </td>
-                          <td className="px-6 py-4">
-                            <span
-                              className={`whitespace-nowrap px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(
-                                record.realtimeStatus || record.currentStatus
-                              )}`}
-                            >
-                              {record.realtimeStatus || record.currentStatus || 'Unknown'}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4 text-light-text dark:text-dark-text">
-                            {(record.checkInTime && record.checkInTime !== 'N/A') ||
-                            (record.originalCheckInTime && record.originalCheckInTime !== 'N/A') ? (
-                              <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                  <Clock
-                                    className={`w-4 h-4 ${
-                                      record.lateCheckIn ? 'text-warning' : 'text-success'
-                                    }`}
-                                  />
-                                  {format(
-                                    parseISO(
-                                      record.checkInTime && record.checkInTime !== 'N/A'
-                                        ? record.checkInTime
-                                        : record.originalCheckInTime
-                                    ),
-                                    'hh:mm a'
-                                  )}
-                                </div>
-                                {(record.source === 'admin_manual' || record.corrected) && (
-                                  <span className="text-xs text-amber-700 dark:text-amber-300">
-                                    {record.source === 'admin_manual'
-                                      ? 'Manual entry'
-                                      : 'Corrected'}
-                                  </span>
-                                )}
-                                {record.lateCheckIn && (
-                                  <span className="inline-flex w-max rounded-full bg-warning/20 px-2 py-0.5 text-xs font-medium text-warning">
-                                    Late Check-in
-                                  </span>
-                                )}
-                              </div>
-                            ) : (
-                              'N/A'
-                            )}
-                          </td>
-                          <td className="px-6 py-4">
-                            <CheckInProof attendanceId={record._id} />
-                          </td>
-                          <td className="px-6 py-4 text-light-text dark:text-dark-text">
-                            {record.checkInLocation === 'N/A' || !record.checkInLocation ? (
-                              'N/A'
-                            ) : (
-                              <button
-                                onClick={() =>
-                                  handleLocationClick(record.checkInLocation, 'checkIn')
-                                }
-                                className="text-primary hover:underline"
-                                aria-label="View check-in location"
-                              >
-                                {formatLocation(record.checkInLocation)}
-                              </button>
-                            )}
-                          </td>
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-2">
-                              <Coffee className="w-4 h-4 text-warning" />
-                              <span className="text-light-text dark:text-dark-text">
-                                {Math.floor(record.totalRecessDuration / 3600000)}h{' '}
-                                {Math.floor((record.totalRecessDuration % 3600000) / 60000)}m
-                              </span>
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 text-light-text dark:text-dark-text">
-                            {renderBreakLocations(
-                              record,
-                              'startLocation',
-                              'startTime',
-                              'recessStart',
-                              'break start'
-                            )}
-                          </td>
-                          <td className="px-6 py-4 text-light-text dark:text-dark-text">
-                            {renderBreakLocations(
-                              record,
-                              'endLocation',
-                              'endTime',
-                              'recessEnd',
-                              'break end'
-                            )}
-                          </td>
-                          <td className="px-6 py-4 text-light-text dark:text-dark-text">
-                            {record.checkOutTime !== 'N/A' ? (
-                              <div className="flex items-center gap-2">
-                                <Clock className="w-4 h-4 text-danger" />
-                                {format(parseISO(record.checkOutTime), 'hh:mm a')}
-                              </div>
-                            ) : (
-                              'N/A'
-                            )}
-                          </td>
-                          <td className="px-6 py-4 text-light-text dark:text-dark-text">
-                            {record.checkOutLocation === 'N/A' || !record.checkOutLocation ? (
-                              'N/A'
-                            ) : (
-                              <button
-                                onClick={() =>
-                                  handleLocationClick(record.checkOutLocation, 'checkOut')
-                                }
-                                className="text-primary hover:underline"
-                                aria-label="View check-out location"
-                              >
-                                {formatLocation(record.checkOutLocation)}
-                              </button>
-                            )}
-                          </td>
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-2">
-                              <Timer className="w-4 h-4 text-primary" />
-                              <span className="text-light-text dark:text-dark-text">
-                                {Math.floor(record.totalWorkTime / 60)}h {record.totalWorkTime % 60}
-                                m
-                              </span>
-                            </div>
-                          </td>
+                          <AttendanceSummaryCells
+                            record={record}
+                            selectedDate={selectedDate}
+                            onLocationClick={handleLocationClick}
+                          />
                         </tr>
                       ))}
                     </tbody>
@@ -530,14 +292,17 @@ const AdminAttendance = () => {
               </div>
             )}
           </div>
+          {attendanceTab !== DEFAULT_ATTENDANCE_TAB && attendanceTab !== 'corrections' ? (
+            <div role="tabpanel" className="p-4">
+              {attendanceTab === 'present' && <PresentEmployees startDate={selectedDate} endDate={selectedDate} />}
+              {attendanceTab === 'checked-in' && <CheckedInEmployees selectedDate={selectedDate} />}
+              {attendanceTab === 'checked-out' && <CheckedOutEmployees selectedDate={selectedDate} />}
+              {attendanceTab === 'absent' && <AbsentEmployees startDate={selectedDate} endDate={selectedDate} />}
+              {attendanceTab === 'half-day' && <HalfDayEmployees startDate={selectedDate} endDate={selectedDate} />}
+              {attendanceTab === 'holiday' && <HolidayEmployees selectedDate={selectedDate} />}
+            </div>
+          ) : null}
         </div>
-
-        <PresentEmployees startDate={selectedDate} endDate={selectedDate} />
-        <CheckedInEmployees selectedDate={selectedDate} />
-        <CheckedOutEmployees selectedDate={selectedDate} />
-        <AbsentEmployees startDate={selectedDate} endDate={selectedDate} />
-        <HalfDayEmployees startDate={selectedDate} endDate={selectedDate} />
-        <HolidayEmployees selectedDate={selectedDate} />
 
         {/* Map Modal */}
         {showMapModal && selectedLocation && (

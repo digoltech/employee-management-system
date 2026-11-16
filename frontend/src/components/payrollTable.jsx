@@ -9,7 +9,11 @@ const columns = [
   ['fullDays', 'Full days', 'days'],
   ['halfDays', 'Half days', 'days'],
   ['paidLeaves', 'Paid leave', 'days'],
-  ['unpaidDays', 'Unpaid days', 'days'],
+  ['absentDays', 'Absent', 'days'],
+  ['unpaidLeaveDays', 'Unpaid leave', 'days'],
+  ['shortDays', 'Short days', 'days'],
+  ['pendingDays', 'Upcoming', 'days'],
+  ['beforeJoiningDays', 'Before joining', 'days'],
   ['dailyWage', 'Daily wage'],
   ['workedDaysPay', 'Worked pay'],
   ['baseSalary', 'Contract salary'],
@@ -19,10 +23,50 @@ const columns = [
   ['extraAmount', 'Extras'],
   ['leaveEncashmentAmount', 'Encashment'],
   ['professionalTax', 'Tax'],
-  ['deductions', 'Deductions'],
+  ['deductions', 'Total deductions'],
   ['netPayAdjustment', 'Net adjustment'],
-  ['totalSalary', 'Net pay'],
+  ['totalSalary', 'Take-home pay'],
 ];
+
+const reductionFor = (key, values) => ({
+  halfDays: values.halfDayReduction,
+  absentDays: values.absentDayReduction,
+  unpaidLeaveDays: values.unpaidLeaveReduction,
+  shortDays: values.shortDayReduction,
+  beforeJoiningDays: values.beforeJoiningReduction,
+})[key];
+
+function PayrollTableCell({ row, payroll, values, field, unit, view, onBreakdown }) {
+  if (field === 'attendance') return <td className="p-4"><dl className="grid grid-cols-2 gap-x-5 gap-y-2 min-w-52 text-xs">
+    {columns.slice(0, 4).map(([key, label]) => <div key={key}>
+      <dt className="text-light-text/60 dark:text-dark-text/60">{label}</dt>
+      <dd className="mt-1 font-medium">{key === 'absentDays' && row.absentDays == null
+        ? '—'
+        : <PayrollValue row={payroll} component={key} onOpen={onBreakdown}>
+          {Number(values[key] || 0)}
+        </PayrollValue>}</dd>
+    </div>)}
+    {[
+      [row.checkoutPendingDays, 'checkout pending · full-day pay'],
+      [row.unpaidLeaveDays, 'approved unpaid leave'],
+      [row.shortDays, 'short days'],
+      [row.pendingDays, 'upcoming days'],
+      [row.beforeJoiningDays, 'days before joining'],
+      [row.absentDays == null ? row.unpaidDays : 0, 'historical days to review'],
+    ].filter(([count]) => Number(count) > 0).map(([count, label]) =>
+      <p key={label} className="col-span-2">{count} {label}</p>)}
+  </dl></td>;
+  const reduced = reductionFor(field, values);
+  const amount = field === 'overtime' ? row.overtimeAmount : values[field];
+  return <td className="p-4 whitespace-nowrap">
+    <PayrollValue row={payroll} component={field} onOpen={onBreakdown}>
+      {unit === 'days' ? Number(values[field] || 0) : `₹${Number(amount || 0).toFixed(2)}`}
+      {reduced !== undefined ? <span className="block text-xs mt-1">₹{Number(reduced || 0).toFixed(2)} reduced earnings</span> : null}
+      {field === 'overtime' ? <span className="block text-xs mt-1">{Number(row.overtimeHours || 0).toFixed(2)} hours</span> : null}
+    </PayrollValue>
+    {view !== 'detailed' && field === 'deductions' ? <span className="block mt-2 text-xs text-light-text/60 dark:text-dark-text/60">Late penalties · loans · tax</span> : null}
+  </td>;
+}
 
 export default function PayrollTable({
   rows,
@@ -36,10 +80,10 @@ export default function PayrollTable({
   const visibleColumns = view === 'detailed' ? columns : [
     ['attendance', 'Attendance'],
     ['grossPay', 'Gross earnings'],
-    ['deductions', 'Deductions'],
+    ['deductions', 'Total deductions'],
     ...(rows.some(row => Math.abs(payrollComponentValues(row).netPayAdjustment) >= 0.005)
       ? [['netPayAdjustment', 'Net adjustment']] : []),
-    ['totalSalary', 'Net pay'],
+    ['totalSalary', 'Take-home pay'],
   ];
   return (
     <table className={`payroll-table ${view === 'summary' ? 'payroll-table--summary' : 'admin-sticky-columns'} min-w-full text-sm`}>
@@ -122,42 +166,7 @@ export default function PayrollTable({
                     </span>
                   )}
                 </td>
-                {visibleColumns.map(([key, , unit]) => (
-                  <td key={key} className="p-4 whitespace-nowrap">
-                    {key === 'attendance' ? (
-                      <dl className="grid grid-cols-2 gap-x-5 gap-y-2 min-w-52 text-xs">
-                        {columns.slice(0, 4).map(([field, label]) => (
-                          <div key={field}>
-                            <dt className="text-light-text/60 dark:text-dark-text/60">{label}</dt>
-                            <dd className="mt-1 font-medium"><PayrollValue row={payroll} component={field} onOpen={onBreakdown}>
-                              {Number(values[field] || 0)}
-                              {['halfDays', 'unpaidDays'].includes(field) ? <span className="block font-normal text-xs">₹{Number(field === 'halfDays' ? values.halfDayReduction : values.unpaidDayReduction).toFixed(2)} reduced earnings</span> : null}
-                            </PayrollValue></dd>
-                          </div>
-                        ))}
-                      </dl>
-                    ) : <PayrollValue row={payroll} component={key} onOpen={onBreakdown}>
-                      {unit === 'days'
-                        ? Number(values[key] || 0)
-                        : `₹${Number((key === 'overtime' ? row.overtimeAmount : values[key]) || 0).toFixed(2)}`}
-                      {['halfDays', 'unpaidDays'].includes(key) ? (
-                        <span className="block text-xs mt-1">
-                          ₹
-                          {Number(
-                            key === 'halfDays' ? values.halfDayReduction : values.unpaidDayReduction
-                          ).toFixed(2)}{' '}
-                          reduced earnings
-                        </span>
-                      ) : null}
-                      {key === 'overtime' ? (
-                        <span className="block text-xs mt-1">
-                          {Number(row.overtimeHours || 0).toFixed(2)} hours
-                        </span>
-                      ) : null}
-                    </PayrollValue>}
-                    {view !== 'detailed' && key === 'deductions' ? <span className="block mt-2 text-xs text-light-text/60 dark:text-dark-text/60">Late penalties · loans · tax</span> : null}
-                  </td>
-                ))}
+                {visibleColumns.map(([key, , unit]) => <PayrollTableCell key={key} row={row} payroll={payroll} values={values} field={key} unit={unit} view={view} onBreakdown={onBreakdown} />)}
                 <td className="p-4"><span className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold ${row.isPreview ? 'border-blue-200 text-blue-700 dark:border-blue-900 dark:text-blue-300' : row.status === 'paid' ? 'border-green-200 text-green-700 dark:border-green-900 dark:text-green-300' : 'border-amber-200 text-amber-800 dark:border-amber-900 dark:text-amber-300'}`}>{row.isPreview ? 'Not processed' : row.status === 'paid' ? 'Paid · locked' : 'Saved · unpaid'}</span></td>
                 <td className="p-4">
                   <button
@@ -167,16 +176,6 @@ export default function PayrollTable({
                   >
                     Review payroll
                   </button>
-                  {row.status !== 'paid' && !row.isPreview ? (
-                    <button
-                      type="button"
-                      className="mt-2 block min-h-11 rounded-lg border border-light-border dark:border-dark-border px-3 cursor-pointer"
-                      aria-label={`Recalculate payroll for ${employee.name} — ${row.month}/${row.year}`}
-                      onClick={event => onSnapshot(employee, event, payroll, true)}
-                    >
-                      Recalculate
-                    </button>
-                  ) : null}
                 </td>
               </tr>
             );

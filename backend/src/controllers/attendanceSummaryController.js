@@ -18,6 +18,7 @@ import {
   getEmployeesOnHoliday,
 } from '../services/holidayPayrollService.js';
 import { getAttendanceThresholds } from '../utils/attendanceTimeUtils.js';
+import { buildEmployeeAbsentDays } from '../utils/employeeAbsentDays.js';
 
 const getResolvedPayrollStatus = resolveAttendanceCredit;
 
@@ -66,6 +67,7 @@ export const getDailyAttendance = async (req, res) => {
           revision: { $ifNull: ['$revision', 0] },
           source: { $ifNull: ['$source', 'legacy'] },
           corrected: { $ne: [{ $ifNull: ['$originalPunches', null] }, null] },
+          correctedViaPayroll: { $ifNull: ['$correctedViaPayroll', false] },
           isRecess: { $ifNull: ['$isRecess', false] },
           recessStartTime: '$recessStartTime',
           employeeName: '$employeeDetails.name',
@@ -79,6 +81,7 @@ export const getDailyAttendance = async (req, res) => {
           checkInLocation: { $ifNull: ['$checkInLocation', 'N/A'] },
           checkOutTime: '$checkOutTime',
           checkOutLocation: { $ifNull: ['$checkOutLocation', 'N/A'] },
+          recessEndTime: '$recessEndTime',
           recessStartLocation: { $ifNull: ['$recessStartLocation', 'N/A'] },
           recessEndLocation: { $ifNull: ['$recessEndLocation', 'N/A'] },
           recessSessions: { $ifNull: ['$recessSessions', []] },
@@ -302,6 +305,7 @@ export const getMonthlyAttendance = async (req, res) => {
           revision: Number(record.revision || 0),
           source: record.source || 'legacy',
           corrected: Boolean(record.originalPunches),
+          correctedViaPayroll: Boolean(record.correctedViaPayroll),
           employeeId: record.employee?._id?.toString() || '',
           employeeName: record.employee?.name || 'Unknown',
           employeeCode: record.employee?.employeeCode || '',
@@ -385,20 +389,21 @@ export const getMonthlyAttendance = async (req, res) => {
 
       const snapshot = attendanceSnapshot(record.toObject(), settings, { holiday: isHoliday });
       const status = snapshot.payrollCreditStatus;
+      const baseStatusLabel = {
+        'full-day': 'Present',
+        'half-day': 'Half Day',
+        'short-day': 'Short Day',
+        leave: 'On Leave',
+        absent: 'Absent',
+      }[status] || 'Unknown';
 
       const statusLabel = isHoliday
         ? holidayInfo?.name
           ? `Holiday (${holidayInfo.name})`
           : 'Holiday'
-        : status === 'full-day'
-          ? 'Present'
-          : status === 'half-day'
-            ? 'Half Day'
-            : status === 'leave'
-              ? 'On Leave'
-              : status === 'absent'
-                ? 'Absent'
-                : 'Unknown';
+        : status === 'full-day' && !record.checkOutTime
+          ? snapshot.presenceStatus
+          : baseStatusLabel;
 
       return {
         _id: record._id,
@@ -406,11 +411,14 @@ export const getMonthlyAttendance = async (req, res) => {
         revision: Number(record.revision || 0),
         source: record.source || 'legacy',
         corrected: Boolean(record.originalPunches),
+        correctedViaPayroll: Boolean(record.correctedViaPayroll),
         date: record.date,
         checkInTime: record.checkInTime,
         checkInLocation: record.checkInLocation || 'N/A',
         checkOutTime: record.checkOutTime || 'N/A',
         checkOutLocation: record.checkOutLocation || 'N/A',
+        recessStartTime: record.recessStartTime || null,
+        recessEndTime: record.recessEndTime || null,
         recessStartLocation: record.recessStartLocation || 'N/A',
         recessEndLocation: record.recessEndLocation || 'N/A',
         recessSessions: record.recessSessions || [],
@@ -566,11 +574,8 @@ export const getAbsenteeList = async (req, res) => {
   }
 };
 
-// Get the absent dates for the currently authenticated employee in the given
-// month/year. Mirrors the absent-detection rules used by getEmployeeAbsenteeList
-// (working days minus holidays minus present/half/leave) but without the
-// payroll/deduction calculations -- this endpoint is consumed by the employee
-// history page tab and only needs the list of dates.
+// Get elapsed absent days for employee history. A working day still in progress
+// is returned separately as "current-day" when it has no check-in.
 export const getEmployeeAbsentDays = async (req, res) => {
   try {
     const { month, year } = req.query;
@@ -609,7 +614,8 @@ export const getEmployeeAbsentDays = async (req, res) => {
     const { start: rangeStart, end: rangeEnd } = getIstMonthRange(monthNum, yearNum);
 
     // Cap the range at "today" so future days don't show up as absent.
-    const today = getEndOfIstDay(getStartOfIstDay());
+    const asOf = new Date();
+    const today = getEndOfIstDay(getStartOfIstDay(asOf));
     const effectiveEnd = rangeEnd < today ? rangeEnd : today;
 
     // If the employee joined later than the range start, only consider days on
@@ -649,32 +655,14 @@ export const getEmployeeAbsentDays = async (req, res) => {
       attendanceRecords.map((record) => [getIstDayKey(new Date(record.date)), record])
     );
 
-    const absentDays = [];
-    const cursor = new Date(effectiveStart);
-    while (cursor <= effectiveEnd) {
-      const dayOfWeek = getIstDayOfWeek(cursor);
-      const dateKey = getIstDayKey(cursor);
-      const skipForSunday = dayOfWeek === 0;
-      const skipForHoliday = holidayDatesSet.has(dateKey);
-
-      if (!skipForSunday && !skipForHoliday) {
-        const record = attendanceByDate.get(dateKey);
-        if (getResolvedPayrollStatus(record, settings) === 'absent') {
-          // Use the IST day-start so the date renders consistently in the
-          // employee's locale on the frontend.
-          const [yyyy, mm, dd] = dateKey.split('-').map(Number);
-          absentDays.push({
-            date: getIstDayStartFromParts(yyyy, mm, dd),
-            dateKey,
-          });
-        }
-      }
-      cursor.setUTCDate(cursor.getUTCDate() + 1);
-    }
+    const { absentDays, totalAbsents } = buildEmployeeAbsentDays({
+      start: effectiveStart, end: effectiveEnd,
+      attendanceByDate, holidayDates: holidayDatesSet, settings, asOf,
+    });
 
     return res.status(200).json({
       message: 'Absent days fetched successfully',
-      totalAbsents: absentDays.length,
+      totalAbsents,
       absentDays,
     });
   } catch (err) {

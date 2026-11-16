@@ -559,7 +559,12 @@ export const getSalaryDeductions = async (req, res) => {
           absenceDeductions: 0,
           earningsReductions: {
             halfDays: payrollMoney(payroll.halfDays * payroll.dailyWage * 0.5),
-            unpaidDays: payrollMoney(payroll.unpaidDays * payroll.dailyWage),
+            absentDays: payrollMoney(Number(payroll.absentDays || 0) * payroll.dailyWage),
+            approvedUnpaidLeave: payrollMoney(Number(payroll.unpaidLeaveDays || 0) * payroll.dailyWage),
+            shortDays: payrollMoney(Number(payroll.shortDays || 0) * payroll.dailyWage),
+            beforeJoiningDays: payrollMoney(Number(payroll.beforeJoiningDays || 0) * payroll.dailyWage),
+            historicalUnclassifiedDays: payroll.absentDays == null
+              ? payrollMoney(Number(payroll.unpaidDays || 0) * payroll.dailyWage) : 0,
             alreadyIncludedInWorkedPay: true,
           },
           netPayAdjustment: payrollMoney(payroll.totalSalary - amounts.netPay),

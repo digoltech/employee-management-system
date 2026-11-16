@@ -53,7 +53,7 @@ export async function attendanceTransaction(work) {
 export async function withAttendancePeriod(
   period,
   work,
-  { payrollWrite = false, allowPending = false } = {}
+  { payrollWrite = false, allowPending = false, allowPaid = false } = {}
 ) {
   const existing = transactionContext.getStore();
   const key = `${period.employee}/${period.year}/${period.month}`;
@@ -72,7 +72,7 @@ export async function withAttendancePeriod(
               { $inc: { revision: 1 }, $setOnInsert: { payrollPending: false } },
               { upsert: true, new: true, session }
             );
-            if (await Payroll.exists({ ...period, status: 'paid' }))
+            if (!allowPaid && await Payroll.exists({ ...period, status: 'paid' }))
               throw attendanceError(
                 'Payroll is paid for this month. Attendance changes are locked.',
                 409,

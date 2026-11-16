@@ -38,17 +38,18 @@ export const mergePayrollRows = (saved, previews) => {
 export const payrollAdjustments = (row, form) => {
   const changes = {};
   for (const field of [
-    'fullDays',
-    'halfDays',
-    'paidLeaves',
-    'unpaidDays',
     'overtimeHours',
-    'penalties',
     'loanAmount',
     'extraAmount',
   ]) {
     if (Number(form[field] || 0) !== Number(row[field] || 0))
       changes[field] = Number(form[field] || 0);
+  }
+  if (Number(form.penalties || 0) !== Number(row.penalties || 0) + Number(row.leaveOffsetAmount || 0))
+    changes.penalties = Number(form.penalties || 0);
+  if ('leaveOffsetDays' in form || 'leaveOffsetTemplate' in form) {
+    changes.leaveOffsetDays = Number(form.leaveOffsetDays || 0);
+    changes.leaveOffsetTemplate = form.leaveOffsetTemplate || null;
   }
   if (form.netPay !== '' && form.netPay != null) changes.netPay = Number(form.netPay);
   return changes;

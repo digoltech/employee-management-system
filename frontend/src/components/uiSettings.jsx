@@ -6,6 +6,15 @@ import ThemePicker from './themePicker';
 
 const choices = [
   {
+    key: 'font',
+    label: 'Font',
+    description: 'Choose the dashboard typeface that is easiest for you to read.',
+    options: [
+      ['poppins', 'Poppins'],
+      ['system', 'Device font'],
+    ],
+  },
+  {
     key: 'textSize',
     label: 'Text size',
     description: 'Adjust text and controls throughout the dashboard.',
@@ -25,6 +34,33 @@ const choices = [
     ],
   },
   {
+    key: 'contentWidth',
+    label: 'Page width',
+    description: 'Use more of the screen on wide displays.',
+    options: [
+      ['standard', 'Standard'],
+      ['wide', 'Wide'],
+    ],
+  },
+  {
+    key: 'lineSpacing',
+    label: 'Reading spacing',
+    description: 'Add space between lines in descriptions and lists.',
+    options: [
+      ['standard', 'Standard'],
+      ['relaxed', 'Relaxed'],
+    ],
+  },
+  {
+    key: 'linkStyle',
+    label: 'Links',
+    description: 'Underline text links so they stand out from ordinary text.',
+    options: [
+      ['standard', 'Standard'],
+      ['underlined', 'Always underlined'],
+    ],
+  },
+  {
     key: 'motion',
     label: 'Motion',
     description: 'Follow your device preference or reduce animations and transitions.',
@@ -33,16 +69,25 @@ const choices = [
       ['reduced', 'Reduce motion'],
     ],
   },
+  {
+    key: 'contrast',
+    label: 'Contrast',
+    description: 'Strengthen borders and focus outlines across the dashboard.',
+    options: [
+      ['standard', 'Standard'],
+      ['high', 'Higher contrast'],
+    ],
+  },
 ];
 
 export default function UISettings() {
   const { preferences, updatePreference, resetPreferences } = useTheme();
   return (
-    <section className="max-w-4xl mx-auto rounded-xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-5 sm:p-8 text-light-text dark:text-dark-text">
-      <div className="mb-8">
-        <h2 className="text-xl font-semibold">Make it feel like you</h2>
+    <section className="rounded-xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-5 sm:p-7 text-light-text dark:text-dark-text">
+      <div className="mb-5 border-b border-light-border dark:border-dark-border pb-5">
+        <h2 className="text-xl font-semibold">Appearance</h2>
         <p className="mt-2 text-sm text-light-text/70 dark:text-dark-text/70">
-          Changes apply instantly and are saved in this browser for your next visit.
+          Adjust how the dashboard looks. Changes apply instantly in this browser.
         </p>
       </div>
       <div className="grid gap-4 border-b border-light-border dark:border-dark-border pb-6 sm:grid-cols-2 sm:items-center">

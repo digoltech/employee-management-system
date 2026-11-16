@@ -42,23 +42,24 @@ test('table and snapshot arithmetic agrees with backend money across salary and 
   }
 });
 
-test('manual unpaid days update full days and earned salary in the review', () => {
+test('late-penalty leave offset changes the draft deduction without changing paid leave earnings', () => {
   const row = {
     workingDays: 26,
     fullDays: 20,
     halfDays: 2,
     paidLeaves: 1,
-    unpaidDays: 3,
+    absentDays: 3,
     dailyWage: 1000,
-    overtimeRate: 0,
-    totalSalary: 22000,
+    grossLatePenalty: 1500,
+    penalties: 1500,
   };
-  const form = payrollFormValues(row);
-  const changed = editPayrollForm(form, 'unpaidDays', '5', row);
-  assert.equal(changed.fullDays, 18);
-  assert.equal(payrollDraft(row, changed, {}).totalSalary, 20000);
-  const full = editPayrollForm(form, 'fullDays', '19', row);
-  assert.equal(full.unpaidDays, 4);
+  const form = { ...payrollFormValues(row), leaveOffsetDays: 1, leaveOffsetTemplate: 'template1' };
+  const draft = payrollDraft(row, form, {});
+  assert.equal(draft.paidLeaves, 1);
+  assert.equal(draft.paidLeavePay, 1000);
+  assert.equal(draft.leaveOffsetAmount, 1000);
+  assert.equal(draft.penalties, 500);
+  assert.equal(draft.totalSalary, 21500);
 });
 
 test('zero overtime rates and manual net adjustments remain explicit in every calculation', () => {
@@ -70,6 +71,7 @@ test('zero overtime rates and manual net adjustments remain explicit in every ca
     totalSalary: 21000,
     overtimeHours: 0,
     overtimeAmount: 0,
+    overtimeEnabled: true,
   };
   const settings = { rateBasis: 'daily_wage', dailyWageMultiplier: 0 };
   assert.equal(payrollOvertimeRate(row, settings), 0);
@@ -126,10 +128,10 @@ test('CSV and PDF reports expose every financial component and reconcile rounded
     assert.equal(value('Loan / advance'), 500);
     assert.equal(value('Total deductions'), 1900);
     assert.equal(value('Net adjustment'), -1000);
-    assert.equal(value('Net pay'), 28600);
+    assert.equal(value('Take-home pay'), 28600);
     assert.equal(
       value('Gross earnings') - value('Total deductions') + value('Net adjustment'),
-      value('Net pay')
+      value('Take-home pay')
     );
   }
   const html = payrollReportHtml(rows, 'September–October 2026');

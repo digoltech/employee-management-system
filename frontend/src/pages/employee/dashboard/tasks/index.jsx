@@ -18,12 +18,13 @@ import CurrentEmployeeDetails from '../../../../components/currentEmployeeDetail
 import DateDay from '../../../../components/dateDay';
 import Modal from '../../../../components/Modal';
 import Header from '../../../../components/pageHeader';
+import useUrlState from '../../../../hooks/useUrlState';
 
 const EmployeeTasks = () => {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useUrlState('status', 'all', { validate: value => ['all', 'pending', 'in-progress', 'completed', 'cancelled'].includes(value) });
+  const [searchQuery, setSearchQuery] = useUrlState('search', '', { replace: true });
   const [activeTask, setActiveTask] = useState(null);
   const [showCommentsModal, setShowCommentsModal] = useState(false);
 
