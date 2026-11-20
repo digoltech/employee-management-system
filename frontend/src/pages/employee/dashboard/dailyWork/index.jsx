@@ -8,17 +8,20 @@ import DateDay from '../../../../components/dateDay';
 import Modal from '../../../../components/Modal';
 import Header from '../../../../components/pageHeader';
 
+const istToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
 const EmployeeDailyWork = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
   const employeeId = localStorage.getItem('_id');
 
-  const [month, setMonth] = useState(new Date().getMonth() + 1);
-  const [year, setYear] = useState(new Date().getFullYear());
+  const [month, setMonth] = useState(Number(istToday().slice(5, 7)));
+  const [year, setYear] = useState(Number(istToday().slice(0, 4)));
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [searchDate, setSearchDate] = useState('');
+  const [reportDate, setReportDate] = useState(istToday);
   const [reports, setReports] = useState([]);
   const [todayReportText, setTodayReportText] = useState('');
   const [subject, setSubject] = useState('');
@@ -55,15 +58,14 @@ const EmployeeDailyWork = () => {
       const list = data.reports || [];
       setReports(list);
 
-      const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-      const todayReport = list.find(
+      const selectedReport = list.find(
         report =>
           new Date(report.reportDate).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) ===
-          todayKey
+          reportDate
       );
 
-      if (todayReport?.reportText && todayReport.reportText !== 'N/A') {
-        const text = todayReport.reportText;
+      if (selectedReport?.reportText && selectedReport.reportText !== 'N/A') {
+        const text = selectedReport.reportText;
         // If report stored with Subject: ...\n\nBody, split it
         if (text.startsWith('Subject:')) {
           const parts = text.split(/\n\n/);
@@ -89,6 +91,10 @@ const EmployeeDailyWork = () => {
   };
 
   const saveTodayDailyReport = async () => {
+    if (!reportDate) {
+      toast.error('Select a work date');
+      return;
+    }
     if (!todayReportText.trim()) {
       toast.error('Add your work before saving');
       return;
@@ -106,14 +112,17 @@ const EmployeeDailyWork = () => {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${localStorage.getItem('token')}`,
         },
-        body: JSON.stringify({ report: combinedReport }),
+        body: JSON.stringify({ report: combinedReport, reportDate }),
       });
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data.message || data.errors?.[0]?.message || 'Failed to save daily report');
       }
       toast.success(data.message || 'Daily work saved');
-      if (sessionStorage.getItem('pendingCheckoutAfterReport') === '1') {
+      if (
+        reportDate === istToday() &&
+        sessionStorage.getItem('pendingCheckoutAfterReport') === '1'
+      ) {
         navigate('/employee/dashboard/attendance?autoCheckout=1', { replace: true });
         return;
       }
@@ -168,7 +177,7 @@ const EmployeeDailyWork = () => {
       setReports(previous =>
         previous.map(item => (item._id === modalReport._id ? data.dailyReport : item))
       );
-      if (data.dailyReport.dayKey === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })) {
+      if (data.dailyReport.dayKey === reportDate) {
         setSubject(modalSubject);
         setTodayReportText(modalBody);
       }
@@ -199,7 +208,7 @@ const EmployeeDailyWork = () => {
 
     fetchDailyReports();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [month, year, location.search, navigate]);
+  }, [month, year, reportDate, location.search, navigate]);
 
   const filteredReports = useMemo(() => {
     const sorted = [...reports].sort((a, b) => new Date(b.reportDate) - new Date(a.reportDate));
@@ -232,7 +241,7 @@ const EmployeeDailyWork = () => {
       <div className="max-w-7xl mx-auto space-y-6">
         <Header
           title="Daily Work"
-          description="Add work during the day. Checkout submits it; you can edit it later."
+          description="Add work for any date you checked in. Today's work submits on checkout."
           icon={<FileText className="w-8 h-8 text-light-text dark:text-dark-text" />}
         />
 
@@ -263,11 +272,18 @@ const EmployeeDailyWork = () => {
                 onChange={e => setYear(Number(e.target.value))}
                 className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text text-sm"
               >
-                {[2024, 2025, 2026].map(item => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
+                {[
+                  ...new Set([
+                    year,
+                    ...Array.from({ length: new Date().getFullYear() - 2019 }, (_, i) => 2020 + i),
+                  ]),
+                ]
+                  .sort((a, b) => b - a)
+                  .map(item => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
               </select>
             </div>
             <div className="md:col-span-2">
@@ -286,8 +302,31 @@ const EmployeeDailyWork = () => {
 
           <div className="rounded-xl border border-light-border dark:border-dark-border bg-white/80 dark:bg-dark-bg/70 p-4">
             <label className="block text-sm font-medium text-light-text dark:text-dark-text mb-2">
-              Today's Daily Work
+              Daily Work
             </label>
+
+            <div className="mb-3">
+              <label
+                htmlFor="daily-work-date"
+                className="block text-sm text-light-text dark:text-dark-text mb-2"
+              >
+                Work date
+              </label>
+              <input
+                id="daily-work-date"
+                type="date"
+                value={reportDate}
+                onChange={e => {
+                  const selected = e.target.value;
+                  setReportDate(selected);
+                  if (selected) {
+                    setMonth(Number(selected.slice(5, 7)));
+                    setYear(Number(selected.slice(0, 4)));
+                  }
+                }}
+                className="w-full md:w-64 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-card px-3 py-2 text-sm text-light-text dark:text-dark-text"
+              />
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
               <div className="md:col-span-2">

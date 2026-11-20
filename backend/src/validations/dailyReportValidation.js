@@ -14,9 +14,18 @@ const optionalAdminComment = z
   .max(5000, 'Admin comment must be 5000 characters or less')
   .optional();
 
+const reportDayKey = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((value) => {
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }, 'Invalid report date');
+
 export const createDailyReportSchema = z
   .object({
     report: z.string().trim().min(1).max(5000),
+    reportDate: reportDayKey.optional(),
   })
   .strict();
 

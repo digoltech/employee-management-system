@@ -1,6 +1,9 @@
 import mongoose from 'mongoose';
 import DailyReport from '../models/dailyReportSchema.js';
+import Attendance from '../models/attendanceSchema.js';
 import Employee from '../models/employeeSchema.js';
+import { sendDailyReportSubmittedEmail } from '../services/emailService.js';
+import { getIstDayStartFromParts } from '../utils/timezoneUtils.js';
 import {
   getStartOfIstDay,
   getEndOfIstDay,
@@ -35,9 +38,15 @@ const applyStatusFilter = (query, status) => {
   }
 };
 
-export const upsertDailyReportForToday = async ({ employeeId, report, actorId, actorRole }) => {
-  const dayKey = getIstDayKey();
-  const reportDate = getStartOfIstDay();
+export const upsertDailyReportForDate = async ({
+  employeeId,
+  report,
+  dayKey,
+  reportDate,
+  checkOutTime,
+  actorId,
+  actorRole,
+}) => {
   const reportText = normalizeReportText(report);
   const existing = await DailyReport.findOne({ employee: employeeId, dayKey });
   if (existing) {
@@ -55,7 +64,8 @@ export const upsertDailyReportForToday = async ({ employeeId, report, actorId, a
     {
       $set: {
         reportText,
-        status: 'draft',
+        status: checkOutTime ? 'submitted' : 'draft',
+        submittedAt: checkOutTime ? new Date() : null,
         updatedBy: actorId,
         updatedByRole: actorRole,
       },
@@ -75,13 +85,44 @@ export const createDailyReport = async (req, res) => {
   try {
     const { _id: employeeId, role } = req.user;
     const { report } = req.body;
+    const dayKey = req.body.reportDate || getIstDayKey();
+    const [year, month, day] = dayKey.split('-').map(Number);
+    const reportDate = getIstDayStartFromParts(year, month, day);
+    const attendance = await Attendance.findOne({
+      employee: employeeId,
+      date: { $gte: reportDate, $lte: getEndOfIstDay(reportDate) },
+      checkInTime: { $ne: null },
+    });
+    if (!attendance) {
+      return res.status(400).json({ message: 'Check-in is required for the selected date' });
+    }
+    const existing = await DailyReport.exists({ employee: employeeId, dayKey });
 
-    const dailyReport = await upsertDailyReportForToday({
+    const dailyReport = await upsertDailyReportForDate({
       employeeId,
       report,
+      dayKey,
+      reportDate,
+      checkOutTime: attendance.checkOutTime,
       actorId: employeeId,
       actorRole: role,
     });
+
+    if (!existing && dailyReport.status === 'submitted') {
+      try {
+        const employee = await Employee.findById(employeeId).select('name email employeeCode');
+        if (employee)
+          await sendDailyReportSubmittedEmail({
+            name: employee.name || 'Employee',
+            email: employee.email || '',
+            employeeCode: employee.employeeCode || employeeId.toString(),
+            reportDate: reportDate.toLocaleDateString('en-IN'),
+            reportText: dailyReport.reportText,
+          });
+      } catch (emailError) {
+        console.error('Daily report email failed:', emailError);
+      }
+    }
 
     return res.status(200).json({
       message: dailyReport.status === 'draft' ? 'Daily work saved as draft' : 'Daily work updated',

@@ -34,6 +34,12 @@ const response = () => ({
 
 test('saving daily work creates a draft and editing a submitted report marks it edited', async () => {
   const employeeId = new mongoose.Types.ObjectId();
+  await Attendance.create({
+    employee: employeeId,
+    employeeEmail: 'draft@example.test',
+    date: getStartOfIstDay(),
+    checkInTime: new Date(),
+  });
   const req = { user: { _id: employeeId, role: 'employee' }, body: { report: 'Task one' } };
   const saved = response();
   await createDailyReport(req, saved);
@@ -89,6 +95,12 @@ test('reports created before draft status existed remain editable as submitted r
 
 test('checkout submits saved daily work', async () => {
   const employeeId = new mongoose.Types.ObjectId();
+  await Attendance.create({
+    employee: employeeId,
+    employeeEmail: 'checkout@example.test',
+    date: getStartOfIstDay(),
+    checkInTime: new Date(Date.now() - 60 * 60 * 1000),
+  });
   const saved = response();
   await createDailyReport(
     {
@@ -97,16 +109,44 @@ test('checkout submits saved daily work', async () => {
     },
     saved
   );
-  await Attendance.create({
-    employee: employeeId,
-    employeeEmail: 'checkout@example.test',
-    date: getStartOfIstDay(),
-    checkInTime: new Date(Date.now() - 60 * 60 * 1000),
-  });
   const checkout = response();
   await checkOut({ user: { _id: employeeId }, body: { latitude: 1, longitude: 1 } }, checkout);
   expect(checkout.statusCode).toBe(200);
   const report = await DailyReport.findById(saved.body.dailyReport._id);
   expect(report.status).toBe('submitted');
   expect(report.submittedAt).toBeInstanceOf(Date);
+});
+
+test('employee can add a report for a checked-in past date', async () => {
+  const employeeId = new mongoose.Types.ObjectId();
+  await Attendance.create({
+    employee: employeeId,
+    employeeEmail: 'past@example.test',
+    date: new Date('2026-11-03T18:30:00.000Z'),
+    checkInTime: new Date('2026-11-04T03:30:00.000Z'),
+    checkOutTime: new Date('2026-11-04T12:30:00.000Z'),
+  });
+  const saved = response();
+  await createDailyReport(
+    {
+      user: { _id: employeeId, role: 'employee' },
+      body: { report: 'Past task', reportDate: '2026-11-04' },
+    },
+    saved
+  );
+  expect(saved.statusCode).toBe(200);
+  expect(saved.body.dailyReport.dayKey).toBe('2026-11-04');
+  expect(saved.body.dailyReport.status).toBe('submitted');
+});
+
+test('employee cannot add work for a date without check-in', async () => {
+  const denied = response();
+  await createDailyReport(
+    {
+      user: { _id: new mongoose.Types.ObjectId(), role: 'employee' },
+      body: { report: 'Unverified task', reportDate: '2026-11-04' },
+    },
+    denied
+  );
+  expect(denied.statusCode).toBe(400);
 });
