@@ -970,7 +970,11 @@ const AdminReports = () => {
     {
       header: 'Status',
       render: record =>
-        record?.reportText && record.reportText !== 'N/A' ? 'Submitted' : 'Pending',
+        record?.status === 'draft'
+          ? 'Draft'
+          : record?.reportText && record.reportText !== 'N/A'
+            ? `Submitted${record.editedAt ? ' (Edited)' : ''}`
+            : 'Pending',
     },
   ];
 
@@ -1085,7 +1089,8 @@ const AdminReports = () => {
     let submitted = 0;
     let pendingComment = 0;
     safeRows.forEach(record => {
-      if (record?.reportText && record.reportText !== 'N/A') submitted += 1;
+      if (record?.status !== 'draft' && record?.reportText && record.reportText !== 'N/A')
+        submitted += 1;
       const comment = record?.adminComment;
       if (!comment || String(comment).trim() === '') pendingComment += 1;
     });
@@ -2508,7 +2513,7 @@ const AdminReports = () => {
 
   const renderDailyReportTab = () => {
     const submittedReports = filteredReportData.filter(
-      record => record.reportText && record.reportText !== 'N/A'
+      record => record.status !== 'draft' && record.reportText && record.reportText !== 'N/A'
     ).length;
     const pendingReports = Math.max(filteredReportData.length - submittedReports, 0);
     const reportsWithComments = filteredReportData.filter(
@@ -2737,14 +2742,18 @@ const AdminReports = () => {
                         <td className="px-4 py-3">
                           <span
                             className={`px-2 py-1 rounded-full text-xs font-medium ${
-                              record.reportText && record.reportText !== 'N/A'
-                                ? 'bg-green-100 text-green-700'
-                                : 'bg-amber-100 text-amber-700'
+                              record.status === 'draft'
+                                ? 'bg-amber-100 text-amber-700'
+                                : record.reportText && record.reportText !== 'N/A'
+                                  ? 'bg-green-100 text-green-700'
+                                  : 'bg-amber-100 text-amber-700'
                             }`}
                           >
-                            {record.reportText && record.reportText !== 'N/A'
-                              ? 'Submitted'
-                              : 'Pending'}
+                            {record.status === 'draft'
+                              ? 'Draft'
+                              : record.reportText && record.reportText !== 'N/A'
+                                ? `Submitted${record.editedAt ? ' · Edited' : ''}`
+                                : 'Pending'}
                           </span>
                         </td>
                       </tr>
@@ -3595,6 +3604,14 @@ const AdminReports = () => {
         size="2xl"
       >
         <div className="flex flex-col gap-4">
+          {dailyReports.find(report => report._id === modalReportId)?.editedAt && (
+            <p className="text-sm text-light-text/70 dark:text-dark-text/70">
+              Edited{' '}
+              {new Date(
+                dailyReports.find(report => report._id === modalReportId).editedAt
+              ).toLocaleString('en-IN')}
+            </p>
+          )}
           <input
             type="text"
             value={modalSubject}

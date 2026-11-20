@@ -28,6 +28,8 @@ const EmployeeDailyWork = () => {
   const [modalSubject, setModalSubject] = useState('');
   const [modalBody, setModalBody] = useState('');
   const [modalAdminComment, setModalAdminComment] = useState('');
+  const [modalReport, setModalReport] = useState(null);
+  const [editingReport, setEditingReport] = useState(false);
   const reportsTableScrollRef = useRef(null);
   const reportsScrollIntervalRef = useRef(null);
 
@@ -87,6 +89,10 @@ const EmployeeDailyWork = () => {
   };
 
   const saveTodayDailyReport = async () => {
+    if (!todayReportText.trim()) {
+      toast.error('Add your work before saving');
+      return;
+    }
     setSaving(true);
     try {
       // Combine subject and body into a single report string so backend can store it
@@ -106,7 +112,7 @@ const EmployeeDailyWork = () => {
       if (!response.ok) {
         throw new Error(data.message || data.errors?.[0]?.message || 'Failed to save daily report');
       }
-      toast.success(data.message || 'Daily report saved successfully');
+      toast.success(data.message || 'Daily work saved');
       if (sessionStorage.getItem('pendingCheckoutAfterReport') === '1') {
         navigate('/employee/dashboard/attendance?autoCheckout=1', { replace: true });
         return;
@@ -121,6 +127,8 @@ const EmployeeDailyWork = () => {
   };
 
   const openReport = record => {
+    setModalReport(record);
+    setEditingReport(false);
     const text = record.reportText || '';
     if (text.startsWith('Subject:')) {
       const parts = text.split(/\n\n/);
@@ -137,12 +145,49 @@ const EmployeeDailyWork = () => {
     setTimeout(() => setOpenReportModal(true), 0);
   };
 
+  const saveReportEdit = async () => {
+    if (!modalBody.trim()) {
+      toast.error('Add your work before saving');
+      return;
+    }
+    setSaving(true);
+    try {
+      const report = modalSubject.trim()
+        ? `Subject: ${modalSubject.trim()}\n\n${modalBody}`
+        : modalBody;
+      const response = await fetch(`${BASE_URL}/daily-reports/${modalReport._id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+        body: JSON.stringify({ report }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Failed to update daily work');
+      setReports(previous =>
+        previous.map(item => (item._id === modalReport._id ? data.dailyReport : item))
+      );
+      if (data.dailyReport.dayKey === new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })) {
+        setSubject(modalSubject);
+        setTodayReportText(modalBody);
+      }
+      setModalReport(data.dailyReport);
+      setEditingReport(false);
+      toast.success('Daily work updated');
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   useEffect(() => {
     const queryParams = new URLSearchParams(location.search);
     const checkoutBlocked = queryParams.get('checkoutBlocked') === '1';
 
     if (checkoutBlocked) {
-      toast.info('Please submit your daily work report to complete check-out.');
+      toast.info('Add and save your daily work to complete check-out.');
       navigate('/employee/dashboard/daily-work', { replace: true });
     }
 
@@ -187,7 +232,7 @@ const EmployeeDailyWork = () => {
       <div className="max-w-7xl mx-auto space-y-6">
         <Header
           title="Daily Work"
-          description="Submit your daily work report and view admin comments."
+          description="Add work during the day. Checkout submits it; you can edit it later."
           icon={<FileText className="w-8 h-8 text-light-text dark:text-dark-text" />}
         />
 
@@ -241,7 +286,7 @@ const EmployeeDailyWork = () => {
 
           <div className="rounded-xl border border-light-border dark:border-dark-border bg-white/80 dark:bg-dark-bg/70 p-4">
             <label className="block text-sm font-medium text-light-text dark:text-dark-text mb-2">
-              Compose Daily Report (Mail style)
+              Today's Daily Work
             </label>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
@@ -322,7 +367,7 @@ const EmployeeDailyWork = () => {
                 disabled={saving}
                 className="inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-60"
               >
-                {saving ? 'Saving...' : 'Save Daily Report'}
+                {saving ? 'Saving...' : 'Save Work'}
               </button>
               <button
                 type="button"
@@ -353,6 +398,7 @@ const EmployeeDailyWork = () => {
                       <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
                         View
                       </th>
+                      <th className="px-4 py-3 text-left font-semibold">Status</th>
                       <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
                         Admin Comment
                       </th>
@@ -378,6 +424,10 @@ const EmployeeDailyWork = () => {
                           >
                             View
                           </button>
+                        </td>
+                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
+                          {item.status === 'draft' ? 'Draft' : 'Submitted'}
+                          {item.editedAt && <span className="ml-2 text-xs">Edited</span>}
                         </td>
                         <td className="px-4 py-3 text-light-text dark:text-dark-text">
                           {item.adminComment || '—'}
@@ -422,10 +472,18 @@ const EmployeeDailyWork = () => {
         size="2xl"
       >
         <div className="flex flex-col gap-4">
+          {modalReport && (
+            <p className="text-sm text-light-text/70 dark:text-dark-text/70">
+              {modalReport.status === 'draft' ? 'Draft' : 'Submitted'}
+              {modalReport.editedAt &&
+                ` · Edited ${new Date(modalReport.editedAt).toLocaleString('en-IN')}`}
+            </p>
+          )}
           <input
             type="text"
             value={modalSubject}
-            readOnly
+            readOnly={!editingReport}
+            onChange={e => setModalSubject(e.target.value)}
             placeholder="Subject"
             className="w-full rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg px-3 py-2 text-sm text-light-text dark:text-dark-text"
           />
@@ -433,7 +491,8 @@ const EmployeeDailyWork = () => {
           <textarea
             rows={8}
             value={modalBody}
-            readOnly
+            readOnly={!editingReport}
+            onChange={e => setModalBody(e.target.value)}
             className="w-full rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-card px-3 py-2 text-sm text-light-text dark:text-dark-text"
           />
 
@@ -450,6 +509,25 @@ const EmployeeDailyWork = () => {
           </div>
 
           <div className="flex justify-end gap-2">
+            {modalReport && !editingReport && (
+              <button
+                type="button"
+                onClick={() => setEditingReport(true)}
+                className="px-4 py-2 rounded-lg bg-primary text-white text-sm"
+              >
+                Edit
+              </button>
+            )}
+            {editingReport && (
+              <button
+                type="button"
+                onClick={saveReportEdit}
+                disabled={saving}
+                className="px-4 py-2 rounded-lg bg-primary text-white text-sm disabled:opacity-60"
+              >
+                {saving ? 'Saving...' : 'Save Changes'}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setOpenReportModal(false)}

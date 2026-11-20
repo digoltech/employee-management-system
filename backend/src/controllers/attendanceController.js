@@ -6,6 +6,7 @@ import Employee from '../models/employeeSchema.js';
 import AdminAttendanceSettings from '../models/adminAttendanceSettingsSchema.js';
 import PayrollSettings from '../models/payrollSettingsSchema.js';
 import DailyReport from '../models/dailyReportSchema.js';
+import { sendDailyReportSubmittedEmail } from '../services/emailService.js';
 import CheckInSession from '../models/checkInSessionSchema.js';
 import { assertMobileHandoffCurrent } from '../services/mobileCheckInHandoffService.js';
 import { completeCheckInFollowUp } from '../services/checkInFollowUpService.js';
@@ -531,6 +532,26 @@ export const checkOut = async (req, res) => {
     attendance.halfDay = getWorkedDayStatus(totalWorkingTimeInMinutes, settings) === 'half-day';
 
     await attendance.save();
+
+    if (existingDailyReport.status === 'draft') {
+      existingDailyReport.status = 'submitted';
+      existingDailyReport.submittedAt = checkoutTime;
+      await existingDailyReport.save();
+      try {
+        const employee = await Employee.findById(employeeId).select('name email employeeCode');
+        if (employee) {
+          await sendDailyReportSubmittedEmail({
+            name: employee.name || 'Employee',
+            email: employee.email || '',
+            employeeCode: employee.employeeCode || employeeId.toString(),
+            reportDate: existingDailyReport.reportDate.toLocaleDateString('en-IN'),
+            reportText: existingDailyReport.reportText,
+          });
+        }
+      } catch (emailError) {
+        console.error('Daily report email failed:', emailError);
+      }
+    }
 
     await triggerPayrollRecomputeForDay(employeeId, dayStart, req.user?._id);
 

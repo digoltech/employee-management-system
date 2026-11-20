@@ -583,8 +583,7 @@ const Attendance = () => {
             <div className="bg-light-card dark:bg-dark-card rounded-2xl p-6 max-w-md w-full text-light-text dark:text-dark-text">
               <h2 className="text-xl font-semibold mb-3">Daily report is still pending</h2>
               <p className="mb-6">
-                Submit today's daily work report first. Checkout will happen automatically after you
-                submit it.
+                Add and save today's work first. Checkout will then submit it automatically.
               </p>
               <div className="flex justify-end gap-3">
                 <button

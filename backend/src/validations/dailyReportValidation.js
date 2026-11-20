@@ -16,13 +16,13 @@ const optionalAdminComment = z
 
 export const createDailyReportSchema = z
   .object({
-    report: optionalReportText,
+    report: z.string().trim().min(1).max(5000),
   })
   .strict();
 
 export const updateOwnDailyReportSchema = z
   .object({
-    report: optionalReportText,
+    report: z.string().trim().min(1).max(5000),
   })
   .strict()
   .refine((data) => data.report !== undefined, {

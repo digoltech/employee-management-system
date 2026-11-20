@@ -7,7 +7,6 @@ import {
   getIstDayKey,
   normalizeReportText,
 } from '../utils/dailyReportUtils.js';
-import { sendDailyReportSubmittedEmail } from '../services/emailService.js';
 
 const applyDateRangeFilter = (query, startDate, endDate) => {
   if (!startDate && !endDate) {
@@ -40,12 +39,23 @@ export const upsertDailyReportForToday = async ({ employeeId, report, actorId, a
   const dayKey = getIstDayKey();
   const reportDate = getStartOfIstDay();
   const reportText = normalizeReportText(report);
+  const existing = await DailyReport.findOne({ employee: employeeId, dayKey });
+  if (existing) {
+    if (existing.reportText !== reportText) {
+      existing.reportText = reportText;
+      if (existing.status !== 'draft') existing.editedAt = new Date();
+    }
+    existing.updatedBy = actorId;
+    existing.updatedByRole = actorRole;
+    return existing.save();
+  }
 
   return DailyReport.findOneAndUpdate(
     { employee: employeeId, dayKey },
     {
       $set: {
         reportText,
+        status: 'draft',
         updatedBy: actorId,
         updatedByRole: actorRole,
       },
@@ -73,29 +83,10 @@ export const createDailyReport = async (req, res) => {
       actorRole: role,
     });
 
-    const employee = await Employee.findById(employeeId).select('name email employeeCode');
-    if (employee) {
-      try {
-        await sendDailyReportSubmittedEmail({
-          name: employee.name || 'Employee',
-          email: employee.email || '',
-          employeeCode: employee.employeeCode || employeeId.toString(),
-          reportDate: dailyReport.reportDate
-            ? new Date(dailyReport.reportDate).toLocaleDateString('en-IN')
-            : new Date().toLocaleDateString('en-IN'),
-          reportText: dailyReport.reportText || '',
-        });
-      } catch (emailError) {
-        console.error('Daily report email failed:', emailError);
-        return res.status(200).json({
-          message: 'Daily report saved successfully (email failed to send)',
-          dailyReport,
-          emailFailed: true,
-        });
-      }
-    }
-
-    return res.status(200).json({ message: 'Daily report saved successfully', dailyReport });
+    return res.status(200).json({
+      message: dailyReport.status === 'draft' ? 'Daily work saved as draft' : 'Daily work updated',
+      dailyReport,
+    });
   } catch (error) {
     return res.status(500).json({ message: 'Error saving daily report', error: error.message });
   }
@@ -112,21 +103,19 @@ export const updateOwnDailyReport = async (req, res) => {
       ? { _id: reportId, employee: employeeId }
       : { employee: employeeId, dayKey: getIstDayKey() };
 
-    const dailyReport = await DailyReport.findOneAndUpdate(
-      filter,
-      {
-        $set: {
-          reportText,
-          updatedBy: employeeId,
-          updatedByRole: role,
-        },
-      },
-      { new: true }
-    );
+    const dailyReport = await DailyReport.findOne(filter);
 
     if (!dailyReport) {
       return res.status(404).json({ message: 'Daily report not found' });
     }
+
+    if (dailyReport.reportText !== reportText) {
+      dailyReport.reportText = reportText;
+      if (dailyReport.status !== 'draft') dailyReport.editedAt = new Date();
+    }
+    dailyReport.updatedBy = employeeId;
+    dailyReport.updatedByRole = role;
+    await dailyReport.save();
 
     return res.status(200).json({ message: 'Daily report updated successfully', dailyReport });
   } catch (error) {
