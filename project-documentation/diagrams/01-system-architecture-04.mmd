@@ -1,0 +1,18 @@
+sequenceDiagram
+  participant U as Browser
+  participant N as nginx
+  participant X as Express middleware
+  participant C as Controller
+  participant S as Service
+  participant D as MongoDB
+  U->>N: HTTPS request with Bearer token
+  N->>X: Proxy to port 8000
+  X->>X: helmet, sanitize, hpp, CORS, rate limit
+  X->>X: verifyToken then checkRole
+  X->>X: validate body with Zod
+  X->>C: Authorised request
+  C->>S: Business rules
+  S->>D: Read and write, in a transaction when needed
+  D-->>S: Result
+  S-->>C: Result
+  C-->>U: JSON response

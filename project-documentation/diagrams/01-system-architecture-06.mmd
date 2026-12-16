@@ -1,0 +1,12 @@
+erDiagram
+  EMPLOYEE ||--o{ LEAVE : applies
+  LEAVE_TEMPLATE ||--o{ LEAVE_TEMPLATE_ASSIGNMENT : "assigned through"
+  EMPLOYEE ||--o{ LEAVE_TEMPLATE_ASSIGNMENT : has
+  HOLIDAY_TEMPLATE ||--o{ TEMPLATE_ASSIGNMENT : "assigned through"
+  EMPLOYEE ||--o{ TEMPLATE_ASSIGNMENT : has
+  EMPLOYEE ||--o{ HOLIDAY_CREDIT : owns
+  EMPLOYEE ||--o{ SALARY : has
+  EMPLOYEE ||--o{ PAYROLL : "is paid by"
+  PAYROLL ||--o{ PAYROLL_HISTORY : snapshots
+  EMPLOYEE ||--o{ LOAN_ADVANCE : owes
+  EMPLOYEE ||--o{ EXTRA_ALLOWANCE : receives

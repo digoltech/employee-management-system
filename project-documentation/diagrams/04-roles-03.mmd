@@ -1,0 +1,12 @@
+flowchart TD
+  V(["Visitor"]) --> LP["Landing page<br/>product story"]
+  LP --> LG["Log in"]
+  LG --> FP["Forgot password<br/>OTP then reset"]
+
+  subgraph Mobile["Phone check-in, no password"]
+    D["Employee on PC clicks<br/>Check in with phone"] --> QR["QR code, short-lived"]
+    QR --> PH["Phone scans and opens /mobile-check-in"]
+    PH --> CK["Capture selfie + GPS"]
+    CK --> SV["Check-in saved for that employee only"]
+    SV --> EX["QR expires or is replaced"]
+  end

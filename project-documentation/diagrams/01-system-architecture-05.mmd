@@ -1,0 +1,9 @@
+erDiagram
+  EMPLOYEE ||--o{ ATTENDANCE : records
+  EMPLOYEE ||--o{ ATTENDANCE_CORRECTION : requests
+  ATTENDANCE ||--o{ ATTENDANCE_AUDIT : "is audited by"
+  EMPLOYEE ||--o{ LATE_CHECK_IN : "is flagged by"
+  EMPLOYEE ||--o{ DAILY_REPORT : writes
+  EMPLOYEE ||--o{ TASK : "is assigned"
+  TASK ||--o{ TASK_COMMENT : has
+  ADMIN ||--o{ TASK : creates

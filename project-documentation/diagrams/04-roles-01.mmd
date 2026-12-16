@@ -1,0 +1,40 @@
+flowchart TD
+  L["Log in with email"] --> H["Home dashboard<br/>stats, department chart, leave chart,<br/>average hours, leave and holiday alerts"]
+
+  H --> SET["Settings<br/>Profile, Security, Attendance rules, UI"]
+  SET --> SET2["Also: payroll, payslip and master lists<br/>departments, designations"]
+
+  H --> EM["Manage Employees"]
+  EM --> EM1["Add employee"] --> EM2["Open profile<br/>Information, Leave Requests, Holidays"]
+  EM2 --> EM3["Documents, check-in time,<br/>relieve or delete"]
+  EM2 --> LT["Assign leave template"]
+  EM2 --> HT["Assign holiday template"]
+
+  H --> AT["Attendance"]
+  AT --> AT1["Today by state<br/>checked in, checked out, present,<br/>absent, half day, on holiday"]
+  AT1 --> AT2["View selfie and map evidence"]
+  AT1 --> AT3["Edit record with reason"]
+  AT --> AT4["Review correction requests"]
+  AT4 --> AT5["Approve or reject"]
+
+  H --> LV["Leave Management"]
+  LV --> LV1["Approve or reject requests"]
+  LV --> LV2["Create and assign leave templates"]
+
+  H --> HO["Manage Holidays"]
+  HO --> HO1["Create fixed or floating templates<br/>assign to employees"]
+
+  H --> TK["Tasks"]
+  TK --> TK1["Create and assign<br/>to person, department or designation"]
+  TK1 --> TK2["Track status, comment"]
+
+  H --> PY["Payroll Management"]
+  PY --> SA["Salaries<br/>set structure, deductions"]
+  PY --> PR["Payroll<br/>preview, adjust, process, history"]
+  PR --> PS["Payslip<br/>view, email"]
+  PY --> LN["Loans and allowances"]
+
+  H --> RP["Reports"]
+  RP --> RP1["Attendance Reports"]
+  RP --> RP2["Daily Work Reports"]
+  RP --> RP3["Attendance Master<br/>fix status or checkout"]

@@ -1,0 +1,11 @@
+flowchart LR
+  DEV["Developer<br/>bun run dev"] --> GIT["Git repository<br/>Husky, commitlint, lint"]
+  GIT --> VC["Vercel<br/>frontend build, publishes dist"]
+  GIT --> VPS
+  subgraph VPS["VPS"]
+    NG["nginx<br/>HTTPS, 6 MB upload limit"] --> SD["systemd service<br/>bun src/index.js, port 8000"]
+    SD --> PH[("Selfie directory<br/>outside the checkout")]
+  end
+  VC -->|"API calls"| NG
+  SD --> MG[("MongoDB")]
+  SD --> SMT["SMTP server"]
