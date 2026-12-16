@@ -1,0 +1,11 @@
+flowchart TD
+  IDX["index.html + main"] --> CTX["Context providers<br/>auth, theme, location"]
+  CTX --> RTR["router.jsx<br/>lazy-loaded pages"]
+  RTR --> PUB["Public pages<br/>landing, login, password reset, mobile check-in"]
+  RTR --> PR1["ProtectedRoute: admin"]
+  RTR --> PR2["ProtectedRoute: employee"]
+  PR1 --> AS["Admin sidebar + 15 pages"]
+  PR2 --> ES["Employee sidebar + 9 pages"]
+  AS --> SH["Shared components<br/>selfie check-in, correction dialogs,<br/>payroll tables, holiday timeline, maps"]
+  ES --> SH
+  SH --> API["REST calls to /api/v1"]

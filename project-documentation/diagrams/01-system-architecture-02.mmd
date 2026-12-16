@@ -1,0 +1,10 @@
+flowchart LR
+  RQ["HTTP request"] --> RT["Routes<br/>17 files, one per module"]
+  RT --> MD["Middleware<br/>verifyToken, checkRole,<br/>validateZod, rate limiters,<br/>selfieUpload"]
+  MD --> CO["Controllers<br/>20 files, request handling"]
+  CO --> SE["Services<br/>payroll engine, attendance transactions,<br/>holiday credits, evidence, email"]
+  CO --> UT["Utils<br/>attendance policy, payroll calculation,<br/>IST time helpers, leave allocation"]
+  SE --> UT
+  SE --> MO["Models<br/>33 Mongoose schemas"]
+  CO --> MO
+  MO --> DBX[("MongoDB")]

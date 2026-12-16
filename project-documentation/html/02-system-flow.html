@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMS - System Flow</title>
+<style>
+  :root { --fg:#1f2430; --muted:#5b6475; --line:#dfe3ea; --accent:#2f5bea; --bg:#fff; --soft:#f5f7fb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.6 system-ui,Segoe UI,Roboto,sans-serif; color:var(--fg); background:var(--bg); }
+  nav { position:fixed; inset:0 auto 0 0; width:250px; padding:20px 16px; background:var(--soft); border-right:1px solid var(--line); overflow:auto; }
+  nav h1 { font-size:16px; margin:0 0 12px; }
+  nav a { display:block; padding:6px 8px; color:var(--fg); text-decoration:none; border-radius:6px; font-size:14px; }
+  nav a:hover { background:#e5ebfd; color:var(--accent); }
+  nav a.sub { padding-left:20px; color:var(--muted); font-size:13px; }
+  main { margin-left:250px; max-width:1000px; padding:32px 40px 80px; }
+  section.doc { padding-bottom:24px; }
+  h1,h2,h3 { line-height:1.25; }
+  h2 { margin-top:2em; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  table { border-collapse:collapse; width:100%; margin:12px 0; font-size:14px; }
+  th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--soft); }
+  code { background:var(--soft); padding:1px 5px; border-radius:4px; font-size:13px; }
+  pre { background:var(--soft); padding:12px; overflow:auto; border-radius:6px; }
+  .mermaid { text-align:center; margin:18px 0; overflow:auto; }
+  .mermaid svg { max-width:100%; height:auto; }
+  @media (max-width:800px) { nav { position:static; width:auto; } main { margin:0; padding:20px; } }
+  @media print {
+    nav { display:none; } main { margin:0; max-width:none; padding:0; }
+    section.doc { break-before:page; } section.doc:first-of-type { break-before:auto; }
+    h2, h3 { break-after:avoid; } .mermaid, table { break-inside:avoid; }
+    @page { margin:14mm; }
+  }
+</style></head>
+<body>
+<nav id="nav"><h1>EMS Documentation</h1></nav>
+<main id="main"></main>
+<script src="marked.umd.js"></script>
+<script src="mermaid.min.js"></script>
+<script>
+const DOCS = [{"file":"02-system-flow","title":"System Flow","pdf":"EMS-02-System-Flow","md":"# 2. System Flow\n\nHow the Employee Management System (EMS, branded \"OneBranding\") works end to end, step by step. For the technical layout (servers, layers, data, jobs) see the System Architecture document. Every diagram here was derived from the code in `EMS/backend` and `EMS/frontend`.\n\n## 2.1 Authentication and access control\n\n```mermaid\nflowchart TD\n  S([\"User opens the site\"]) --> L[\"Login page\u003cbr/>email or employee code + password\"]\n  L -->|\"POST /auth/login\"| V{\"Valid user?\"}\n  V -->|\"No\"| ERR[\"Error: not found,\u003cbr/>inactive, or bad credentials\"]\n  V -->|\"Yes\"| T[\"Access token returned\u003cbr/>refresh token in httpOnly cookie\"]\n  T --> RL{\"Role\"}\n  RL -->|\"admin\"| AD[\"/admin/dashboard/home\"]\n  RL -->|\"employee\"| PC{\"Profile complete?\"}\n  PC -->|\"No\"| EH[\"Forced to Home / Profile / Settings only\"]\n  PC -->|\"Yes\"| ED[\"/employee/dashboard/home\"]\n  AD --> API[\"Every API call:\u003cbr/>verifyToken then checkRole\"]\n  ED --> API\n  API -->|\"Token expired\"| RF[\"POST /auth/refresh-token\"]\n  RF --> API\n  API --> LO[\"POST /auth/logout\"]\n\n  L --> FP[\"Forgot password\"]\n  FP -->|\"email OTP\"| OT[\"Verify OTP\"]\n  OT --> RP[\"Reset password\"]\n  RP --> L\n```\n\n## 2.2 Employee lifecycle\n\n```mermaid\nflowchart TD\n  A1[\"Admin adds employee\u003cbr/>POST /employee/add\u003cbr/>employee code auto-generated\"] --> A2[\"Onboarding status: draft\"]\n  A2 --> A3[\"Employee logs in and completes profile\u003cbr/>bank, ID, address, emergency contact\"]\n  A3 --> A4[\"Admin finishes setup\"]\n  A4 --> B1[\"Assign leave template\"]\n  A4 --> B2[\"Assign holiday template\"]\n  A4 --> B3[\"Set salary structure\"]\n  A4 --> B4[\"Set predefined check-in time\u003cbr/>default 09:30 IST\"]\n  A4 --> B5[\"Upload documents\u003cbr/>offer letter, Aadhaar, PAN\"]\n  B1 --> C[\"Status: active\u003cbr/>can check in, request leave, receive tasks and payroll\"]\n  B2 --> C\n  B3 --> C\n  B4 --> C\n  B5 --> C\n  C --> D{\"Exit\"}\n  D -->|\"Relieve\"| E1[\"Status: relieved\u003cbr/>login blocked, history kept\"]\n  D -->|\"Delete\"| E2[\"Status: deleting\u003cbr/>background cascade delete resumes on restart\"]\n```\n\n## 2.3 Daily attendance\n\n```mermaid\nflowchart TD\n  S([\"Employee starts work day\"]) --> D{\"On a desktop?\"}\n  D -->|\"Yes\"| Q[\"Desktop issues a QR\u003cbr/>POST /attendance/mobile-handoff\"]\n  Q --> P[\"Phone opens /mobile-check-in with a short-lived token\"]\n  D -->|\"No, on phone\"| P2[\"Phone page, signed in\"]\n  P --> CS[\"Create capture session\"]\n  P2 --> CS\n  CS --> CAM[\"Fresh camera selfie + GPS location\"]\n  CAM --> CI[\"POST /attendance/checkin\"]\n  CI --> VAL{\"Session valid, not already\u003cbr/>checked in today, eligible?\"}\n  VAL -->|\"No\"| REJ[\"Rejected: expired session,\u003cbr/>duplicate, or inactive\"]\n  VAL -->|\"Yes\"| LATE{\"After check-in time + grace?\"}\n  LATE -->|\"Yes\"| LC[\"Marked late\u003cbr/>LateCheckIn record created\"]\n  LATE -->|\"No\"| ON[\"On time\"]\n  LC --> WORK\n  ON --> WORK[\"Working: status Checked In\"]\n  WORK --> RC[\"Start recess then end recess\u003cbr/>break minutes tracked\"]\n  RC --> WORK\n  WORK --> CO[\"POST /attendance/checkout\"]\n  CO --> CALC[\"Working minutes calculated\u003cbr/>full day, half day or short day\"]\n  CALC --> DR[\"Employee writes Daily Work Report\"]\n  CALC --> PAY[\"Credit used by payroll\"]\n  CI -.->|\"saved photo expires after 90 days\"| CLN[\"Hourly cleanup job\"]\n```\n\n## 2.4 Attendance correction\n\n```mermaid\nsequenceDiagram\n  participant E as Employee\n  participant API as API\n  participant A as Admin\n  participant DB as MongoDB\n  E->>API: POST /attendance/corrections (date, proposed times, reason)\n  API->>DB: Save correction as pending, with base revision\n  E-->>API: Optional: PATCH withdraw\n  A->>API: GET /attendance/corrections\n  A->>API: POST /corrections/:id/decision (approve or reject)\n  API->>DB: Transaction: update attendance, bump revision, write audit\n  API->>DB: Queue recalculation of payroll credit\n  Note over API,DB: Scheduled retry every 5 minutes if recalculation fails\n  E->>API: GET /attendance/:id/audit\n  API-->>E: Full change history\n```\n\nAdmins can also edit an attendance record directly (`PUT /attendance/update-attendance/:id`). That edit is audited the same way.\n\n## 2.5 Leave and holidays\n\n```mermaid\nflowchart TD\n  subgraph Setup[\"Admin setup\"]\n    LT[\"Create leave template\u003cbr/>allocation, carry-forward, paid, document, auto-approve\"]\n    LA[\"Assign template to employees\"]\n    HT[\"Create holiday template\u003cbr/>fixed or floating, per year\"]\n    HA[\"Assign holiday template to employees\"]\n  end\n  LT --> LA\n  HT --> HA\n\n  subgraph Leave[\"Leave request\"]\n    R1[\"Employee requests leave\u003cbr/>template leave or special leave\"]\n    R2{\"Template auto-approve?\"}\n    R3[\"Approved immediately\u003cbr/>balance deducted\"]\n    R4[\"Pending\"]\n    R5{\"Admin decision\"}\n    R6[\"Approved\u003cbr/>attendance synced as leave\"]\n    R7[\"Rejected\"]\n  end\n  LA --> R1\n  R1 --> R2\n  R2 -->|\"Yes\"| R3\n  R2 -->|\"No\"| R4 --> R5\n  R5 -->|\"Approve\"| R6\n  R5 -->|\"Reject\"| R7\n\n  subgraph Hol[\"Holiday credits\"]\n    H1[\"Fixed: holiday on set dates\"]\n    H2[\"Floating: employee gets credits\"]\n    H3[\"Employee redeems a credit for a date\"]\n    H4[\"Cancel redemption if payroll not locked\"]\n    H5[\"Unused credits expire at year end\u003cbr/>daily 00:05 IST job\"]\n  end\n  HA --> H1\n  HA --> H2 --> H3 --> H4\n  H2 --> H5\n```\n\n## 2.6 Payroll\n\n```mermaid\nflowchart TD\n  S1[\"Salary structure per employee\u003cbr/>base salary, effective date\"] --> P\n  S2[\"Attendance credit per day\u003cbr/>full, half, leave, absent, holiday\"] --> P\n  S3[\"Approved leave and holiday credits\"] --> P\n  S4[\"Late check-ins\u003cbr/>penalty by grace, block or percent\"] --> P\n  S5[\"Loans and advances\u003cbr/>monthly deduction\"] --> P\n  S6[\"Extra allowances\u003cbr/>including Sunday compensation\"] --> P\n  S7[\"Payroll settings\u003cbr/>overtime, professional tax, penalties\"] --> P\n  P[\"Payroll engine\u003cbr/>GET /payroll/preview and /breakdown\"]\n  P --> R{\"Admin reviews\"}\n  R -->|\"Adjust month setting\u003cbr/>or leave offset\"| P\n  R -->|\"Process one or all\"| PR[\"POST /payroll/process or /process-all\u003cbr/>history snapshot written\"]\n  PR --> PS[\"Payslip HTML generated\"]\n  PS --> EM[\"Email payslip to employee\"]\n  PS --> EV[\"Employee payslip API exists\u003cbr/>no employee screen yet\"]\n  PR --> LK[\"Month locked\u003cbr/>holiday redemption blocked\"]\n```\n\n## 2.7 Tasks, daily work and reports\n\n```mermaid\nflowchart LR\n  T1[\"Admin creates task\u003cbr/>assign to employee, department or designation\u003cbr/>priority, due date\"] --> T2[\"Employee sees it in Tasks\"]\n  T2 --> T3[\"Employee updates status\u003cbr/>pending, in-progress, completed\"]\n  T2 --> T4[\"Comments by both sides\"]\n  T3 --> T5[\"Admin sees progress on task board\"]\n\n  D1[\"Employee daily work report\u003cbr/>draft and submit\"] --> D2[\"Admin reads Daily Work Reports\"]\n  D2 --> D3[\"Admin can edit a report\"]\n\n  R1[\"Attendance Reports\u003cbr/>present, absent, half-day, late, averages\"] --> R2[\"Admin Reports page\"]\n  R3[\"Attendance Master\u003cbr/>day-by-day grid with status and checkout edits\"] --> R2\n  D2 --> R2\n```\n"}]; const ALL = [{"file":"01-system-architecture","title":"System Architecture"},{"file":"02-system-flow","title":"System Flow"},{"file":"03-modules","title":"Modules and Features"},{"file":"04-roles","title":"Roles and Role Flows"}]; const STANDALONE = true;
+const main = document.getElementById('main'), nav = document.getElementById('nav');
+if (STANDALONE) {
+  const back = document.createElement('a'); back.href = 'index.html'; back.textContent = 'All documents'; nav.appendChild(back);
+  for (const o of ALL) {
+    if (o.file === DOCS[0].file) continue;
+    const l = document.createElement('a'); l.href = o.file + '.html'; l.textContent = o.title; l.className = 'sub'; nav.appendChild(l);
+  }
+  nav.appendChild(document.createElement('hr'));
+}
+for (const d of DOCS) {
+  const sec = document.createElement('section');
+  sec.className = 'doc'; sec.id = d.file;
+  const div = document.createElement('div');
+  div.innerHTML = marked.parse(d.md).replace(/<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g,
+    (_, c) => '<pre class="mermaid">' + c + '</pre>');
+  sec.appendChild(div); main.appendChild(sec);
+  const a = document.createElement('a'); a.href = '#' + d.file; a.textContent = d.title; nav.appendChild(a);
+  div.querySelectorAll('h2').forEach((h, i) => {
+    h.id = d.file + '-' + i;
+    const s = document.createElement('a'); s.href = '#' + h.id; s.className = 'sub'; s.textContent = h.textContent; nav.appendChild(s);
+  });
+}
+mermaid.initialize({ startOnLoad: false, securityLevel: 'loose', flowchart: { useMaxWidth: true, htmlLabels: true } });
+(async () => {
+  const nodes = [...document.querySelectorAll('pre.mermaid')];
+  let failed = 0;
+  for (let i = 0; i < nodes.length; i++) {
+    const pre = nodes[i];
+    const holder = document.createElement('div'); holder.className = 'mermaid';
+    try {
+      const { svg } = await mermaid.render('diagram-' + i, pre.textContent);
+      holder.innerHTML = svg;
+    } catch (e) { failed++; holder.textContent = 'Diagram error: ' + e.message; console.error(e); }
+    pre.replaceWith(holder);
+  }
+  document.body.dataset.rendered = failed ? 'error' : 'true';
+})();
+</script>
+</body></html>

@@ -1,0 +1,15 @@
+sequenceDiagram
+  participant E as Employee
+  participant API as API
+  participant A as Admin
+  participant DB as MongoDB
+  E->>API: POST /attendance/corrections (date, proposed times, reason)
+  API->>DB: Save correction as pending, with base revision
+  E-->>API: Optional: PATCH withdraw
+  A->>API: GET /attendance/corrections
+  A->>API: POST /corrections/:id/decision (approve or reject)
+  API->>DB: Transaction: update attendance, bump revision, write audit
+  API->>DB: Queue recalculation of payroll credit
+  Note over API,DB: Scheduled retry every 5 minutes if recalculation fails
+  E->>API: GET /attendance/:id/audit
+  API-->>E: Full change history

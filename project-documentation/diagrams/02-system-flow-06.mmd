@@ -1,0 +1,16 @@
+flowchart TD
+  S1["Salary structure per employee<br/>base salary, effective date"] --> P
+  S2["Attendance credit per day<br/>full, half, leave, absent, holiday"] --> P
+  S3["Approved leave and holiday credits"] --> P
+  S4["Late check-ins<br/>penalty by grace, block or percent"] --> P
+  S5["Loans and advances<br/>monthly deduction"] --> P
+  S6["Extra allowances<br/>including Sunday compensation"] --> P
+  S7["Payroll settings<br/>overtime, professional tax, penalties"] --> P
+  P["Payroll engine<br/>GET /payroll/preview and /breakdown"]
+  P --> R{"Admin reviews"}
+  R -->|"Adjust month setting<br/>or leave offset"| P
+  R -->|"Process one or all"| PR["POST /payroll/process or /process-all<br/>history snapshot written"]
+  PR --> PS["Payslip HTML generated"]
+  PS --> EM["Email payslip to employee"]
+  PS --> EV["Employee payslip API exists<br/>no employee screen yet"]
+  PR --> LK["Month locked<br/>holiday redemption blocked"]

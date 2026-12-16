@@ -1,0 +1,20 @@
+flowchart TD
+  S(["User opens the site"]) --> L["Login page<br/>email or employee code + password"]
+  L -->|"POST /auth/login"| V{"Valid user?"}
+  V -->|"No"| ERR["Error: not found,<br/>inactive, or bad credentials"]
+  V -->|"Yes"| T["Access token returned<br/>refresh token in httpOnly cookie"]
+  T --> RL{"Role"}
+  RL -->|"admin"| AD["/admin/dashboard/home"]
+  RL -->|"employee"| PC{"Profile complete?"}
+  PC -->|"No"| EH["Forced to Home / Profile / Settings only"]
+  PC -->|"Yes"| ED["/employee/dashboard/home"]
+  AD --> API["Every API call:<br/>verifyToken then checkRole"]
+  ED --> API
+  API -->|"Token expired"| RF["POST /auth/refresh-token"]
+  RF --> API
+  API --> LO["POST /auth/logout"]
+
+  L --> FP["Forgot password"]
+  FP -->|"email OTP"| OT["Verify OTP"]
+  OT --> RP["Reset password"]
+  RP --> L

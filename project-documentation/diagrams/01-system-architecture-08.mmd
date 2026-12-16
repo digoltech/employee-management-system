@@ -1,0 +1,10 @@
+flowchart TD
+  ST(["Server starts"]) --> DB1["Connect to MongoDB"]
+  DB1 --> I1["Prepare attendance transactions<br/>and retry pending recalculations"]
+  DB1 --> I2["Prepare selfie storage<br/>clean old photos, retry follow-ups"]
+  DB1 --> I3["Register cron jobs"]
+  DB1 --> I4["Resume interrupted employee deletions"]
+  I3 --> J1["Every 5 min<br/>retry recalculations and check-in follow-ups"]
+  I3 --> J2["Hourly<br/>delete selfies older than 90 days"]
+  I3 --> J3["Daily 00:05 IST<br/>expire floating holiday credits"]
+  RQ["First request of a new IST day"] --> J4["Year-boundary guard<br/>same expiry, as a safety net"]

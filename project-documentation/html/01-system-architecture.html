@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMS - System Architecture</title>
+<style>
+  :root { --fg:#1f2430; --muted:#5b6475; --line:#dfe3ea; --accent:#2f5bea; --bg:#fff; --soft:#f5f7fb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.6 system-ui,Segoe UI,Roboto,sans-serif; color:var(--fg); background:var(--bg); }
+  nav { position:fixed; inset:0 auto 0 0; width:250px; padding:20px 16px; background:var(--soft); border-right:1px solid var(--line); overflow:auto; }
+  nav h1 { font-size:16px; margin:0 0 12px; }
+  nav a { display:block; padding:6px 8px; color:var(--fg); text-decoration:none; border-radius:6px; font-size:14px; }
+  nav a:hover { background:#e5ebfd; color:var(--accent); }
+  nav a.sub { padding-left:20px; color:var(--muted); font-size:13px; }
+  main { margin-left:250px; max-width:1000px; padding:32px 40px 80px; }
+  section.doc { padding-bottom:24px; }
+  h1,h2,h3 { line-height:1.25; }
+  h2 { margin-top:2em; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  table { border-collapse:collapse; width:100%; margin:12px 0; font-size:14px; }
+  th,td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--soft); }
+  code { background:var(--soft); padding:1px 5px; border-radius:4px; font-size:13px; }
+  pre { background:var(--soft); padding:12px; overflow:auto; border-radius:6px; }
+  .mermaid { text-align:center; margin:18px 0; overflow:auto; }
+  .mermaid svg { max-width:100%; height:auto; }
+  @media (max-width:800px) { nav { position:static; width:auto; } main { margin:0; padding:20px; } }
+  @media print {
+    nav { display:none; } main { margin:0; max-width:none; padding:0; }
+    section.doc { break-before:page; } section.doc:first-of-type { break-before:auto; }
+    h2, h3 { break-after:avoid; } .mermaid, table { break-inside:avoid; }
+    @page { margin:14mm; }
+  }
+</style></head>
+<body>
+<nav id="nav"><h1>EMS Documentation</h1></nav>
+<main id="main"></main>
+<script src="marked.umd.js"></script>
+<script src="mermaid.min.js"></script>
+<script>
+const DOCS = [{"file":"01-system-architecture","title":"System Architecture","pdf":"EMS-01-System-Architecture","md":"# 1. System Architecture\n\nThe technical layout of the Employee Management System (EMS, branded \"OneBranding\"): what it is built with, how the parts connect, where data lives, how it is secured and how it is deployed. For step-by-step business flows see the System Flow document.\n\n## 1.1 Technology stack\n\n| Layer | Technology |\n| --- | --- |\n| Frontend | React 18, Vite, Tailwind CSS, React Router 7, Chart.js, Leaflet maps, QR codes (`qrcode`), React Toastify |\n| Backend | Node-style JavaScript on Bun 1.3.6, Express 4, Mongoose 8 |\n| Database | MongoDB (a replica set is needed for transactions) |\n| Auth | JSON Web Tokens (access token plus refresh cookie), bcrypt password hashing |\n| Validation | Zod schemas and express-validator |\n| Files | multer for upload, sharp for image handling, private local disk for selfies |\n| Email | Nodemailer over SMTP |\n| Scheduling | node-cron, pinned to IST (Asia/Kolkata) |\n| Quality | ESLint, Prettier, Husky hooks, commitlint, lint-staged, unit tests per package |\n\n## 1.2 System context\n\n```mermaid\nflowchart TB\n  subgraph Clients\n    A[\"Admin browser\"]\n    E[\"Employee browser\"]\n    M[\"Employee phone\u003cbr/>(mobile check-in page)\"]\n  end\n  subgraph Frontend[\"Frontend: React + Vite + Tailwind (Vercel)\"]\n    R[\"React Router\u003cbr/>ProtectedRoute by role\"]\n    AC[\"authContext\u003cbr/>token, role, profile-complete flag\"]\n  end\n  subgraph Backend[\"Backend: Express API /api/v1 (VPS)\"]\n    MW[\"helmet, mongo-sanitize, hpp,\u003cbr/>rate limits, CORS\"]\n    AU[\"verifyToken then checkRole\"]\n    CT[\"Controllers (17 route groups)\"]\n    SV[\"Services and utils\u003cbr/>payroll engine, attendance policy,\u003cbr/>holiday credits, evidence\"]\n    CR[\"Scheduled jobs\u003cbr/>node-cron, IST\"]\n  end\n  DB[(\"MongoDB\u003cbr/>33 models\")]\n  FS[(\"Private selfie storage\u003cbr/>ATTENDANCE_STORAGE_DIR\")]\n  SM[\"SMTP email\u003cbr/>OTP, payslips\"]\n\n  A --> R\n  E --> R\n  M --> R\n  R --> AC\n  R -->|\"REST + JWT\"| MW --> AU --> CT --> SV\n  SV --> DB\n  SV --> FS\n  SV --> SM\n  CR --> SV\n```\n\n## 1.3 Backend layers\n\n```mermaid\nflowchart LR\n  RQ[\"HTTP request\"] --> RT[\"Routes\u003cbr/>17 files, one per module\"]\n  RT --> MD[\"Middleware\u003cbr/>verifyToken, checkRole,\u003cbr/>validateZod, rate limiters,\u003cbr/>selfieUpload\"]\n  MD --> CO[\"Controllers\u003cbr/>20 files, request handling\"]\n  CO --> SE[\"Services\u003cbr/>payroll engine, attendance transactions,\u003cbr/>holiday credits, evidence, email\"]\n  CO --> UT[\"Utils\u003cbr/>attendance policy, payroll calculation,\u003cbr/>IST time helpers, leave allocation\"]\n  SE --> UT\n  SE --> MO[\"Models\u003cbr/>33 Mongoose schemas\"]\n  CO --> MO\n  MO --> DBX[(\"MongoDB\")]\n```\n\nFolder map (`EMS/backend/src`): `routes`, `middleware`, `controllers`, `services` (with email `templates`), `utils`, `models`, `validations`, `config`.\n\n## 1.4 Frontend structure\n\n```mermaid\nflowchart TD\n  IDX[\"index.html + main\"] --> CTX[\"Context providers\u003cbr/>auth, theme, location\"]\n  CTX --> RTR[\"router.jsx\u003cbr/>lazy-loaded pages\"]\n  RTR --> PUB[\"Public pages\u003cbr/>landing, login, password reset, mobile check-in\"]\n  RTR --> PR1[\"ProtectedRoute: admin\"]\n  RTR --> PR2[\"ProtectedRoute: employee\"]\n  PR1 --> AS[\"Admin sidebar + 15 pages\"]\n  PR2 --> ES[\"Employee sidebar + 9 pages\"]\n  AS --> SH[\"Shared components\u003cbr/>selfie check-in, correction dialogs,\u003cbr/>payroll tables, holiday timeline, maps\"]\n  ES --> SH\n  SH --> API[\"REST calls to /api/v1\"]\n```\n\nFolder map (`EMS/frontend/src`): `pages` (admin, employee, auth, home), `components`, `context`, `hooks`, `layout`, `routes`, `utils`.\n\n## 1.5 Request lifecycle\n\n```mermaid\nsequenceDiagram\n  participant U as Browser\n  participant N as nginx\n  participant X as Express middleware\n  participant C as Controller\n  participant S as Service\n  participant D as MongoDB\n  U->>N: HTTPS request with Bearer token\n  N->>X: Proxy to port 8000\n  X->>X: helmet, sanitize, hpp, CORS, rate limit\n  X->>X: verifyToken then checkRole\n  X->>X: validate body with Zod\n  X->>C: Authorised request\n  C->>S: Business rules\n  S->>D: Read and write, in a transaction when needed\n  D-->>S: Result\n  S-->>C: Result\n  C-->>U: JSON response\n```\n\n## 1.6 Data model\n\n33 collections, grouped by area.\n\n```mermaid\nerDiagram\n  EMPLOYEE ||--o{ ATTENDANCE : records\n  EMPLOYEE ||--o{ ATTENDANCE_CORRECTION : requests\n  ATTENDANCE ||--o{ ATTENDANCE_AUDIT : \"is audited by\"\n  EMPLOYEE ||--o{ LATE_CHECK_IN : \"is flagged by\"\n  EMPLOYEE ||--o{ DAILY_REPORT : writes\n  EMPLOYEE ||--o{ TASK : \"is assigned\"\n  TASK ||--o{ TASK_COMMENT : has\n  ADMIN ||--o{ TASK : creates\n```\n\n```mermaid\nerDiagram\n  EMPLOYEE ||--o{ LEAVE : applies\n  LEAVE_TEMPLATE ||--o{ LEAVE_TEMPLATE_ASSIGNMENT : \"assigned through\"\n  EMPLOYEE ||--o{ LEAVE_TEMPLATE_ASSIGNMENT : has\n  HOLIDAY_TEMPLATE ||--o{ TEMPLATE_ASSIGNMENT : \"assigned through\"\n  EMPLOYEE ||--o{ TEMPLATE_ASSIGNMENT : has\n  EMPLOYEE ||--o{ HOLIDAY_CREDIT : owns\n  EMPLOYEE ||--o{ SALARY : has\n  EMPLOYEE ||--o{ PAYROLL : \"is paid by\"\n  PAYROLL ||--o{ PAYROLL_HISTORY : snapshots\n  EMPLOYEE ||--o{ LOAN_ADVANCE : owes\n  EMPLOYEE ||--o{ EXTRA_ALLOWANCE : receives\n```\n\n| Area | Collections |\n| --- | --- |\n| People | `Employee`, `EmployeeSequence`, `Admin`, `Role`, `EmployeeMasterOptions` |\n| Attendance | `Attendance`, `AttendanceAudit`, `AttendanceCorrection`, `AttendancePeriod`, `CheckInSession`, `MobileCheckInHandoff`, `LateCheckIn`, `AdminAttendanceSettings`, `DailyReport` |\n| Leave | `Leave`, `LeaveTemplate`, `LeaveTemplateAssignment`, `PayrollLeaveUse` |\n| Holidays | `HolidayTemplate`, `TemplateAssignment`, `HolidayCredit`, `PredefinedHoliday`, `SelectedHoliday` |\n| Pay | `Salary`, `Payroll`, `PayrollHistory`, `PayrollMonthSetting`, `PayrollSettings`, `PayslipSettings`, `LoanAdvance`, `ExtraAllowance` |\n| Work | `Task`, `TaskComment` |\n\n## 1.7 Security layers\n\n| Layer | What it does |\n| --- | --- |\n| Transport | HTTPS through nginx. The app trusts one proxy hop |\n| HTTP hardening | `helmet` headers, `x-powered-by` off, `hpp` for parameter pollution, `express-mongo-sanitize` for NoSQL injection |\n| CORS | Allow-list from `CORS_ORIGIN`. Credentials allowed |\n| Rate limiting | Global per-IP limit, strict limit on auth routes, per-user read limit, tighter limits on selfie capture and QR handoff |\n| Authentication | Access token in the `Authorization` header. 7-day refresh token in an httpOnly cookie |\n| Authorisation | `checkRole(['admin'])` or `checkRole(['employee'])` per route. Some controllers add ownership checks |\n| Input validation | Zod schemas for auth and attendance, plus per-controller checks |\n| Passwords | bcrypt hashes. OTP and reset tokens expire |\n| Selfie privacy | Photos live outside the web root, are served only through authorised API calls, and are deleted after 90 days |\n| Data integrity | MongoDB transactions and revision numbers for attendance edits, with audit records |\n\n## 1.8 Deployment\n\n```mermaid\nflowchart LR\n  DEV[\"Developer\u003cbr/>bun run dev\"] --> GIT[\"Git repository\u003cbr/>Husky, commitlint, lint\"]\n  GIT --> VC[\"Vercel\u003cbr/>frontend build, publishes dist\"]\n  GIT --> VPS\n  subgraph VPS[\"VPS\"]\n    NG[\"nginx\u003cbr/>HTTPS, 6 MB upload limit\"] --> SD[\"systemd service\u003cbr/>bun src/index.js, port 8000\"]\n    SD --> PH[(\"Selfie directory\u003cbr/>outside the checkout\")]\n  end\n  VC -->|\"API calls\"| NG\n  SD --> MG[(\"MongoDB\")]\n  SD --> SMT[\"SMTP server\"]\n```\n\n- **Frontend:** Vercel, project root `frontend`, built with Bun, all routes rewritten to `index.html`.\n- **Backend:** a systemd service (`deploy/employee-management.service`) running as a restricted user, behind nginx (`deploy/nginx-attendance.conf`). The README also describes a Render deployment, which the VPS setup replaces when local selfie storage is used.\n- **Environment variables:** `MONGO_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `PORT`, `EMAIL_*`, `CORS_ORIGIN`, `ATTENDANCE_STORAGE_DIR`.\n- **Public addresses (from the README):** the app at `company.theonebranding.com` and the API at `apicompany.theonebranding.com`.\n\n## 1.9 Background jobs and startup tasks\n\n```mermaid\nflowchart TD\n  ST([\"Server starts\"]) --> DB1[\"Connect to MongoDB\"]\n  DB1 --> I1[\"Prepare attendance transactions\u003cbr/>and retry pending recalculations\"]\n  DB1 --> I2[\"Prepare selfie storage\u003cbr/>clean old photos, retry follow-ups\"]\n  DB1 --> I3[\"Register cron jobs\"]\n  DB1 --> I4[\"Resume interrupted employee deletions\"]\n  I3 --> J1[\"Every 5 min\u003cbr/>retry recalculations and check-in follow-ups\"]\n  I3 --> J2[\"Hourly\u003cbr/>delete selfies older than 90 days\"]\n  I3 --> J3[\"Daily 00:05 IST\u003cbr/>expire floating holiday credits\"]\n  RQ[\"First request of a new IST day\"] --> J4[\"Year-boundary guard\u003cbr/>same expiry, as a safety net\"]\n```\n\n| Schedule (IST) | Job | Purpose |\n| --- | --- | --- |\n| Every 5 minutes | `retryAttendanceRecalculations`, `retryCheckInFollowUps` | Finish work that failed after a saved check-in or correction |\n| Hourly | `cleanupAttendancePhotos` | Delete selfies older than 90 days. Time, location and accuracy stay |\n| Daily 00:05 | `expireStaleFloatingCredits` | Expire floating holiday credits whose dates have passed |\n| First request of a new day | `yearBoundaryGuard` | Same expiry, triggered lazily as a safety net |\n| On startup | `initializeAttendanceMutations`, `initializeAttendanceEvidence`, `resumePendingEmployeeDeletions` | Prepare transactions and photo storage, resume interrupted deletes |\n\n## 1.10 Notes\n- Corrections and audited admin edits need a MongoDB replica set.\n- The `.env.example` says the port defaults to 5000. The code defaults to 8000.\n- The README links to `docs/attendance-corrections.md` and `docs/attendance-selfie-vps.md`, which are missing from the repository.\n"}]; const ALL = [{"file":"01-system-architecture","title":"System Architecture"},{"file":"02-system-flow","title":"System Flow"},{"file":"03-modules","title":"Modules and Features"},{"file":"04-roles","title":"Roles and Role Flows"}]; const STANDALONE = true;
+const main = document.getElementById('main'), nav = document.getElementById('nav');
+if (STANDALONE) {
+  const back = document.createElement('a'); back.href = 'index.html'; back.textContent = 'All documents'; nav.appendChild(back);
+  for (const o of ALL) {
+    if (o.file === DOCS[0].file) continue;
+    const l = document.createElement('a'); l.href = o.file + '.html'; l.textContent = o.title; l.className = 'sub'; nav.appendChild(l);
+  }
+  nav.appendChild(document.createElement('hr'));
+}
+for (const d of DOCS) {
+  const sec = document.createElement('section');
+  sec.className = 'doc'; sec.id = d.file;
+  const div = document.createElement('div');
+  div.innerHTML = marked.parse(d.md).replace(/<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g,
+    (_, c) => '<pre class="mermaid">' + c + '</pre>');
+  sec.appendChild(div); main.appendChild(sec);
+  const a = document.createElement('a'); a.href = '#' + d.file; a.textContent = d.title; nav.appendChild(a);
+  div.querySelectorAll('h2').forEach((h, i) => {
+    h.id = d.file + '-' + i;
+    const s = document.createElement('a'); s.href = '#' + h.id; s.className = 'sub'; s.textContent = h.textContent; nav.appendChild(s);
+  });
+}
+mermaid.initialize({ startOnLoad: false, securityLevel: 'loose', flowchart: { useMaxWidth: true, htmlLabels: true } });
+(async () => {
+  const nodes = [...document.querySelectorAll('pre.mermaid')];
+  let failed = 0;
+  for (let i = 0; i < nodes.length; i++) {
+    const pre = nodes[i];
+    const holder = document.createElement('div'); holder.className = 'mermaid';
+    try {
+      const { svg } = await mermaid.render('diagram-' + i, pre.textContent);
+      holder.innerHTML = svg;
+    } catch (e) { failed++; holder.textContent = 'Diagram error: ' + e.message; console.error(e); }
+    pre.replaceWith(holder);
+  }
+  document.body.dataset.rendered = failed ? 'error' : 'true';
+})();
+</script>
+</body></html>

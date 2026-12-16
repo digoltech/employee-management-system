@@ -1,0 +1,12 @@
+flowchart LR
+  T1["Admin creates task<br/>assign to employee, department or designation<br/>priority, due date"] --> T2["Employee sees it in Tasks"]
+  T2 --> T3["Employee updates status<br/>pending, in-progress, completed"]
+  T2 --> T4["Comments by both sides"]
+  T3 --> T5["Admin sees progress on task board"]
+
+  D1["Employee daily work report<br/>draft and submit"] --> D2["Admin reads Daily Work Reports"]
+  D2 --> D3["Admin can edit a report"]
+
+  R1["Attendance Reports<br/>present, absent, half-day, late, averages"] --> R2["Admin Reports page"]
+  R3["Attendance Master<br/>day-by-day grid with status and checkout edits"] --> R2
+  D2 --> R2

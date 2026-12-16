@@ -1,0 +1,36 @@
+flowchart TD
+  subgraph Setup["Admin setup"]
+    LT["Create leave template<br/>allocation, carry-forward, paid, document, auto-approve"]
+    LA["Assign template to employees"]
+    HT["Create holiday template<br/>fixed or floating, per year"]
+    HA["Assign holiday template to employees"]
+  end
+  LT --> LA
+  HT --> HA
+
+  subgraph Leave["Leave request"]
+    R1["Employee requests leave<br/>template leave or special leave"]
+    R2{"Template auto-approve?"}
+    R3["Approved immediately<br/>balance deducted"]
+    R4["Pending"]
+    R5{"Admin decision"}
+    R6["Approved<br/>attendance synced as leave"]
+    R7["Rejected"]
+  end
+  LA --> R1
+  R1 --> R2
+  R2 -->|"Yes"| R3
+  R2 -->|"No"| R4 --> R5
+  R5 -->|"Approve"| R6
+  R5 -->|"Reject"| R7
+
+  subgraph Hol["Holiday credits"]
+    H1["Fixed: holiday on set dates"]
+    H2["Floating: employee gets credits"]
+    H3["Employee redeems a credit for a date"]
+    H4["Cancel redemption if payroll not locked"]
+    H5["Unused credits expire at year end<br/>daily 00:05 IST job"]
+  end
+  HA --> H1
+  HA --> H2 --> H3 --> H4
+  H2 --> H5

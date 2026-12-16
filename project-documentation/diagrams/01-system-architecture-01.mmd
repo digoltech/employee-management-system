@@ -1,0 +1,30 @@
+flowchart TB
+  subgraph Clients
+    A["Admin browser"]
+    E["Employee browser"]
+    M["Employee phone<br/>(mobile check-in page)"]
+  end
+  subgraph Frontend["Frontend: React + Vite + Tailwind (Vercel)"]
+    R["React Router<br/>ProtectedRoute by role"]
+    AC["authContext<br/>token, role, profile-complete flag"]
+  end
+  subgraph Backend["Backend: Express API /api/v1 (VPS)"]
+    MW["helmet, mongo-sanitize, hpp,<br/>rate limits, CORS"]
+    AU["verifyToken then checkRole"]
+    CT["Controllers (17 route groups)"]
+    SV["Services and utils<br/>payroll engine, attendance policy,<br/>holiday credits, evidence"]
+    CR["Scheduled jobs<br/>node-cron, IST"]
+  end
+  DB[("MongoDB<br/>33 models")]
+  FS[("Private selfie storage<br/>ATTENDANCE_STORAGE_DIR")]
+  SM["SMTP email<br/>OTP, payslips"]
+
+  A --> R
+  E --> R
+  M --> R
+  R --> AC
+  R -->|"REST + JWT"| MW --> AU --> CT --> SV
+  SV --> DB
+  SV --> FS
+  SV --> SM
+  CR --> SV

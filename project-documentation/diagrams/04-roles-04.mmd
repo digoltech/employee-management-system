@@ -1,0 +1,8 @@
+flowchart LR
+  R["Request"] --> T{"Valid access token?"}
+  T -->|"No"| X1["401"]
+  T -->|"Yes"| C{"Role in checkRole list?"}
+  C -->|"No"| X2["403 Access denied"]
+  C -->|"Yes"| O{"Own-data check<br/>in some controllers"}
+  O -->|"Fails"| X3["403"]
+  O -->|"Passes"| OK["Handler runs"]

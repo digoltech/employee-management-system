@@ -1,0 +1,23 @@
+flowchart TD
+  S(["Employee starts work day"]) --> D{"On a desktop?"}
+  D -->|"Yes"| Q["Desktop issues a QR<br/>POST /attendance/mobile-handoff"]
+  Q --> P["Phone opens /mobile-check-in with a short-lived token"]
+  D -->|"No, on phone"| P2["Phone page, signed in"]
+  P --> CS["Create capture session"]
+  P2 --> CS
+  CS --> CAM["Fresh camera selfie + GPS location"]
+  CAM --> CI["POST /attendance/checkin"]
+  CI --> VAL{"Session valid, not already<br/>checked in today, eligible?"}
+  VAL -->|"No"| REJ["Rejected: expired session,<br/>duplicate, or inactive"]
+  VAL -->|"Yes"| LATE{"After check-in time + grace?"}
+  LATE -->|"Yes"| LC["Marked late<br/>LateCheckIn record created"]
+  LATE -->|"No"| ON["On time"]
+  LC --> WORK
+  ON --> WORK["Working: status Checked In"]
+  WORK --> RC["Start recess then end recess<br/>break minutes tracked"]
+  RC --> WORK
+  WORK --> CO["POST /attendance/checkout"]
+  CO --> CALC["Working minutes calculated<br/>full day, half day or short day"]
+  CALC --> DR["Employee writes Daily Work Report"]
+  CALC --> PAY["Credit used by payroll"]
+  CI -.->|"saved photo expires after 90 days"| CLN["Hourly cleanup job"]

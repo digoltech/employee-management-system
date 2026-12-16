@@ -1,0 +1,31 @@
+flowchart TD
+  L["Log in with email or employee code"] --> PC{"Profile complete?"}
+  PC -->|"No"| PF["Settings / Profile<br/>personal, professional, bank, identification"]
+  PF --> H
+  PC -->|"Yes"| H["Home<br/>today's status, quick actions"]
+
+  H --> AT["Attendance"]
+  AT --> AT1["Check in<br/>selfie + GPS, or scan QR on phone"]
+  AT1 --> AT2["Recess start and end"]
+  AT2 --> AT3["Check out"]
+  AT3 --> DW["Daily Work<br/>write and submit report"]
+
+  H --> HI["History<br/>monthly attendance"]
+  HI --> HI1["See late, half day, absent"]
+  HI1 --> HI2["Request a correction"]
+  HI2 --> HI3["Track pending, approved,<br/>rejected, withdraw"]
+  HI1 --> HI4["View photo evidence and audit trail"]
+
+  H --> LV["Leaves"]
+  LV --> LV1["See template and balance"]
+  LV1 --> LV2["Apply for leave<br/>optional document"]
+  LV2 --> LV3["Auto-approved or wait for admin"]
+
+  H --> HO["Holidays"]
+  HO --> HO1["Timeline of fixed holidays"]
+  HO1 --> HO2["Redeem or cancel floating credit"]
+
+  H --> TK["Tasks"]
+  TK --> TK1["Open task, update status, comment"]
+
+  H --> ST["Settings<br/>edit profile, theme"]
