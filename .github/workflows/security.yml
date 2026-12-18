@@ -56,9 +56,10 @@ jobs:
                           dest.parent.mkdir(exist_ok=True)
                           dest.write_bytes(subprocess.check_output(["git", "show", blob]))
                   report = json.loads(subprocess.check_output([
-                      "docker", "run", "--rm", "-v", folder + ":/repo:ro",
-                      "-v", cache + ":/root/.cache", "aquasec/trivy:0.77.0",
-                      "fs", "--scanners", "vuln", "--severity", "HIGH,CRITICAL",
+                      "docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
+                      "-v", folder + ":/repo:ro",
+                      "-v", cache + ":/cache", "aquasec/trivy:0.77.0",
+                      "fs", "--cache-dir", "/cache", "--scanners", "vuln", "--severity", "HIGH,CRITICAL",
                       "--include-dev-deps", "--format", "json", "/repo"
                   ]))
                   if not report.get("Results"):
