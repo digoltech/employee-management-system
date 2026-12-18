@@ -1,4 +1,32 @@
-# 3. Modules and Features
+# Employee Management System | Modules and features
+
+## Verification by module
+
+18 December 2026 · Bun passed **38 frontend tests in 15 files** and **18 backend tests in 6 files**. The backend used isolated MongoDB 8.0.11 instances including replica sets. Chromium rendered both attendance fixtures. Switching the corrections fixture from employee to admin exposed the review filters. Its calls are mocked.
+
+Each passing entry covers only the stated scenario. Code-reviewed entries still need a runtime check. No live payroll, camera upload or employee account was used.
+
+| Module | Frontend | Backend |
+|---|---|---|
+| 01 · Authentication | Passed · landing content | Code-reviewed |
+| 02 · Employees | Passed · profile validation | Passed · profile validation |
+| 03 · Roles | Code-reviewed | Code-reviewed |
+| 04 · Attendance | Passed · history and selfie helpers | Passed · absence rules and checkout |
+| 05 · Mobile check-in | Selfie fixture only | Code-reviewed |
+| 06 · Corrections | Passed · component and role switch | Passed · approval and deletion scope |
+| 07 · Summary | Passed · summary cells | Code-reviewed |
+| 08 · Late check-in | Code-reviewed | Code-reviewed |
+| 09 · Daily reports | Code-reviewed | Passed · draft and submit |
+| 10 · Leave | Code-reviewed | Passed · payroll offset only |
+| 11 · Templates | Code-reviewed | Code-reviewed |
+| 12 · Holidays | Passed · timeline | Passed · absent-day exclusion |
+| 13 · Salary | Passed · salary filters | Code-reviewed |
+| 14 · Payroll | Passed · arithmetic and table | Passed · paid record and overtime rules |
+| 15 · Loans | Code-reviewed | Code-reviewed |
+| 16 · Allowances | Code-reviewed | Code-reviewed |
+| 17 · Tasks | Code-reviewed | Code-reviewed |
+| 18 · Reports | Code-reviewed | Code-reviewed |
+| 19 · Settings | Code-reviewed | Code-reviewed |
 
 The system has **19 modules**. Each one lists its purpose, features, users, screens, and a short technical appendix (API base path, models, services). All API paths start with `/api/v1`.
 

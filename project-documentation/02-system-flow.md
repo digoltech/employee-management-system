@@ -1,4 +1,4 @@
-# 2. System Flow
+# Employee Management System | System flow
 
 How the Employee Management System (EMS, branded "OneBranding") works end to end, step by step. For the technical layout (servers, layers, data, jobs) see the System Architecture document. Every diagram here was derived from the code in `EMS/backend` and `EMS/frontend`.
 

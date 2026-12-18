@@ -1,4 +1,4 @@
-# 1. System Architecture
+# Employee Management System | System architecture
 
 The technical layout of the Employee Management System (EMS, branded "OneBranding"): what it is built with, how the parts connect, where data lives, how it is secured and how it is deployed. For step-by-step business flows see the System Flow document.
 
