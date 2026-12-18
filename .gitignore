@@ -87,7 +87,6 @@ docker-compose.yml
 *.key
 
 # Ignore CI/CD pipeline files (GitHub Actions, Jenkins, etc.)
-.github/workflows/*.yml
 .circleci/
 .travis.yml
 .gitlab-ci.yml
@@ -96,3 +95,18 @@ data/attendance/selfie/.gitignore
 data/*
 
 
+
+# Local developer state
+node_modules/
+.env
+.env.*
+!.env.example
+!.env.*.example
+.kilo/worktrees/
+coverage/
+*.tsbuildinfo
+*.log
+*.pem
+*.p12
+*.jks
+*.keystore

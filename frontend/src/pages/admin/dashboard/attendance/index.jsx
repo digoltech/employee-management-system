@@ -1,12 +1,5 @@
-/* eslint-disable import/order */
 import { addDays, format, parseISO, subDays } from 'date-fns';
-import {
-  Calendar,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Loader2,
-} from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Clock, Loader2 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 
@@ -17,6 +10,7 @@ import AttendanceSummaryCells from '../../../../components/attendanceSummaryCell
 import LocationMap from '../../../../components/locationMap';
 import Header from '../../../../components/pageHeader';
 import useEnsureUrlDefaults from '../../../../hooks/useEnsureUrlDefaults';
+import { useEventCallback } from '../../../../hooks/useEventCallback';
 import useUrlState from '../../../../hooks/useUrlState';
 import useVisibleInterval from '../../../../hooks/useVisibleInterval';
 import fetchDeduplicated from '../../../../utils/fetchDeduplicated';
@@ -44,8 +38,13 @@ const ATTENDANCE_VIEWS = [
 const AdminAttendance = () => {
   useEnsureUrlDefaults({ tab: DEFAULT_ATTENDANCE_TAB, date: format(new Date(), DATE_FORMAT) });
   const [attendanceData, setAttendanceData] = useState([]);
-  const [attendanceTab, setAttendanceTab] = useUrlState('tab', DEFAULT_ATTENDANCE_TAB, { validate: value => ATTENDANCE_VIEWS.some(([id]) => id === value) });
-  const [dateString, setDateString] = useUrlState('date', format(new Date(), DATE_FORMAT), { validate: value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(parseISO(value).getTime()) });
+  const [attendanceTab, setAttendanceTab] = useUrlState('tab', DEFAULT_ATTENDANCE_TAB, {
+    validate: value => ATTENDANCE_VIEWS.some(([id]) => id === value),
+  });
+  const [dateString, setDateString] = useUrlState('date', format(new Date(), DATE_FORMAT), {
+    validate: value =>
+      /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(parseISO(value).getTime()),
+  });
   const selectedDate = parseISO(dateString);
   const setSelectedDate = date => setDateString(format(date, DATE_FORMAT));
   const [loading, setLoading] = useState(false);
@@ -107,14 +106,17 @@ const AdminAttendance = () => {
   }, [dateString]);
 
   // Listen for global attendance updates (dispatched after quick actions elsewhere)
+  const fetchAttendanceSummaryEvent = useEventCallback((...args) =>
+    fetchAttendanceSummary(...args)
+  );
   useEffect(() => {
     const handler = () => {
       // Always refresh the current view when an attendance update occurs elsewhere
-      fetchAttendanceSummary(selectedDate);
+      fetchAttendanceSummaryEvent(selectedDate);
     };
     window.addEventListener('attendanceUpdated', handler);
     return () => window.removeEventListener('attendanceUpdated', handler);
-  }, [selectedDate]);
+  }, [selectedDate, fetchAttendanceSummaryEvent]);
 
   const getLocationLabel = type => {
     const labels = {
@@ -189,7 +191,9 @@ const AdminAttendance = () => {
                     <span>{format(selectedDate, 'EEEE')}</span>
                     <span aria-hidden="true">·</span>
                     <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="font-mono"><LiveClock /></span>
+                    <span className="font-mono">
+                      <LiveClock />
+                    </span>
                   </p>
                 </div>
               </div>
@@ -201,27 +205,57 @@ const AdminAttendance = () => {
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-border p-4 dark:border-dark-border">
             <div className="flex items-center gap-2">
-              <button onClick={handlePrevDay} className="rounded-lg p-2 hover:bg-light-bg dark:hover:bg-dark-bg" aria-label="Previous day"><ChevronLeft className="h-5 w-5" /></button>
-              <input type="date" aria-label="Attendance date" value={format(selectedDate, DATE_FORMAT)}
+              <button
+                onClick={handlePrevDay}
+                className="rounded-lg p-2 hover:bg-light-bg dark:hover:bg-dark-bg"
+                aria-label="Previous day"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <input
+                type="date"
+                aria-label="Attendance date"
+                value={format(selectedDate, DATE_FORMAT)}
                 onChange={event => {
                   const newDate = parseISO(event.target.value);
                   if (Number.isNaN(newDate.getTime())) return;
                   setSelectedDate(newDate);
                 }}
-                className="rounded-lg border border-light-border bg-light-bg px-3 py-2 text-sm text-light-text dark:border-dark-border dark:bg-dark-bg dark:text-dark-text" />
-              <button onClick={handleNextDay} className="rounded-lg p-2 hover:bg-light-bg dark:hover:bg-dark-bg" aria-label="Next day"><ChevronRight className="h-5 w-5" /></button>
+                className="rounded-lg border border-light-border bg-light-bg px-3 py-2 text-sm text-light-text dark:border-dark-border dark:bg-dark-bg dark:text-dark-text"
+              />
+              <button
+                onClick={handleNextDay}
+                className="rounded-lg p-2 hover:bg-light-bg dark:hover:bg-dark-bg"
+                aria-label="Next day"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
             </div>
-            <button type="button" onClick={() => fetchAttendanceSummary(selectedDate)}
-              className="inline-flex items-center gap-2 rounded-lg border border-primary px-3 py-2 text-sm font-medium text-primary" aria-label="Refresh attendance data">
+            <button
+              type="button"
+              onClick={() => fetchAttendanceSummary(selectedDate)}
+              className="inline-flex items-center gap-2 rounded-lg border border-primary px-3 py-2 text-sm font-medium text-primary"
+              aria-label="Refresh attendance data"
+            >
               <Clock className="h-4 w-4" /> Refresh
             </button>
           </div>
-          <div className="flex gap-1 overflow-x-auto border-b border-light-border px-4 pt-2 dark:border-dark-border" role="tablist" aria-label="Attendance views">
+          <div
+            className="flex gap-1 overflow-x-auto border-b border-light-border px-4 pt-2 dark:border-dark-border"
+            role="tablist"
+            aria-label="Attendance views"
+          >
             {ATTENDANCE_VIEWS.map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={attendanceTab === id}
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={attendanceTab === id}
                 onClick={() => setAttendanceTab(id)}
-                className={`shrink-0 whitespace-nowrap rounded-t-lg px-4 py-3 text-sm font-medium transition-colors ${attendanceTab === id ? 'border-b-2 border-primary bg-primary/10 text-primary' : 'text-light-text/70 hover:bg-light-bg dark:text-dark-text/70 dark:hover:bg-dark-bg'}`}>
-                {label}{id === 'corrections' ? <CorrectionPendingBadge /> : null}
+                className={`shrink-0 whitespace-nowrap rounded-t-lg px-4 py-3 text-sm font-medium transition-colors ${attendanceTab === id ? 'border-b-2 border-primary bg-primary/10 text-primary' : 'text-light-text/70 hover:bg-light-bg dark:text-dark-text/70 dark:hover:bg-dark-bg'}`}
+              >
+                {label}
+                {id === 'corrections' ? <CorrectionPendingBadge /> : null}
               </button>
             ))}
           </div>
@@ -249,7 +283,9 @@ const AdminAttendance = () => {
                         <th className="px-4 py-3 text-left font-semibold">Day & status</th>
                         <th className="px-4 py-3 text-left font-semibold">Check-in data</th>
                         <th className="px-4 py-3 text-left font-semibold">Breaks</th>
-                        <th className="px-4 py-3 text-left font-semibold">Checkout & worked time</th>
+                        <th className="px-4 py-3 text-left font-semibold">
+                          Checkout & worked time
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-light-border dark:divide-dark-border">
@@ -294,11 +330,19 @@ const AdminAttendance = () => {
           </div>
           {attendanceTab !== DEFAULT_ATTENDANCE_TAB && attendanceTab !== 'corrections' ? (
             <div role="tabpanel" className="p-4">
-              {attendanceTab === 'present' && <PresentEmployees startDate={selectedDate} endDate={selectedDate} />}
+              {attendanceTab === 'present' && (
+                <PresentEmployees startDate={selectedDate} endDate={selectedDate} />
+              )}
               {attendanceTab === 'checked-in' && <CheckedInEmployees selectedDate={selectedDate} />}
-              {attendanceTab === 'checked-out' && <CheckedOutEmployees selectedDate={selectedDate} />}
-              {attendanceTab === 'absent' && <AbsentEmployees startDate={selectedDate} endDate={selectedDate} />}
-              {attendanceTab === 'half-day' && <HalfDayEmployees startDate={selectedDate} endDate={selectedDate} />}
+              {attendanceTab === 'checked-out' && (
+                <CheckedOutEmployees selectedDate={selectedDate} />
+              )}
+              {attendanceTab === 'absent' && (
+                <AbsentEmployees startDate={selectedDate} endDate={selectedDate} />
+              )}
+              {attendanceTab === 'half-day' && (
+                <HalfDayEmployees startDate={selectedDate} endDate={selectedDate} />
+              )}
               {attendanceTab === 'holiday' && <HolidayEmployees selectedDate={selectedDate} />}
             </div>
           ) : null}

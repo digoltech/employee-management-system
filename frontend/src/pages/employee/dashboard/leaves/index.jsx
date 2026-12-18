@@ -17,6 +17,7 @@ import React, { useEffect, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 
 import Header from '../../../../components/pageHeader';
+import { useEventCallback } from '../../../../hooks/useEventCallback';
 import useUrlState from '../../../../hooks/useUrlState';
 
 const Leaves = () => {
@@ -37,7 +38,9 @@ const Leaves = () => {
   });
   const [leaveRequests, setLeaveRequests] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [sortOption, setSortOption] = useUrlState('sort', 'latest', { validate: value => ['latest', 'oldest', 'approved'].includes(value) });
+  const [sortOption, setSortOption] = useUrlState('sort', 'latest', {
+    validate: value => ['latest', 'oldest', 'approved'].includes(value),
+  });
 
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -195,10 +198,12 @@ const Leaves = () => {
     </div>
   );
 
+  const fetchAssignedTemplateEvent = useEventCallback((...args) => fetchAssignedTemplate(...args));
+  const fetchUserLeavesEvent = useEventCallback((...args) => fetchUserLeaves(...args));
   useEffect(() => {
-    fetchUserLeaves();
-    fetchAssignedTemplate();
-  }, []);
+    fetchUserLeavesEvent();
+    fetchAssignedTemplateEvent();
+  }, [fetchAssignedTemplateEvent, fetchUserLeavesEvent]);
 
   useEffect(() => {
     if (assignedTemplates.length > 0 && requestMode === 'template') {

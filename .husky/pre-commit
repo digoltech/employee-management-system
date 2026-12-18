@@ -1,1 +1,1 @@
-bun lint-all.js
+node_modules/.bin/lint-staged --config .lintstagedrc.json

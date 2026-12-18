@@ -12,20 +12,11 @@
     "install-client": "bun install --cwd frontend --frozen-lockfile",
     "build-client": "bun run --cwd frontend build",
     "start-client": "bun run --cwd frontend dev",
-    "lint-all": "bun lint-all.js",
+    "lint-all": "node scripts/verify.cjs --lint",
     "prepare": "husky",
-    "commit-force": "HUSKY=0 git commit -m",
-    "push-force": "HUSKY=0 git push"
-  },
-  "lint-staged": {
-    "backend/**/*.js": [
-      "bun run --cwd backend lint",
-      "bun run --cwd backend format"
-    ],
-    "frontend/**/*.js": [
-      "bun run --cwd frontend lint",
-      "bun run --cwd frontend format"
-    ]
+    "check:staged": "lint-staged",
+    "check:push": "bun run --cwd frontend test && bun run --cwd backend test",
+    "verify": "node scripts/verify.cjs"
   },
   "keywords": [],
   "author": "Rahil Vahora",
@@ -35,13 +26,11 @@
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",
     "@commitlint/config-conventional": "^19.8.1",
-    "boxen": "^8.0.1",
-    "chalk": "^5.4.1",
     "concurrently": "^9.1.2",
-    "figlet": "^1.8.1",
     "husky": "^9.1.7",
     "lint-staged": "^15.5.2",
-    "ora": "^8.2.0",
-    "ts-api-utils": "^2.5.0"
-  }
+    "ts-api-utils": "^2.5.0",
+    "prettier": "^3.5.3"
+  },
+  "private": true
 }

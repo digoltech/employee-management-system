@@ -1,0 +1,37 @@
+name: Feature request
+description: Propose a user-facing improvement
+labels: ["feature"]
+body:
+  - type: markdown
+    attributes:
+      value: "Use invented examples only. Follow SECURITY.md for vulnerabilities."
+  - type: textarea
+    id: item0
+    attributes:
+      label: Who needs this and why
+    validations:
+      required: true
+  - type: textarea
+    id: item1
+    attributes:
+      label: Proposed behavior and boundaries
+    validations:
+      required: true
+  - type: textarea
+    id: item2
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+  - type: textarea
+    id: item3
+    attributes:
+      label: Acceptance criteria
+    validations:
+      required: true
+  - type: textarea
+    id: item4
+    attributes:
+      label: How to test
+    validations:
+      required: true

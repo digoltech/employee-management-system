@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+
+import { useEventCallback } from '../hooks/useEventCallback';
 // Create AuthContext
 const AuthContext = createContext();
 
@@ -84,6 +86,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   // Check authentication on mount and update when login/logout happens
+  const loginEvent = useEventCallback((...args) => login(...args));
   useEffect(() => {
     const checkAuth = async () => {
       let token = localStorage.getItem('token');
@@ -97,7 +100,7 @@ export const AuthProvider = ({ children }) => {
         const role = localStorage.getItem('role');
         const _id = localStorage.getItem('_id');
         const email = localStorage.getItem('email');
-        login(token, role, _id, email);
+        loginEvent(token, role, _id, email);
 
         setIsAuthenticated(true);
         setUserRole(role);
@@ -108,7 +111,7 @@ export const AuthProvider = ({ children }) => {
       }
     };
     checkAuth();
-  }, []);
+  }, [loginEvent]);
 
   const login = (token, role, _id, email) => {
     if (_id !== userId || role !== userRole) {

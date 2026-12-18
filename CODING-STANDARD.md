@@ -1,110 +1,26 @@
-### ✅ **Coding Standards and Guidelines**
+# Engineering standards for Employee Management System
 
-This document outlines the coding standards and guidelines for both frontend and backend development in our project. Adhering to these standards will ensure consistency, readability, and maintainability of the codebase.
+The Vite React client in frontend/src calls the Express API in backend/src. Routes run authentication, role and input checks before controllers access MongoDB. Attendance photos belong in private storage outside the checkout. Corrections require replica-set transactions. Test date boundaries and rejected role changes.
 
-## ✅ **Frontend Coding Standards**
+## Implementation
 
-### **Naming Conventions:**
+- Use descriptive camelCase variables and functions, PascalCase React components and types, and UPPER_SNAKE_CASE environment keys. Match neighboring module filenames and existing persisted names.
+- Keep parsing, permissions, business logic and persistence distinct. Reuse an existing module before adding another abstraction. Keep the established import and module conventions.
+- Use const by default, explicit returns and small async functions. Handle failed promises and forward errors to centralized middleware.
+- Use ESLint and Prettier from the relevant package. Run its local Prettier with --write only on your files, then inspect the diff. Avoid mass formatting.
+- Explain non-obvious constraints with a short comment. Remove debug output. Keep generated files out of source unless the project tracks them deliberately.
 
-* **React Components:** Use PascalCase (e.g., `UserProfile.jsx`)
-* **Utility files:** Use camelCase (e.g., `formatDate.js`)
-* **Constants:** Use `UPPER_SNAKE_CASE`
-* **Variables & Functions:** Use camelCase
-* **CSS classes:** Use kebab-case (e.g., `main-container`)
+## User interface
 
----
+Use functional components, stable keys, unconditional hooks and effect cleanup. Derive state when possible. Handle loading, empty, failed and retry states. Prevent duplicate submission. Provide meaningful labels, focus order, contrast and accessible error feedback.
+Test narrow widths and keyboard-only use. Prefer semantic HTML and visible focus. Check existing components before introducing a new pattern.
 
-### **Frontend File Structure:**
+## Trust and data
 
-```
-src/
-├── components/       # Reusable UI components
-│   └── Button/       # Component folder
-│       ├── index.js  # Main export
-│       ├── Button.jsx # Component implementation
-│       └── Button.test.js # Tests
-├── pages/            # Page components (e.g., Home.jsx, Dashboard.jsx)
-├── context/          # React contexts
-├── hooks/            # Custom hooks (e.g., useAuth.js)
-├── utils/            # Utility functions (e.g., dateUtils.js)
-├── services/         # API services (e.g., api.js, authService.js)
-├── assets/           # Static assets (images, fonts, etc.)
-└── styles/           # Global styles (e.g., main.css, variables.scss)
-```
+Authenticate on the server, validate every untrusted field, authorize the role and the specific record, and return only permitted fields. Never rely on hidden buttons. Preserve API status and payload contracts. Use bounded pagination with deterministic ordering. Do not leak stack traces, credentials or personal records.
 
----
+Review query plans before adding indexes. Apply schema changes to disposable databases first. Describe compatibility, backfill and rollback. Use a transaction for changes that must succeed together. Keep credentials server-side and avoid sending private data to analytics.
 
-### ✅ **Backend Coding Standards**
+## Review evidence
 
-### **Naming Conventions:**
-
-* **Controllers:** Use camelCase and end with `Controller.js` (e.g., `userController.js`)
-* **Models:** Use PascalCase and singular form (e.g., `User.js`)
-* **Routes:** Use kebab-case (e.g., `user-routes.js`)
-* **Services/Helpers:** Use camelCase (e.g., `authService.js`, `dateHelper.js`)
-* **Environment Variables:** Use `UPPER_SNAKE_CASE`
-
----
-
-### **Backend File Structure:**
-
-```
-backend/
-├── config/           # Environment variables, database connections
-│   └── db.js
-├── controllers/      # Request handlers
-│   └── userController.js
-├── middleware/       # Middleware functions (e.g., auth.js)
-├── models/           # Database schemas (e.g., userSchema.js)
-├── routes/           # API routes (e.g., userRoutes.js)
-├── services/         # Business logic (e.g., authService.js)
-├── utils/            # Utility functions (e.g., jwtHelper.js)
-├── validations/      # Request validation (e.g., userValidation.js)
-├── tests/            # Unit and integration tests
-│   └── user.test.js
-├── server.js         # Entry point
-└── .env              # Environment variables
-```
-
----
-
-### ✅ **Backend Code Review Checklist:**
-
-* [ ] Code follows naming conventions
-* [ ] No ESLint warnings
-* [ ] Environment variables are used securely
-* [ ] No hardcoded secrets or sensitive data
-* [ ] Error handling is implemented properly
-* [ ] API response structure is consistent
-* [ ] Controllers are modular and not overloaded
-* [ ] Services contain business logic only
-* [ ] Validation is implemented for all routes
-* [ ] No unused imports
-* [ ] No `console.log` statements in production code
-* [ ] Tests cover major functions and endpoints
-
----
-
-### ✅ **Common Practices Across Both Frontend and Backend:**
-
-* **Git Commits:** Follow Conventional Commit Messages (e.g., `feat(auth): implement JWT authentication`)
-* **Documentation:** Ensure JSDoc comments are added for functions, classes, and endpoints
-* **Error Handling:** Use centralized error handling middleware
-* **Code Formatting:** Use Prettier for consistent formatting
-* **Code Linting:** Run ESLint before each commit using Husky pre-commit hooks
-* **Testing:** Write unit tests for all new features and bug fixes
-* **Version Control:** Use branches for features, bug fixes, and releases
-* **Pull Requests:** Ensure PRs are reviewed by at least one other developer before merging
-* **Continuous Integration:** Use CI/CD pipelines for automated testing and deployment
-* **Security:** Regularly update dependencies and use tools like Snyk for vulnerability scanning
-* **Performance:** Monitor performance and optimize code where necessary
-* **Accessibility:** Ensure web applications are accessible (e.g., using ARIA roles, semantic HTML)
-* **Responsive Design:** Ensure applications are responsive and work on various devices
-* **Internationalization:** Use libraries like i18next for multi-language support
-* **State Management:** Use Redux or Context API for state management in React applications
-* **API Documentation:** Use Swagger or Postman for API documentation
-* **Error Logging:** Use tools like Sentry for error tracking and logging
-* **Code Reviews:** Conduct regular code reviews to ensure quality and knowledge sharing
-* **Dependency Management:** Regularly review and update dependencies to avoid security vulnerabilities
-* **Branch Naming:** Use descriptive names for branches (e.g., `feature/user-authentication`, `bugfix/fix-login-issue`)
-* **Release Management:** Use semantic versioning for releases (e.g., v1.0.0)
+A fix needs a regression test. New behavior needs success, denial and invalid-input cases. Document changed commands, API responses, configuration and migration order in the same PR. Include measurements for performance claims.
