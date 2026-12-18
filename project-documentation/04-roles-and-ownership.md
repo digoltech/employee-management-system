@@ -1,4 +1,16 @@
-# 4. Roles: Features and Flows
+# Employee Management System | Roles and ownership
+
+## Responsibility and approval boundaries
+
+| Decision | Initiator | Accountable actor | Evidence and limits |
+|---|---|---|---|
+| Attendance correction | Employee with own punch | Admin reviews the latest attendance | Passed approval and owner/admin deletion checks. A correction leaves paid payroll unchanged. |
+| Daily report | Employee on a checked-in date | Employee submits, admin reviews work | Passed draft, edit and checkout submission checks. |
+| Leave | Employee | Admin reviews requests and configures rules | Payroll offset tested separately from approval UI. |
+| Salary and payroll | Admin | Admin calculates and records payment | Employees have no payroll administration workflow. |
+| Mobile check-in | Holder of a temporary QR link | Server validates token and attendance context | Browser fixture covers rendering only. |
+
+The custom role catalogue does not create another login hierarchy. Check the actual route guard and employee identifier on each API. The browser role switch used a fixture. It does not establish server authorization.
 
 The code enforces **two logged-in roles** (`admin`, `employee`) through `checkRole` on the API and `ProtectedRoute` in the app. A third actor, the **Public / Mobile** user, is not logged in. The custom `Role` module is not used for access control (see the Modules document, M3).
 
