@@ -23,7 +23,9 @@ import useUrlState from '../../../../hooks/useUrlState';
 const EmployeeTasks = () => {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [statusFilter, setStatusFilter] = useUrlState('status', 'all', { validate: value => ['all', 'pending', 'in-progress', 'completed', 'cancelled'].includes(value) });
+  const [statusFilter, setStatusFilter] = useUrlState('status', 'all', {
+    validate: value => ['all', 'pending', 'in-progress', 'completed', 'cancelled'].includes(value),
+  });
   const [searchQuery, setSearchQuery] = useUrlState('search', '', { replace: true });
   const [activeTask, setActiveTask] = useState(null);
   const [showCommentsModal, setShowCommentsModal] = useState(false);
@@ -48,7 +50,7 @@ const EmployeeTasks = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-    } catch (err) {
+    } catch {
       toast.error('Failed to download file.');
     }
   };
@@ -179,21 +181,6 @@ const EmployeeTasks = () => {
   };
 
   useEffect(() => () => stopTasksAutoScroll(), []);
-
-  const getStatusColor = status => {
-    switch (status) {
-      case 'completed':
-        return 'bg-success/20 text-success';
-      case 'in-progress':
-        return 'bg-info/20 text-info';
-      case 'pending':
-        return 'bg-warning/20 text-warning';
-      case 'cancelled':
-        return 'bg-danger/20 text-danger';
-      default:
-        return 'bg-light-bg/50 text-light-text';
-    }
-  };
 
   return (
     <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text">

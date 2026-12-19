@@ -4,6 +4,7 @@ import { toast, ToastContainer } from 'react-toastify';
 
 import DateDay from '../../../../../components/dateDay';
 import EmployeeDetails from '../../../../../components/employeeDetails';
+import { useEventCallback } from '../../../../../hooks/useEventCallback';
 
 const HolidayEmployees = ({ selectedDate }) => {
   const [holidayList, setHolidayList] = useState([]);
@@ -78,9 +79,10 @@ const HolidayEmployees = ({ selectedDate }) => {
     }
   };
 
+  const fetchHolidayListEvent = useEventCallback((...args) => fetchHolidayList(...args));
   useEffect(() => {
-    fetchHolidayList();
-  }, [selectedDate]);
+    fetchHolidayListEvent();
+  }, [selectedDate, fetchHolidayListEvent]);
 
   return (
     <div className="bg-light-card dark:bg-dark-card rounded-lg p-6 border border-light-border dark:border-dark-border shadow-lg">

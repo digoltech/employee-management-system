@@ -1,0 +1,91 @@
+name: Security
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "18 3 * * 1"
+permissions:
+  contents: read
+env:
+  HUSKY: "0"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan commits with redaction
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          range=HEAD
+          if [ -n "$BASE" ]; then range="$BASE..HEAD"; fi
+          docker run --rm -v "$PWD:/repo:ro" -w /repo zricethezav/gitleaks:v8.24.2 git --redact --no-banner --log-opts="$range" .
+  dependencies:
+    if: github.event_name == 'pull_request' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reject new high and critical dependency vulnerabilities
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        shell: python
+        run: |
+          import json, os, subprocess, tempfile
+          from pathlib import Path
+
+          # Compare the proposed merge against the base with one advisory database.
+          def scan(ref, cache):
+              with tempfile.TemporaryDirectory() as folder:
+                  for prefix in ("", "frontend/", "backend/"):
+                      for name in ("package.json", "package-lock.json", "bun.lock"):
+                          file = prefix + name
+                          blob = ref + ":" + file
+                          if subprocess.run(["git", "cat-file", "-e", blob], stderr=subprocess.DEVNULL).returncode:
+                              continue
+                          dest = Path(folder, file)
+                          dest.parent.mkdir(exist_ok=True)
+                          dest.write_bytes(subprocess.check_output(["git", "show", blob]))
+                  report = json.loads(subprocess.check_output([
+                      "docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
+                      "-v", folder + ":/repo:ro",
+                      "-v", cache + ":/cache", "aquasec/trivy:0.77.0",
+                      "fs", "--cache-dir", "/cache", "--scanners", "vuln", "--severity", "HIGH,CRITICAL",
+                      "--include-dev-deps", "--format", "json", "/repo"
+                  ]))
+                  if not report.get("Results"):
+                      raise RuntimeError("No lockfiles analyzed for " + ref)
+                  return {(r["Target"], v["PkgName"], v["VulnerabilityID"])
+                          for r in report["Results"] for v in r.get("Vulnerabilities", [])}
+
+          with tempfile.TemporaryDirectory() as cache:
+              before = scan(os.environ["BASE"], cache)
+              introduced = scan("HEAD", cache) - before
+              for finding in sorted(introduced):
+                  print(*finding)
+              if introduced:
+                  raise SystemExit("New high or critical vulnerabilities found")
+  codeql:
+    if: github.event_name != 'pull_request' && !github.event.repository.private
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@v4

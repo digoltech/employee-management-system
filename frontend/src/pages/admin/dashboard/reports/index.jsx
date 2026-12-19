@@ -20,6 +20,7 @@ import Modal from '../../../../components/Modal';
 import Header from '../../../../components/pageHeader';
 import { useAuth } from '../../../../context/authContext';
 import useEnsureUrlDefaults from '../../../../hooks/useEnsureUrlDefaults';
+import { useEventCallback } from '../../../../hooks/useEventCallback';
 import useUrlState from '../../../../hooks/useUrlState';
 import { getAttendanceHighlight } from '../../../../utils/attendanceHighlights';
 
@@ -31,6 +32,7 @@ const TAB_HOURLY = 'hourly';
 const TAB_ATTENDANCE_MASTER = 'attendance-master';
 
 // Common UI strings.
+const AMBER_BADGE = 'bg-amber-100 text-amber-700';
 const SHOWING_NO_RESULTS = 'Showing 0 results';
 
 const CHECKOUT_OPTIONS = Array.from({ length: 8 }, (_, index) => {
@@ -198,10 +200,21 @@ const AdminReports = () => {
   const adminEmail = auth?.email ?? 'Unknown';
   const [loading, setLoading] = useState(false);
   const [attendanceReport, setAttendanceReport] = useState([]);
-  const [selectedMonth, setSelectedMonth] = useUrlState('month', new Date().getMonth() + 1, { parse: Number, validate: value => Number.isInteger(value) && value >= 1 && value <= 12 });
-  const [selectedYear, setSelectedYear] = useUrlState('year', new Date().getFullYear(), { parse: Number, validate: value => Number.isInteger(value) && value >= 2000 && value <= 2100 });
-  const [dateFilterType, setDateFilterType] = useUrlState('dateMode', 'monthly', { validate: value => ['monthly', 'particular', 'custom'].includes(value) });
-  const [particularDate, setParticularDate] = useUrlState('date', new Date().toISOString().split('T')[0]);
+  const [selectedMonth, setSelectedMonth] = useUrlState('month', new Date().getMonth() + 1, {
+    parse: Number,
+    validate: value => Number.isInteger(value) && value >= 1 && value <= 12,
+  });
+  const [selectedYear, setSelectedYear] = useUrlState('year', new Date().getFullYear(), {
+    parse: Number,
+    validate: value => Number.isInteger(value) && value >= 2000 && value <= 2100,
+  });
+  const [dateFilterType, setDateFilterType] = useUrlState('dateMode', 'monthly', {
+    validate: value => ['monthly', 'particular', 'custom'].includes(value),
+  });
+  const [particularDate, setParticularDate] = useUrlState(
+    'date',
+    new Date().toISOString().split('T')[0]
+  );
   const [customStartDate, setCustomStartDate] = useUrlState('from', '');
   const [customEndDate, setCustomEndDate] = useUrlState('to', '');
   const [filterEmployee, setFilterEmployee] = useUrlState('employee', 'all');
@@ -216,33 +229,55 @@ const AdminReports = () => {
   const [selectedLogEntryKey, setSelectedLogEntryKey] = useState('');
   const [statusFilterOpen, setStatusFilterOpen] = useState(false);
   const [hiddenStatuses, setHiddenStatuses] = useUrlState('hideStatus', '');
-  const statusFilters = useMemo(() => Object.fromEntries(['full-day', 'half-day', 'leave', 'absent', 'holiday'].map(status => [status, !hiddenStatuses.split(',').includes(status)])), [hiddenStatuses]);
-  const setStatusFilters = updater => setHiddenStatuses(previous => {
-    const current = Object.fromEntries(['full-day', 'half-day', 'leave', 'absent', 'holiday'].map(status => [status, !previous.split(',').includes(status)]));
-    const updated = typeof updater === 'function' ? updater(current) : updater;
-    return Object.entries(updated).filter(([, shown]) => !shown).map(([status]) => status).join(',');
-  });
+  const statusFilters = useMemo(
+    () =>
+      Object.fromEntries(
+        ['full-day', 'half-day', 'leave', 'absent', 'holiday'].map(status => [
+          status,
+          !hiddenStatuses.split(',').includes(status),
+        ])
+      ),
+    [hiddenStatuses]
+  );
+  const setStatusFilters = updater =>
+    setHiddenStatuses(previous => {
+      const current = Object.fromEntries(
+        ['full-day', 'half-day', 'leave', 'absent', 'holiday'].map(status => [
+          status,
+          !previous.split(',').includes(status),
+        ])
+      );
+      const updated = typeof updater === 'function' ? updater(current) : updater;
+      return Object.entries(updated)
+        .filter(([, shown]) => !shown)
+        .map(([status]) => status)
+        .join(',');
+    });
   const [isLogPanelVisible, setIsLogPanelVisible] = useState(false);
-  const [attendanceMasterFromDate, setAttendanceMasterFromDate] = useUrlState('attendanceFrom', new Date().toISOString().split('T')[0]);
-  const [attendanceMasterToDate, setAttendanceMasterToDate] = useUrlState('attendanceTo', new Date().toISOString().split('T')[0]);
+  const [attendanceMasterFromDate, setAttendanceMasterFromDate] = useUrlState(
+    'attendanceFrom',
+    new Date().toISOString().split('T')[0]
+  );
+  const [attendanceMasterToDate, setAttendanceMasterToDate] = useUrlState(
+    'attendanceTo',
+    new Date().toISOString().split('T')[0]
+  );
   const attendanceMasterTableScrollRef = useRef(null);
   const attendanceMasterScrollIntervalRef = useRef(null);
   const attendanceTableScrollRef = useRef(null);
   const attendanceScrollIntervalRef = useRef(null);
-  const [commentDrafts, setCommentDrafts] = useState({});
   const [openReportModal, setOpenReportModal] = useState(false);
   const [modalReportId, setModalReportId] = useState('');
   const [modalSubject, setModalSubject] = useState('');
   const [modalBody, setModalBody] = useState('');
   const [modalAdminComment, setModalAdminComment] = useState('');
   const [modalSaving, setModalSaving] = useState(false);
-  const [savingCommentId, setSavingCommentId] = useState('');
+
   const [selectedCheckoutHour, setSelectedCheckoutHour] = useState(18); // Default to 6:00 PM
 
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
-  const authHeaders = {
-    Authorization: `Bearer ${localStorage.getItem('token')}`,
-  };
+  const token = localStorage.getItem('token');
+  const authHeaders = useMemo(() => ({ Authorization: 'Bearer ' + token }), [token]);
 
   const tabs = [
     { id: TAB_ATTENDANCE, label: 'Attendance' },
@@ -266,7 +301,7 @@ const AdminReports = () => {
       }
     };
     fetchEmployees();
-  }, []);
+  }, [BASE_URL, authHeaders]);
 
   // If an employee query param was provided but doesn't match any known
   // employee, fall back to "all" so the page still renders meaningful data.
@@ -280,17 +315,22 @@ const AdminReports = () => {
   }, [employees]);
 
   // Fetch data based on active tab
+  const fetchAttendanceMasterEvent = useEventCallback((...args) => fetchAttendanceMaster(...args));
+  const fetchAttendanceReportEvent = useEventCallback((...args) => fetchAttendanceReport(...args));
+  const fetchDailyReportsEvent = useEventCallback((...args) => fetchDailyReports(...args));
+  const fetchHourlyRecordsEvent = useEventCallback((...args) => fetchHourlyRecords(...args));
+  const fetchPunchRecordsEvent = useEventCallback((...args) => fetchPunchRecords(...args));
   useEffect(() => {
     if (tab === TAB_ATTENDANCE) {
-      fetchAttendanceReport();
+      fetchAttendanceReportEvent();
     } else if (tab === TAB_DAILY_PUNCH) {
-      fetchPunchRecords();
+      fetchPunchRecordsEvent();
     } else if (tab === TAB_DAILY_REPORT) {
-      fetchDailyReports();
+      fetchDailyReportsEvent();
     } else if (tab === TAB_HOURLY) {
-      fetchHourlyRecords();
+      fetchHourlyRecordsEvent();
     } else if (tab === TAB_ATTENDANCE_MASTER) {
-      fetchAttendanceMaster();
+      fetchAttendanceMasterEvent();
     }
   }, [
     tab,
@@ -303,6 +343,11 @@ const AdminReports = () => {
     customEndDate,
     attendanceMasterFromDate,
     attendanceMasterToDate,
+    fetchAttendanceMasterEvent,
+    fetchAttendanceReportEvent,
+    fetchDailyReportsEvent,
+    fetchHourlyRecordsEvent,
+    fetchPunchRecordsEvent,
   ]);
 
   const formatDateInput = date => {
@@ -331,12 +376,6 @@ const AdminReports = () => {
       startDate: formatDateInput(monthStart),
       endDate: formatDateInput(cappedEnd),
     };
-  };
-
-  const isRecordWithinRange = (recordDate, startDate, endDate) => {
-    if (!recordDate || !startDate || !endDate) return false;
-    const day = formatDateInput(new Date(recordDate));
-    return day >= startDate && day <= endDate;
   };
 
   const getEmployeeMeta = employeeId => {
@@ -464,50 +503,12 @@ const AdminReports = () => {
         const data = await response.json();
         const reports = data.reports || [];
         setDailyReports(reports);
-        setCommentDrafts(
-          reports.reduce((acc, report) => {
-            acc[report._id] = report.adminComment || '';
-            return acc;
-          }, {})
-        );
       }
     } catch (error) {
       console.error('Error fetching daily reports:', error);
       toast.error('Failed to load daily reports');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const updateAdminComment = async reportId => {
-    try {
-      setSavingCommentId(reportId);
-      const response = await fetch(`${BASE_URL}/daily-reports/admin/${reportId}`, {
-        method: 'PATCH',
-        headers: {
-          ...authHeaders,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          adminComment: commentDrafts[reportId] || '',
-        }),
-      });
-
-      if (!response.ok) throw new Error('Failed to update admin comment');
-
-      const data = await response.json();
-      const updated = data.dailyReport;
-      setDailyReports(prev =>
-        prev.map(report =>
-          report._id === reportId ? { ...report, adminComment: updated.adminComment } : report
-        )
-      );
-      toast.success('Admin comment updated');
-    } catch (error) {
-      console.error('Error updating admin comment:', error);
-      toast.error(error.message || 'Failed to update admin comment');
-    } finally {
-      setSavingCommentId('');
     }
   };
 
@@ -548,7 +549,6 @@ const AdminReports = () => {
       const data = await response.json();
       const updated = data.dailyReport;
       setDailyReports(prev => prev.map(r => (r._id === updated._id ? updated : r)));
-      setCommentDrafts(prev => ({ ...prev, [updated._id]: updated.adminComment || '' }));
       toast.success('Admin comment updated');
       setOpenReportModal(false);
     } catch (error) {
@@ -662,7 +662,7 @@ const AdminReports = () => {
             detail: { date: row.date, employeeId: row.employeeId },
           })
         );
-      } catch (e) {
+      } catch {
         // ignore in non-browser environments
       }
       try {
@@ -670,7 +670,7 @@ const AdminReports = () => {
           'attendanceUpdated',
           JSON.stringify({ ts: Date.now(), date: row.date, employeeId: row.employeeId })
         );
-      } catch (e) {
+      } catch {
         // ignore
       }
       toast.success('Attendance status updated');
@@ -715,7 +715,7 @@ const AdminReports = () => {
             detail: { date: row.date, employeeId: row.employeeId },
           })
         );
-      } catch (e) {
+      } catch {
         // ignore in non-browser environments
       }
       try {
@@ -723,7 +723,7 @@ const AdminReports = () => {
           'attendanceUpdated',
           JSON.stringify({ ts: Date.now(), date: row.date, employeeId: row.employeeId })
         );
-      } catch (e) {
+      } catch {
         // ignore
       }
       toast.success(
@@ -1834,7 +1834,7 @@ const AdminReports = () => {
 
   const getStatusVariant = status => {
     if (status === 'present') return 'bg-green-100 text-green-700';
-    if (status === 'half-day') return 'bg-amber-100 text-amber-700';
+    if (status === 'half-day') return AMBER_BADGE;
     if (status === 'checkout-pending') return 'bg-slate-100 text-slate-700';
     if (status === 'absent-early-checkout') return 'bg-orange-100 text-orange-700';
     if (status === 'absent') return 'bg-red-100 text-red-700';
@@ -2455,7 +2455,7 @@ const AdminReports = () => {
                             className={`px-2 py-1 rounded-full text-xs font-medium ${
                               record.checkInTime && record.checkOutTime
                                 ? 'bg-green-100 text-green-700'
-                                : 'bg-amber-100 text-amber-700'
+                                : AMBER_BADGE
                             }`}
                           >
                             {record.checkInTime && record.checkOutTime ? 'Complete' : 'Pending'}
@@ -2743,10 +2743,10 @@ const AdminReports = () => {
                           <span
                             className={`px-2 py-1 rounded-full text-xs font-medium ${
                               record.status === 'draft'
-                                ? 'bg-amber-100 text-amber-700'
+                                ? AMBER_BADGE
                                 : record.reportText && record.reportText !== 'N/A'
                                   ? 'bg-green-100 text-green-700'
-                                  : 'bg-amber-100 text-amber-700'
+                                  : AMBER_BADGE
                             }`}
                           >
                             {record.status === 'draft'
@@ -3095,7 +3095,7 @@ const AdminReports = () => {
                             className={`px-2 py-1 rounded-full text-xs font-medium ${
                               record.checkInTime && record.checkOutTime
                                 ? 'bg-green-100 text-green-700'
-                                : 'bg-amber-100 text-amber-700'
+                                : AMBER_BADGE
                             }`}
                           >
                             {record.checkInTime && record.checkOutTime ? 'Complete' : 'Incomplete'}

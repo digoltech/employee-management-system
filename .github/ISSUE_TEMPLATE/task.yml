@@ -1,0 +1,36 @@
+name: Intern task
+description: Define a reviewable assignment
+body:
+  - type: markdown
+    attributes:
+      value: "Use invented examples only. Follow SECURITY.md for vulnerabilities."
+  - type: textarea
+    id: item0
+    attributes:
+      label: Goal and relevant module
+    validations:
+      required: true
+  - type: textarea
+    id: item1
+    attributes:
+      label: In scope and exclusions
+    validations:
+      required: true
+  - type: textarea
+    id: item2
+    attributes:
+      label: Dependencies and reviewer
+    validations:
+      required: false
+  - type: textarea
+    id: item3
+    attributes:
+      label: Acceptance criteria
+    validations:
+      required: true
+  - type: textarea
+    id: item4
+    attributes:
+      label: How to test
+    validations:
+      required: true
