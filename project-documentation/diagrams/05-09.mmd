@@ -1,0 +1,8 @@
+flowchart TD
+  A["Checked in"] --> B["Start recess with location"]
+  B --> E["End recess with location"]
+  E --> W["Save meaningful daily report"]
+  A --> W
+  W --> C{"Check-out prerequisites satisfied?"}
+  C -->|No| W
+  C -->|Yes| S["Check out; calculate worked/break time and day credit"]

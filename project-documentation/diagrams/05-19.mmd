@@ -1,0 +1,7 @@
+flowchart LR
+  A["Admin salary profile"] --> F["Base salary, effective date and revision reason"]
+  F --> V{"Eligible employee and valid revision?"}
+  V -->|No| F
+  V -->|Yes| S["Save salary structure/history"]
+  S --> P["Generate/preview payslip"]
+  P --> E["Download/print or send email"]

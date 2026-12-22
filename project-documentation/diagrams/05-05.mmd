@@ -1,0 +1,8 @@
+flowchart TD
+  A["Employee profile and tabs"] --> E["Edit details or documents"]
+  E -->|Save| S["Validate and persist"]
+  E -->|Cancel| A
+  A --> R["Relieve employee"]
+  A --> D["Confirm delete"]
+  D --> Q["Mark deleting and disable login"]
+  Q --> C["Resumable dependent-data and photo cleanup"]

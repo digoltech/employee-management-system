@@ -1,0 +1,9 @@
+flowchart TD
+  A["Basic details"] --> B["Work assignment"]
+  B --> C["Compliance and contact"]
+  C --> P["Payroll setup"]
+  P --> R["Review and submit"]
+  R -->|Back/edit| B
+  R --> V{"Required fields valid?"}
+  V -->|No| A
+  V -->|Yes| S["Create employee and generated code"]

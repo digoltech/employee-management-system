@@ -1,0 +1,8 @@
+flowchart TD
+  A["Reviewed payroll period"] --> S{"Already paid?"}
+  S -->|Yes| L["Locked; inspect saved history"]
+  S -->|No| C["Process single or eligible batch"]
+  C --> U{"Requested status?"}
+  U -->|Unpaid/default| D["Save unpaid result"]
+  U -->|Paid| P["Save paid snapshot and salary link"]
+  P --> E["Payslip email and history"]

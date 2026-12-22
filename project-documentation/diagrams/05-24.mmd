@@ -1,0 +1,8 @@
+flowchart TD
+  A["Admin creates task and target"] --> V["Validate person/department/designation"]
+  V --> S["Save assignment"]
+  S --> E["Eligible employee opens own task"]
+  E --> U["Update permitted status"]
+  E --> C["Add comment"]
+  C --> R["Reload discussion"]
+  U --> R

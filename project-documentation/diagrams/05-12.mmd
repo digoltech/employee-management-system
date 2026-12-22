@@ -1,0 +1,6 @@
+flowchart LR
+  A["Choose date/month and employee scope"] --> Q["Load attendance and calendar context"]
+  Q --> R["Present, absent, half-day and holiday views"]
+  R --> D["Open proof/location/detail"]
+  D -->|Close / Back| R
+  R -->|Change filter| A

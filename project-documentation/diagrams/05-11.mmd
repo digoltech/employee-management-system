@@ -1,0 +1,7 @@
+flowchart LR
+  A["Open attendance row"] --> E["Inspect proof and audit"]
+  E --> F["Edit permitted times/status with reason"]
+  F --> V{"Current revision and valid day/time?"}
+  V -->|No| R["Refresh and correct"]
+  R --> F
+  V -->|Yes| S["Save mutation, new revision and audit"]
