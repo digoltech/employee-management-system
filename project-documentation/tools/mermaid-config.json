@@ -1,0 +1,19 @@
+{
+  "theme": "neutral",
+  "themeVariables": {
+    "fontFamily": "Arial, sans-serif",
+    "fontSize": "17px",
+    "primaryColor": "#e5eee6",
+    "primaryTextColor": "#19362e",
+    "lineColor": "#617567"
+  },
+  "flowchart": {
+    "htmlLabels": false,
+    "curve": "linear",
+    "useMaxWidth": true
+  },
+  "sequence": {
+    "useMaxWidth": true,
+    "wrap": true
+  }
+}

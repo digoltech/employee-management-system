@@ -1,0 +1,7 @@
+flowchart LR
+  A["Desktop issues QR handoff"] --> P["Phone opens token-scoped page"]
+  P --> V{"Token live and employee eligible?"}
+  V -->|No| N["Replace QR or restart on desktop"]
+  V -->|Yes| C["Fresh phone camera/GPS capture"]
+  C --> S["Submit and revalidate handoff"]
+  S --> D["Desktop status observes completion"]

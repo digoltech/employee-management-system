@@ -1,0 +1,6 @@
+flowchart LR
+  A["Choose month/year and employee scope"] --> R["Load preview or saved payroll"]
+  R --> B["Inspect attendance/leave/penalty/extras breakdown"]
+  B --> E["Correct source records or eligible month setting"]
+  E --> R
+  B --> P["Preview payslip with explicit unprocessed confirmation"]

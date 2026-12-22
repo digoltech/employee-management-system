@@ -1,0 +1,7 @@
+flowchart LR
+  A["Forgot-password email"] --> O["Receive and enter OTP"]
+  O --> V{"Valid unexpired OTP?"}
+  V -->|No| O
+  V -->|Yes| R["Time-limited reset authorization"]
+  R --> P["Set new password"]
+  P --> L["Return to login"]

@@ -1,0 +1,7 @@
+flowchart LR
+  A["Admin role records"] --> F["Name, description, permissions and active flag"]
+  F --> V{"Valid CRUD request?"}
+  V -->|No| F
+  V -->|Yes| S["Save role record"]
+  F -->|Cancel| A
+  S --> B["Operational guards still use admin/employee"]

@@ -1,0 +1,9 @@
+flowchart TD
+  A["Open selfie check-in"] --> C["Request capture session and camera/GPS"]
+  C --> V{"Permissions and fresh capture valid?"}
+  V -->|No| E["Explain blocked/stale evidence; retry capture"]
+  E --> C
+  V -->|Yes| P["Preview selfie and submit"]
+  P -->|Retake| C
+  P --> S["Persist one daily attendance record"]
+  S --> F["Durable follow-ups and status refresh"]

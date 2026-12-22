@@ -1,0 +1,6 @@
+flowchart LR
+  A["Saved check-in"] --> P["Compare predefined time and grace policy"]
+  P --> L["Record/update lateness follow-up"]
+  L --> R["Filter period and employee report"]
+  R --> D["Compute payroll-policy deduction"]
+  D --> B["Review payroll breakdown"]

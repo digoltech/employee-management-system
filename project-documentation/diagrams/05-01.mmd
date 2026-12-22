@@ -1,0 +1,8 @@
+flowchart TD
+  A["Email/code and password"] --> V{"Valid eligible account?"}
+  V -->|No| A
+  V -->|Yes| S["Access token and refresh cookie"]
+  S --> R["Role workspace and profile gate"]
+  R --> E{"Access token expires?"}
+  E -->|Refresh succeeds| R
+  E -->|Refresh fails / logout| L["Clear session and return to login"]

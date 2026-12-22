@@ -1,0 +1,7 @@
+flowchart LR
+  A["Admin reports and filters"] --> T["Attendance, daily-work or master tab"]
+  T --> R["Inspect row and employee/day context"]
+  R --> E["Authorized status/checkout/payroll-attendance action"]
+  E --> V["Validate reason, scope and current state"]
+  V --> S["Persist and reload report"]
+  R -->|Back/filter| A

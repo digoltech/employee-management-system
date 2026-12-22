@@ -1,0 +1,138 @@
+{
+  "project": "Employee Management System",
+  "generated_at_utc": "2026-12-21T14:08:31.962354+00:00",
+  "baseline_commit": "344edd27497aae8cc234b8c73b1add4711e42f6e",
+  "scope": "Current working tree, including existing uncommitted source edits",
+  "module_sections": 26,
+  "diagrams_rendered": 26,
+  "local_markdown_links_checked": 116,
+  "local_html_links_checked": 146,
+  "broken_links": [],
+  "broken_images": 0,
+  "html_horizontal_overflow_px": 0,
+  "pdf_pages": 29,
+  "pdf_sha256": "618e659c021b5b9640555941d8b1a87b0eddcd3227780fa76ea719d0c53e9b06",
+  "source_sha256": "143d86d96cace3bdff2600b059029586caf449b46075f4db34010daaae1298ed",
+  "pdf_text_outside_page_bounds": [],
+  "application_tests_rerun": false,
+  "production_verified": false,
+  "visual_review": {
+    "completed": true,
+    "coverage": "All 29 final pages inspected in contact sheets; representative complex flow inspected at higher resolution. Checked diagram-to-module matching, arrows, clipping, tables, page starts and footer placement.",
+    "pdf_pages_reviewed": [
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
+      22, 23, 24, 25, 26, 27, 28, 29
+    ],
+    "text_below_5pt": []
+  },
+  "diagram_sources_match_markdown": true,
+  "existing_application_changes_preserved": true,
+  "existing_tracked_documentation_preserved": true,
+  "exporter_python_compilation": "passed",
+  "module_inventory": [
+    {
+      "number": 1,
+      "title": "Login, refresh and logout"
+    },
+    {
+      "number": 2,
+      "title": "Forgotten password and OTP recovery"
+    },
+    {
+      "number": 3,
+      "title": "Workspace home, profile and navigation"
+    },
+    {
+      "number": 4,
+      "title": "Employee creation and onboarding draft"
+    },
+    {
+      "number": 5,
+      "title": "Employee profile, documents, relieve and deletion"
+    },
+    {
+      "number": 6,
+      "title": "Named roles CRUD and actual permission boundary"
+    },
+    {
+      "number": 7,
+      "title": "Camera/GPS check-in and proof"
+    },
+    {
+      "number": 8,
+      "title": "Desktop-to-phone QR check-in"
+    },
+    {
+      "number": 9,
+      "title": "Recess, daily-work prerequisite and check-out"
+    },
+    {
+      "number": 10,
+      "title": "Attendance correction request and review"
+    },
+    {
+      "number": 11,
+      "title": "Admin attendance edits, reasons and audit"
+    },
+    {
+      "number": 12,
+      "title": "Attendance history, summaries and absence classification"
+    },
+    {
+      "number": 13,
+      "title": "Late check-in and deduction visibility"
+    },
+    {
+      "number": 14,
+      "title": "Daily work reports, drafts and checkout submission"
+    },
+    {
+      "number": 15,
+      "title": "Leave application and approval"
+    },
+    {
+      "number": 16,
+      "title": "Leave templates and assignments"
+    },
+    {
+      "number": 17,
+      "title": "Fixed holidays, yearly templates and assignment"
+    },
+    {
+      "number": 18,
+      "title": "Floating holiday credit redemption and cancellation"
+    },
+    {
+      "number": 19,
+      "title": "Salary structure, revisions and payslips"
+    },
+    {
+      "number": 20,
+      "title": "Payroll preview, breakdown and month switches"
+    },
+    {
+      "number": 21,
+      "title": "Payroll processing, paid lock and history"
+    },
+    {
+      "number": 22,
+      "title": "Loans and advances"
+    },
+    {
+      "number": 23,
+      "title": "Extra allowances and attendance sync"
+    },
+    {
+      "number": 24,
+      "title": "Task allocation, employee status and comments"
+    },
+    {
+      "number": 25,
+      "title": "Reports and Attendance Master edits"
+    },
+    {
+      "number": 26,
+      "title": "Settings, theme and background recovery"
+    }
+  ]
+}

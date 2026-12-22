@@ -1,0 +1,8 @@
+flowchart TD
+  A["Own available holiday credit"] --> D["Choose target date"]
+  D --> V{"Ownership, calendar, expiry and payroll valid?"}
+  V -->|No| D
+  V -->|Yes| S["Redeem credit"]
+  S --> C{"Cancel redemption allowed?"}
+  C -->|Yes| R["Return eligible credit/calendar state"]
+  C -->|Locked/expired| E["Keep posted state; report error"]

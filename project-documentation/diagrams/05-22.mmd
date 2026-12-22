@@ -1,0 +1,7 @@
+flowchart LR
+  A["Admin employee finance context"] --> F["Loan/advance and installment terms"]
+  F --> V{"Valid employee, amounts and dates?"}
+  V -->|No| F
+  V -->|Yes| S["Save loan/advance"]
+  S --> P["Payroll calculation considers installment"]
+  S --> E["Edit/delete through finance action"]

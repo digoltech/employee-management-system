@@ -1,0 +1,7 @@
+flowchart LR
+  A["Employee/month allowance view"] --> C{"Manual or attendance sync?"}
+  C -->|Manual| F["Enter allowance and reason/details"]
+  C -->|Sync| T["Derive eligible attendance extras"]
+  F --> V["Validate month and paid lock"]
+  T --> V
+  V --> S["Save and refresh payroll preview"]

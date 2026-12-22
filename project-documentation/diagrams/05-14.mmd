@@ -1,0 +1,7 @@
+flowchart TD
+  A["Choose own work date"] --> C{"Check-in exists?"}
+  C -->|No| E["Report creation denied"]
+  C -->|Yes| F["Write/update daily work"]
+  F --> S["Save draft before checkout"]
+  S --> O["Checkout submits existing report"]
+  O --> R["Admin reads/edits/comments; employee history"]

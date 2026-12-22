@@ -1,0 +1,7 @@
+flowchart LR
+  A["Role dashboard"] --> P{"Profile complete?"}
+  P -->|No| E["Edit required personal/job details"]
+  E --> S["Save and refresh profile state"]
+  S --> A
+  P -->|Yes| M["Open permitted operational module"]
+  M -->|Navigation / Back| A

@@ -1,0 +1,9 @@
+flowchart TD
+  A["Choose template or special leave"] --> F["Dates, reason and required document"]
+  F --> V{"Assigned policy and valid dates?"}
+  V -->|No| F
+  V -->|Yes| P{"Template auto-approves?"}
+  P -->|Yes| S["Approved leave and attendance/payroll effects"]
+  P -->|No| R["Pending admin review"]
+  R -->|Approve| S
+  R -->|Reject| J["Rejected state"]

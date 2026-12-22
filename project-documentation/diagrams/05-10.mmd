@@ -1,0 +1,8 @@
+flowchart TD
+  A["Employee proposes date/times and reason"] --> P["Pending correction"]
+  P -->|Withdraw/delete allowed pending request| W["Request closed/removed"]
+  P --> R["Admin reviews current attendance and revisions"]
+  R --> D{"Decision"}
+  D -->|Reject| J["Record reason and decision"]
+  D -->|Approve| S["Transactional mutation and audit"]
+  S --> F["Payroll-credit follow-up/retry"]
