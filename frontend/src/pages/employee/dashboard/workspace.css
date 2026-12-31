@@ -31,7 +31,7 @@
   margin-top: 12px;
 }
 .employee-home-metrics svg {
-  color: #61795c;
+  color: #64748b;
   width: 21px;
   height: 21px;
   margin-bottom: 12px;
@@ -50,7 +50,7 @@
   max-width: 100%;
 }
 .employee-shift-banner {
-  background: #344d3b !important;
+  background: #0d47a1 !important;
   color: white;
   box-shadow: none;
   border-radius: 15px;
@@ -96,16 +96,16 @@
   gap: 12px;
 }
 .employee-content .bg-success {
-  background-color: #426b50;
+  background-color: #22c55e;
 }
 .employee-content .text-success {
-  color: #426b50;
+  color: #22c55e;
 }
 .employee-content .text-danger {
-  color: #a74440;
+  color: #ef4444;
 }
 .employee-content .bg-danger {
-  background-color: #a74440;
+  background-color: #ef4444;
 }
 .employee-content :is(.ring-1, .shadow-card) {
   box-shadow: none;
@@ -127,10 +127,10 @@
   border-radius: 0;
 }
 .dark .employee-content .text-success {
-  color: #9de4bd;
+  color: #22c55e;
 }
 .dark .employee-content .text-danger {
-  color: #ffa5ac;
+  color: #ef4444;
 }
 @media (max-width: 1100px) {
   .employee-shift-metrics,
@@ -163,16 +163,16 @@
 }
 
 .employee-shift-banner > div:last-child > div:first-child {
-  background: #eef2eb;
-  color: #263a33;
+  background: #f1f5f9;
+  color: #1e293b;
 }
 .employee-shift-banner[data-status='Checked In'] > div:last-child > div:first-child {
-  background: #e6f5ed;
-  color: #18654a;
+  background: #dbeafe;
+  color: #1565c0;
 }
 .employee-shift-banner[data-status='In Recess'] > div:last-child > div:first-child {
-  background: #fff1dd;
-  color: #8c4912;
+  background: #fef3c7;
+  color: #b45309;
 }
 .employee-content .admin-overlay .bg-white\/95 {
   background: var(--admin-paper);

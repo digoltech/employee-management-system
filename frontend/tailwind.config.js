@@ -9,33 +9,33 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Sage and charcoal workspace palette
+        // Brand colors (unchanged)
         primary: {
-          DEFAULT: '#426b50', // Material Blue-800
-          light: '#b8cdb0', // Material Blue-200 / sky-300 equivalent
-          dark: '#2d4d37', // Material Blue-900 / dark blue
+          DEFAULT: '#1565c0', // Material Blue-800
+          light: '#90caf9', // Material Blue-200 / sky-300 equivalent
+          dark: '#0d47a1', // Material Blue-900 / dark blue
         },
         secondary: {
-          DEFAULT: '#61795c', // Sky-600
-          light: '#dce6d3', // Sky-300
-          dark: '#42613d', // Sky-700
+          DEFAULT: '#0284c7', // Sky-600
+          light: '#7dd3fc', // Sky-300
+          dark: '#0369a1', // Sky-700
         },
-        success: '#426b50',
-        warning: '#b58942',
-        danger: '#a74440',
-        info: '#61795c',
+        success: '#22c55e',
+        warning: '#facc15',
+        danger: '#ef4444',
+        info: '#0ea5e9',
 
         light: {
-          bg: '#F7F8F5',
-          card: '#FFFFFF',
-          text: '#263A33',
-          border: '#DFE5DC',
+          bg: '#F1F5F9',
+          card: '#f5f5f5',
+          text: '#1E293B',
+          border: '#CBD5E1',
         },
         dark: {
-          bg: '#17221B',
-          card: '#243128',
-          text: '#E7EDE3',
-          border: '#4A5D4D',
+          bg: '#0f172a',
+          card: '#1e293b',
+          text: '#e2e8f0',
+          border: '#475569',
         },
       },
 
@@ -87,11 +87,11 @@ export default {
       typography: {
         DEFAULT: {
           css: {
-            color: '#263A33', // Matches light.text
+            color: '#1E293B', // Matches light.text
             h1: { fontWeight: '700' },
             h2: { fontWeight: '600' },
             a: {
-              color: '#426b50',
+              color: '#1565c0',
               textDecoration: 'none',
               hover: { textDecoration: 'underline' },
             },
@@ -99,11 +99,11 @@ export default {
         },
         dark: {
           css: {
-            color: '#E7EDE3', // Matches dark.text
+            color: '#e2e8f0', // Matches dark.text
             h1: { fontWeight: '700' },
             h2: { fontWeight: '600' },
             a: {
-              color: '#b8cdb0',
+              color: '#90caf9',
               textDecoration: 'none',
               hover: { textDecoration: 'underline' },
             },

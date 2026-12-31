@@ -478,8 +478,8 @@ const DashboardHome = () => {
             {
               label: 'Daily Working Hours',
               data: stats.dailyHoursThisWeek,
-              borderColor: '#426b50',
-              backgroundColor: 'rgba(66, 107, 80, 0.3)',
+              borderColor: '#1565c0',
+              backgroundColor: 'rgba(21, 101, 192, 0.3)',
               tension: 0.4,
             },
           ],
@@ -508,7 +508,7 @@ const DashboardHome = () => {
             {
               label: 'Hours Worked',
               data: stats.weeklyHours,
-              backgroundColor: '#89a778',
+              backgroundColor: '#22C55E',
             },
           ],
         },
