@@ -19,12 +19,15 @@ export default function useUrlState(key, fallback, options = {}) {
   const value = validate && !validate(parsed) ? fallback : parsed;
   const setValue = useCallback(
     nextValue => {
-      setSearchParams(previous => {
-        const currentRaw = previous.get(key);
-        const current = currentRaw === null ? fallback : parse ? parse(currentRaw) : currentRaw;
-        const resolved = typeof nextValue === 'function' ? nextValue(current) : nextValue;
-        return updateUrlParam(previous, key, resolved, fallback, resetPage);
-      }, { replace });
+      setSearchParams(
+        previous => {
+          const currentRaw = previous.get(key);
+          const current = currentRaw === null ? fallback : parse ? parse(currentRaw) : currentRaw;
+          const resolved = typeof nextValue === 'function' ? nextValue(current) : nextValue;
+          return updateUrlParam(previous, key, resolved, fallback, resetPage);
+        },
+        { replace }
+      );
     },
     [fallback, key, parse, replace, resetPage, setSearchParams]
   );

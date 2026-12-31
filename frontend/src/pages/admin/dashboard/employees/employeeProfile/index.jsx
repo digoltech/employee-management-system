@@ -13,7 +13,9 @@ const AdminEmployeeProfile = () => {
   useEnsureUrlDefaults({ tab: 'information' });
   const { id } = useParams();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useUrlState('tab', 'information', { validate: value => ['information', 'leaves', 'holidays'].includes(value) });
+  const [activeTab, setActiveTab] = useUrlState('tab', 'information', {
+    validate: value => ['information', 'leaves', 'holidays'].includes(value),
+  });
   const [employeeDetails, setEmployeeDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showDeleteModal, setShowDeleteModal] = useState(false);

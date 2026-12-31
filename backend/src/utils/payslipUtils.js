@@ -109,7 +109,10 @@ export const generatePayslipHtml = ({
   );
   const deductions = breakdown
     ? [
-        ['Original late check-in penalty', payrollMoney(Number(breakdown.penalties) + Number(payroll.leaveOffsetAmount || 0))],
+        [
+          'Original late check-in penalty',
+          payrollMoney(Number(breakdown.penalties) + Number(payroll.leaveOffsetAmount || 0)),
+        ],
         ['Paid-leave offset', -payrollMoney(payroll.leaveOffsetAmount)],
         ['Loan / Advance', breakdown.loanAmount],
         ['Professional Tax', breakdown.professionalTax],
@@ -159,7 +162,12 @@ export const generatePayslipHtml = ({
       </section>`
     : '';
   const earningsReductions =
-    payroll && (halfDays || Number(payroll.absentDays || 0) || Number(payroll.unpaidLeaveDays || 0) || Number(payroll.shortDays || 0) || Number(payroll.beforeJoiningDays || 0))
+    payroll &&
+    (halfDays ||
+      Number(payroll.absentDays || 0) ||
+      Number(payroll.unpaidLeaveDays || 0) ||
+      Number(payroll.shortDays || 0) ||
+      Number(payroll.beforeJoiningDays || 0))
       ? `<section class="attendance">
         <h2>Earnings reductions</h2>
         <p>Already reflected in worked-day earnings. These amounts are not deducted again.</p>

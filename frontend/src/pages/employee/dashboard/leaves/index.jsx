@@ -37,7 +37,9 @@ const Leaves = () => {
   });
   const [leaveRequests, setLeaveRequests] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [sortOption, setSortOption] = useUrlState('sort', 'latest', { validate: value => ['latest', 'oldest', 'approved'].includes(value) });
+  const [sortOption, setSortOption] = useUrlState('sort', 'latest', {
+    validate: value => ['latest', 'oldest', 'approved'].includes(value),
+  });
 
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -104,9 +106,10 @@ const Leaves = () => {
         }
       } else if (requestMode === 'template') {
         submitLeaveMode = 'template';
-        submitLeaveCategory = selectedTemplateItem?.template?.policyType === 'medical_emergency'
-          ? newRequest.leaveCategory
-          : null;
+        submitLeaveCategory =
+          selectedTemplateItem?.template?.policyType === 'medical_emergency'
+            ? newRequest.leaveCategory
+            : null;
       }
 
       const response = await fetch(`${BASE_URL}/leaves/create`, {
@@ -257,15 +260,21 @@ const Leaves = () => {
     t => t.template._id === newRequest.templateId
   );
   const templateRequiresDoc = selectedTemplateItem?.template?.requiresDocument || false;
-  const quotaLeaveCategories = ['casual_leave', 'paid_leave', 'sick_leave', 'medical_leave', 'emergency_leave'];
-  const requiresSpecialDocument = requestMode === 'special' &&
-    !quotaLeaveCategories.includes(newRequest.leaveCategory);
+  const quotaLeaveCategories = [
+    'casual_leave',
+    'paid_leave',
+    'sick_leave',
+    'medical_leave',
+    'emergency_leave',
+  ];
+  const requiresSpecialDocument =
+    requestMode === 'special' && !quotaLeaveCategories.includes(newRequest.leaveCategory);
   const showDocumentUpload =
     requiresSpecialDocument ||
     requestMode === 'other' ||
     (requestMode === 'template' && templateRequiresDoc);
-  const isDocumentRequired = requiresSpecialDocument ||
-    (requestMode === 'template' && templateRequiresDoc);
+  const isDocumentRequired =
+    requiresSpecialDocument || (requestMode === 'template' && templateRequiresDoc);
 
   return (
     <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg transition-colors duration-300">
@@ -507,21 +516,24 @@ const Leaves = () => {
                   </div>
                 )}
 
-                {requestMode === 'template' && selectedTemplateItem?.template?.policyType === 'medical_emergency' && (
-                  <label className="block text-sm font-medium text-light-text dark:text-dark-text">
-                    Medical or emergency leave
-                    <select
-                      value={newRequest.leaveCategory}
-                      onChange={event => setNewRequest({ ...newRequest, leaveCategory: event.target.value })}
-                      className="mt-2 w-full rounded-lg bg-light-bg px-4 py-2.5 ring-1 ring-light-border dark:bg-dark-bg dark:ring-dark-border"
-                      required
-                    >
-                      <option value="medical_leave">Medical</option>
-                      <option value="emergency_leave">Emergency</option>
-                      <option value="sick_leave">Sick</option>
-                    </select>
-                  </label>
-                )}
+                {requestMode === 'template' &&
+                  selectedTemplateItem?.template?.policyType === 'medical_emergency' && (
+                    <label className="block text-sm font-medium text-light-text dark:text-dark-text">
+                      Medical or emergency leave
+                      <select
+                        value={newRequest.leaveCategory}
+                        onChange={event =>
+                          setNewRequest({ ...newRequest, leaveCategory: event.target.value })
+                        }
+                        className="mt-2 w-full rounded-lg bg-light-bg px-4 py-2.5 ring-1 ring-light-border dark:bg-dark-bg dark:ring-dark-border"
+                        required
+                      >
+                        <option value="medical_leave">Medical</option>
+                        <option value="emergency_leave">Emergency</option>
+                        <option value="sick_leave">Sick</option>
+                      </select>
+                    </label>
+                  )}
 
                 <div className="space-y-2">
                   <label className="block text-sm font-medium text-light-text dark:text-dark-text">

@@ -28,7 +28,7 @@ export const attendanceTimingEvidence = (record) => {
     checkOutTime: record.checkOutTime || null,
     totalRecessDuration: Number(record.totalRecessDuration || 0),
     totalWorkingTime: record.checkOutTime ? Number(record.totalWorkingTime || 0) : null,
-    recessSessions: sessions.map(session => ({
+    recessSessions: sessions.map((session) => ({
       startTime: session.startTime || null,
       endTime: session.endTime || null,
     })),
@@ -105,12 +105,24 @@ const targets = (values) => {
     halfDays: [Number(values.halfDays || 0), Number(values.halfDays || 0) * daily * 0.5],
     paidLeaves: [Number(values.paidLeaves || 0), amounts.paidLeavePay],
     absentDays: [Number(values.absentDays || 0), Number(values.absentDays || 0) * daily],
-    unpaidLeaveDays: [Number(values.unpaidLeaveDays || 0), Number(values.unpaidLeaveDays || 0) * daily],
+    unpaidLeaveDays: [
+      Number(values.unpaidLeaveDays || 0),
+      Number(values.unpaidLeaveDays || 0) * daily,
+    ],
     shortDays: [Number(values.shortDays || 0), Number(values.shortDays || 0) * daily],
     pendingDays: [Number(values.pendingDays || 0), 0],
-    beforeJoiningDays: [Number(values.beforeJoiningDays || 0), Number(values.beforeJoiningDays || 0) * daily],
-    checkoutPendingDays: [Number(values.checkoutPendingDays || 0), Number(values.checkoutPendingDays || 0) * daily],
-    leaveOffsetAmount: [Number(values.leaveOffsetAmount || 0), Number(values.leaveOffsetAmount || 0)],
+    beforeJoiningDays: [
+      Number(values.beforeJoiningDays || 0),
+      Number(values.beforeJoiningDays || 0) * daily,
+    ],
+    checkoutPendingDays: [
+      Number(values.checkoutPendingDays || 0),
+      Number(values.checkoutPendingDays || 0) * daily,
+    ],
+    leaveOffsetAmount: [
+      Number(values.leaveOffsetAmount || 0),
+      Number(values.leaveOffsetAmount || 0),
+    ],
     overtime: [Number(values.overtimeHours || 0), Number(values.overtimeAmount || 0)],
     workedDaysPay: [amounts.workedDaysPay, amounts.workedDaysPay],
     grossPay: [amounts.grossPay, amounts.grossPay],
@@ -190,7 +202,10 @@ export const reconcileBreakdown = (breakdown, values, source = 'calculated') => 
     component.items = component.items.filter((item) => item.kind !== 'reconciliation');
     // Older paid snapshots can still contain the former unpaidDays component.
     // Keep their saved totals instead of recalculating or discarding that evidence.
-    const [quantity, amount] = totals[key] || [Number(component.total || 0), Number(component.amountTotal || 0)];
+    const [quantity, amount] = totals[key] || [
+      Number(component.total || 0),
+      Number(component.amountTotal || 0),
+    ];
     component.total = component.unit === 'currency' ? money(amount) : quantity;
     component.amountTotal = money(amount);
     component.evidenceAmount = money(sum(component.items, 'amount'));
@@ -227,39 +242,64 @@ export const classifyLegacyPayrollBreakdown = (breakdown, saved) => {
   for (const item of items) {
     const reason = String(item.reason || '');
     if (reason.startsWith('Unpaid portion of approved leave:')) known.unpaidLeaveDays.push(item);
-    else if (reason === 'Manually marked absent' ||
-      (reason === 'No credited attendance / unpaid day' && processedDay && item.date < processedDay))
+    else if (
+      reason === 'Manually marked absent' ||
+      (reason === 'No credited attendance / unpaid day' && processedDay && item.date < processedDay)
+    )
       known.absentDays.push(item);
     else if (reason === 'Absent after early checkout') known.shortDays.push(item);
     else unclassified.push(item);
   }
   const sumItems = (list, field) => list.reduce((sum, item) => sum + Number(item[field] || 0), 0);
   const componentFor = (label, list) => ({
-    label, unit: 'days', total: sumItems(list, 'quantity'),
+    label,
+    unit: 'days',
+    total: sumItems(list, 'quantity'),
     amountTotal: money(sumItems(list, 'amount')),
     evidenceAmount: money(sumItems(list, 'amount')),
-    difference: 0, quantityDifference: 0, items: list,
+    difference: 0,
+    quantityDifference: 0,
+    items: list,
   });
   for (const [key, label] of [
     ['absentDays', 'Absent days'],
     ['unpaidLeaveDays', 'Approved unpaid leave'],
     ['shortDays', 'Short days'],
-  ]) components[key] = componentFor(label, known[key]);
-  const knownQuantity = Object.values(known).reduce((sum, list) => sum + sumItems(list, 'quantity'), 0);
+  ])
+    components[key] = componentFor(label, known[key]);
+  const knownQuantity = Object.values(known).reduce(
+    (sum, list) => sum + sumItems(list, 'quantity'),
+    0
+  );
   const knownAmount = Object.values(known).reduce((sum, list) => sum + sumItems(list, 'amount'), 0);
   const total = Number(saved.unpaidDays ?? legacy?.total ?? 0);
-  const amountTotal = money(Number(legacy?.amountTotal ?? total * Number(saved.dailyWage || 0)) - knownAmount);
+  const amountTotal = money(
+    Number(legacy?.amountTotal ?? total * Number(saved.dailyWage || 0)) - knownAmount
+  );
   const quantity = Math.max(0, total - knownQuantity);
   const evidenceAmount = money(sumItems(unclassified, 'amount'));
   components.legacyUnclassifiedDays = {
-    label: 'Historical unclassified days', unit: 'days', total: quantity,
-    amountTotal, evidenceAmount, difference: money(amountTotal - evidenceAmount),
+    label: 'Historical unclassified days',
+    unit: 'days',
+    total: quantity,
+    amountTotal,
+    evidenceAmount,
+    difference: money(amountTotal - evidenceAmount),
     quantityDifference: money(quantity - sumItems(unclassified, 'quantity')),
-    items: unclassified.length ? unclassified : quantity ? [{
-      date: null, period: `${saved.year}-${String(saved.month).padStart(2, '0')}`,
-      reason: 'Older payroll did not save reliable dated evidence',
-      quantity, rate: saved.dailyWage, amount: amountTotal,
-    }] : [],
+    items: unclassified.length
+      ? unclassified
+      : quantity
+        ? [
+            {
+              date: null,
+              period: `${saved.year}-${String(saved.month).padStart(2, '0')}`,
+              reason: 'Older payroll did not save reliable dated evidence',
+              quantity,
+              rate: saved.dailyWage,
+              amount: amountTotal,
+            },
+          ]
+        : [],
   };
   delete components.unpaidDays;
   return breakdown;
@@ -287,47 +327,80 @@ export const buildCalculationBreakdown = ({
   const daily = Number(values.dailyWage || 0);
   const period = `${year}-${String(month).padStart(2, '0')}`;
   const items = Object.fromEntries(Object.keys(definitions).map((key) => [key, []]));
-  const recordsByDate = new Map(attendance.map(record => [getIstDayKey(record.date), record]));
+  const recordsByDate = new Map(attendance.map((record) => [getIstDayKey(record.date), record]));
   const keyForKind = {
-    'full-day': 'fullDays', 'half-day': 'halfDays', 'paid-leave': 'paidLeaves',
-    'unpaid-leave': 'unpaidLeaveDays', 'short-day': 'shortDays',
-    absent: 'absentDays', pending: 'pendingDays', 'before-joining': 'beforeJoiningDays',
+    'full-day': 'fullDays',
+    'half-day': 'halfDays',
+    'paid-leave': 'paidLeaves',
+    'unpaid-leave': 'unpaidLeaveDays',
+    'short-day': 'shortDays',
+    absent: 'absentDays',
+    pending: 'pendingDays',
+    'before-joining': 'beforeJoiningDays',
   };
   for (const day of classifiedDays) {
     const key = keyForKind[day.kind];
     const record = recordsByDate.get(day.date);
-    const quantity = key === 'paidLeaves' ? day.paidFraction :
-      key === 'unpaidLeaveDays' ? day.unpaidFraction : 1;
-    const rate = key === 'halfDays' ? daily * 0.5 :
-      ['fullDays', 'paidLeaves'].includes(key) ? daily :
-        key === 'pendingDays' ? 0 : daily;
-    const reason = day.checkoutPending ? 'Checkout pending · full-day pay' :
-      day.manual ? `Admin attendance correction: ${day.kind}` :
-        day.kind === 'absent' ? 'No check-in after the workday ended' :
-          day.kind === 'pending' ? 'Workday has not ended' :
-            day.kind === 'before-joining' ? 'Before employee joining date' :
-              day.kind === 'short-day' ? 'Checked in; hours below half-day threshold' :
-              day.kind === 'unpaid-leave' ? 'Approved unpaid leave' :
-                day.kind === 'paid-leave' ? 'Approved paid leave' : day.kind;
+    const quantity =
+      key === 'paidLeaves' ? day.paidFraction : key === 'unpaidLeaveDays' ? day.unpaidFraction : 1;
+    const rate =
+      key === 'halfDays'
+        ? daily * 0.5
+        : ['fullDays', 'paidLeaves'].includes(key)
+          ? daily
+          : key === 'pendingDays'
+            ? 0
+            : daily;
+    const reason = day.checkoutPending
+      ? 'Checkout pending · full-day pay'
+      : day.manual
+        ? `Admin attendance correction: ${day.kind}`
+        : day.kind === 'absent'
+          ? 'No check-in after the workday ended'
+          : day.kind === 'pending'
+            ? 'Workday has not ended'
+            : day.kind === 'before-joining'
+              ? 'Before employee joining date'
+              : day.kind === 'short-day'
+                ? 'Checked in; hours below half-day threshold'
+                : day.kind === 'unpaid-leave'
+                  ? 'Approved unpaid leave'
+                  : day.kind === 'paid-leave'
+                    ? 'Approved paid leave'
+                    : day.kind;
     const attendanceEvidence = attendanceTimingEvidence(record);
-    items[key].push(dated(day.date, reason, quantity, rate, day.sourceId, {
-      attendanceRevision: Number(record?.revision || 0),
-      correctedViaPayroll: Boolean(record?.correctedViaPayroll),
-      workedMinutes: record?.totalWorkingTime,
-      lostEarnings: key === 'halfDays' ? money(daily * 0.5) : undefined,
-      attendanceEvidence,
-    }));
+    items[key].push(
+      dated(day.date, reason, quantity, rate, day.sourceId, {
+        attendanceRevision: Number(record?.revision || 0),
+        correctedViaPayroll: Boolean(record?.correctedViaPayroll),
+        workedMinutes: record?.totalWorkingTime,
+        lostEarnings: key === 'halfDays' ? money(daily * 0.5) : undefined,
+        attendanceEvidence,
+      })
+    );
     if (day.paidFraction > 0 && key !== 'paidLeaves')
-      items.paidLeaves.push(dated(day.date, 'Paid portion of approved leave', day.paidFraction, daily, day.sourceId));
+      items.paidLeaves.push(
+        dated(day.date, 'Paid portion of approved leave', day.paidFraction, daily, day.sourceId)
+      );
     if (day.unpaidFraction > 0 && key !== 'unpaidLeaveDays')
-      items.unpaidLeaveDays.push(dated(day.date, 'Unpaid portion of approved leave', day.unpaidFraction, daily, day.sourceId));
+      items.unpaidLeaveDays.push(
+        dated(day.date, 'Unpaid portion of approved leave', day.unpaidFraction, daily, day.sourceId)
+      );
     if (day.checkoutPending)
-      items.checkoutPendingDays.push(dated(day.date, 'Checkout pending · full-day pay', 1, daily, day.sourceId, { attendanceEvidence }));
+      items.checkoutPendingDays.push(
+        dated(day.date, 'Checkout pending · full-day pay', 1, daily, day.sourceId, {
+          attendanceEvidence,
+        })
+      );
   }
   if (values.leaveOffsetAmount)
     items.leaveOffsetAmount.push({
-      date: null, period, reason: `${values.leaveOffsetDays} paid-leave day(s) used against late check-in penalty`,
-      quantity: values.leaveOffsetDays, rate: daily, amount: values.leaveOffsetAmount,
+      date: null,
+      period,
+      reason: `${values.leaveOffsetDays} paid-leave day(s) used against late check-in penalty`,
+      quantity: values.leaveOffsetDays,
+      rate: daily,
+      amount: values.leaveOffsetAmount,
       sourceId: values.leaveOffsetTemplate,
     });
   items.overtime = overtimeEntries.map((entry) =>
@@ -381,8 +454,12 @@ export const buildCalculationBreakdown = ({
   });
   if (values.leaveOffsetAmount)
     items.penalties.push({
-      date: null, period, reason: 'Paid-leave days applied to late check-in penalty',
-      quantity: values.leaveOffsetDays, rate: daily, amount: -values.leaveOffsetAmount,
+      date: null,
+      period,
+      reason: 'Paid-leave days applied to late check-in penalty',
+      quantity: values.leaveOffsetDays,
+      rate: daily,
+      amount: -values.leaveOffsetAmount,
       sourceId: values.leaveOffsetTemplate,
     });
   items.loanAmount = loans.flatMap((record) => {

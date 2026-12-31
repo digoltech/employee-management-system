@@ -41,14 +41,29 @@ const Modal = ({ isOpen, onClose, title, children, size = 'md' }) => {
         closeRef.current();
       }
       if (event.key !== 'Tab') return;
-      const controls = Array.from(panelRef.current?.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]') || [])
-        .filter(element => !element.disabled && element.getClientRects().length);
-      if (!controls.length) { event.preventDefault(); return; }
-      const first = controls[0], last = controls[controls.length - 1];
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
-        event.preventDefault(); last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || document.activeElement === panelRef.current)) {
-        event.preventDefault(); first.focus();
+      const controls = Array.from(
+        panelRef.current?.querySelectorAll(
+          'button, input, select, textarea, a[href], [tabindex="0"]'
+        ) || []
+      ).filter(element => !element.disabled && element.getClientRects().length);
+      if (!controls.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = controls[0],
+        last = controls[controls.length - 1];
+      if (
+        event.shiftKey &&
+        (document.activeElement === first || document.activeElement === panelRef.current)
+      ) {
+        event.preventDefault();
+        last.focus();
+      } else if (
+        !event.shiftKey &&
+        (document.activeElement === last || document.activeElement === panelRef.current)
+      ) {
+        event.preventDefault();
+        first.focus();
       }
     };
     document.addEventListener('keydown', handleKey, true);
@@ -92,7 +107,10 @@ const Modal = ({ isOpen, onClose, title, children, size = 'md' }) => {
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-light-border/70 dark:border-dark-border p-4 sm:p-6 shrink-0">
-          <h2 id={headingId} className="min-w-0 break-words text-lg font-semibold text-light-text dark:text-dark-text sm:text-xl">
+          <h2
+            id={headingId}
+            className="min-w-0 break-words text-lg font-semibold text-light-text dark:text-dark-text sm:text-xl"
+          >
             {title}
           </h2>
           <button

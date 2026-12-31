@@ -88,9 +88,17 @@ const NAME_REGEX = /^[A-Za-z][A-Za-z\s.'-]{1,99}$/;
 const AdminAddEmployee = () => {
   const DRAFT_KEY = 'employee-onboarding-draft';
   const [searchParams, setSearchParams] = useSearchParams();
-  const draft = (() => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}'); } catch { return {}; } })();
+  const draft = (() => {
+    try {
+      return JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}');
+    } catch {
+      return {};
+    }
+  })();
   const [form, setForm] = useState(() => ({ ...INITIAL_FORM, ...(draft.form || {}) }));
-  const [stepIndex, setStepIndex] = useState(() => Math.max(0, Math.min(STEPS.length - 1, Number(searchParams.get('step') || draft.step || 0))));
+  const [stepIndex, setStepIndex] = useState(() =>
+    Math.max(0, Math.min(STEPS.length - 1, Number(searchParams.get('step') || draft.step || 0)))
+  );
   const [loading, setLoading] = useState(false);
   const [masterOptionsLoading, setMasterOptionsLoading] = useState(false);
   const [masterOptions, setMasterOptions] = useState({

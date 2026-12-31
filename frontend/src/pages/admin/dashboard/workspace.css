@@ -675,6 +675,12 @@ html[data-ui-font='system'] .admin-overlay {
   }
 }
 
-.dark .admin-overlay .text-success { color: #bad8ab; }
-.dark .admin-overlay .text-danger { color: #f0aaa3; }
-.dark :is(.admin-content, .admin-overlay) .text-warning { color: #e3c38a; }
+.dark .admin-overlay .text-success {
+  color: #bad8ab;
+}
+.dark .admin-overlay .text-danger {
+  color: #f0aaa3;
+}
+.dark :is(.admin-content, .admin-overlay) .text-warning {
+  color: #e3c38a;
+}

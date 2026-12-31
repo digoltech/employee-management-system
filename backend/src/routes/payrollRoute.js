@@ -22,7 +22,12 @@ router.get('/preview', verifyToken, checkRole(['admin']), getPayrollPreview);
 router.get('/breakdown/:employeeId', verifyToken, checkRole(['admin']), getPayrollBreakdown);
 router.post('/breakdown/:employeeId', verifyToken, checkRole(['admin']), getPayrollBreakdown);
 router.get('/month-setting/:employeeId', verifyToken, checkRole(['admin']), getPayrollMonthSetting);
-router.patch('/month-setting/:employeeId', verifyToken, checkRole(['admin']), updatePayrollMonthSetting);
+router.patch(
+  '/month-setting/:employeeId',
+  verifyToken,
+  checkRole(['admin']),
+  updatePayrollMonthSetting
+);
 
 // Process payroll for single employee
 router.post('/process/:employeeId', verifyToken, checkRole(['admin']), processPayrollForEmployee);

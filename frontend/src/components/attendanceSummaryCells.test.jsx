@@ -6,25 +6,43 @@ import { StaticRouter } from 'react-router-dom';
 
 import AttendanceSummaryCells from './attendanceSummaryCells';
 
-const render = record => renderToStaticMarkup(
-  <StaticRouter><table><tbody><tr>
-    <AttendanceSummaryCells record={record} selectedDate={new Date('2026-10-01T04:00:00Z')} onLocationClick={() => {}} />
-  </tr></tbody></table></StaticRouter>
-);
+const render = record =>
+  renderToStaticMarkup(
+    <StaticRouter>
+      <table>
+        <tbody>
+          <tr>
+            <AttendanceSummaryCells
+              record={record}
+              selectedDate={new Date('2026-10-01T04:00:00Z')}
+              onLocationClick={() => {}}
+            />
+          </tr>
+        </tbody>
+      </table>
+    </StaticRouter>
+  );
 
 test('attendance table groups date and status, check-in proof, breaks, and checkout into five cells', () => {
   const html = render({
-    _id: '507f1f77bcf86cd799439011', employeeName: 'Hafiza',
-    date: '2026-10-01T04:00:00Z', realtimeStatus: 'Half Day',
-    checkInTime: '2026-10-01T04:00:00Z', checkOutTime: '2026-10-01T11:00:00Z',
+    _id: '507f1f77bcf86cd799439011',
+    employeeName: 'Hafiza',
+    date: '2026-10-01T04:00:00Z',
+    realtimeStatus: 'Half Day',
+    checkInTime: '2026-10-01T04:00:00Z',
+    checkOutTime: '2026-10-01T11:00:00Z',
     checkInLocation: { latitude: 23.1, longitude: 72.5 },
     checkOutLocation: { latitude: 23.2, longitude: 72.6 },
-    totalRecessDuration: 30 * 60000, totalWorkTime: 390,
-    recessSessions: [{
-      startTime: '2026-10-01T07:00:00Z', endTime: '2026-10-01T07:30:00Z',
-      startLocation: { latitude: 23.3, longitude: 72.7 },
-      endLocation: { latitude: 23.4, longitude: 72.8 },
-    }],
+    totalRecessDuration: 30 * 60000,
+    totalWorkTime: 390,
+    recessSessions: [
+      {
+        startTime: '2026-10-01T07:00:00Z',
+        endTime: '2026-10-01T07:30:00Z',
+        startLocation: { latitude: 23.3, longitude: 72.7 },
+        endLocation: { latitude: 23.4, longitude: 72.8 },
+      },
+    ],
   });
   const cells = html.split('</td>');
   expect(cells).toHaveLength(6);
@@ -44,8 +62,10 @@ test('attendance table groups date and status, check-in proof, breaks, and check
 
 test('attendance table shows pending checkout and break times even without locations', () => {
   const html = render({
-    _id: '507f1f77bcf86cd799439012', employeeName: 'Example',
-    checkInTime: '2026-10-01T04:00:00Z', checkOutTime: 'N/A',
+    _id: '507f1f77bcf86cd799439012',
+    employeeName: 'Example',
+    checkInTime: '2026-10-01T04:00:00Z',
+    checkOutTime: 'N/A',
     recessSessions: [{ startTime: '2026-10-01T07:00:00Z', endTime: null }],
     totalWorkTime: 120,
   });

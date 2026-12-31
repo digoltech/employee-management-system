@@ -23,7 +23,9 @@ import useUrlState from '../../../../hooks/useUrlState';
 const EmployeeTasks = () => {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [statusFilter, setStatusFilter] = useUrlState('status', 'all', { validate: value => ['all', 'pending', 'in-progress', 'completed', 'cancelled'].includes(value) });
+  const [statusFilter, setStatusFilter] = useUrlState('status', 'all', {
+    validate: value => ['all', 'pending', 'in-progress', 'completed', 'cancelled'].includes(value),
+  });
   const [searchQuery, setSearchQuery] = useUrlState('search', '', { replace: true });
   const [activeTask, setActiveTask] = useState(null);
   const [showCommentsModal, setShowCommentsModal] = useState(false);

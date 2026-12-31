@@ -402,12 +402,10 @@ export const getAllSalaries = async (req, res) => {
     const salaries = await Salary.find({ employee: { $in: activeIds } })
       .populate('employee', 'name email')
       .sort({ paymentDate: -1, createdAt: -1 });
-    return res
-      .status(200)
-      .json({
-        message: 'Salaries fetched successfully',
-        salaries: await payrollSalaryViews(salaries),
-      });
+    return res.status(200).json({
+      message: 'Salaries fetched successfully',
+      salaries: await payrollSalaryViews(salaries),
+    });
   } catch (err) {
     return res.status(500).json({ message: 'Error fetching salaries', error: err.message });
   }
@@ -430,12 +428,10 @@ export const getSalaryByEmployee = async (req, res) => {
       return res.status(404).json({ message: 'No salary records found for this employee' });
     }
 
-    return res
-      .status(200)
-      .json({
-        message: 'Salaries fetched successfully',
-        salaries: await payrollSalaryViews(salaries),
-      });
+    return res.status(200).json({
+      message: 'Salaries fetched successfully',
+      salaries: await payrollSalaryViews(salaries),
+    });
   } catch (err) {
     return res.status(500).json({ message: 'Error fetching salaries', error: err.message });
   }
@@ -451,12 +447,10 @@ export const getMyPayslips = async (req, res) => {
       }
     );
 
-    return res
-      .status(200)
-      .json({
-        message: 'Payslips fetched successfully',
-        salaries: await payrollSalaryViews(salaries),
-      });
+    return res.status(200).json({
+      message: 'Payslips fetched successfully',
+      salaries: await payrollSalaryViews(salaries),
+    });
   } catch (error) {
     return res.status(500).json({ message: 'Error fetching payslips', error: error.message });
   }
@@ -560,11 +554,17 @@ export const getSalaryDeductions = async (req, res) => {
           earningsReductions: {
             halfDays: payrollMoney(payroll.halfDays * payroll.dailyWage * 0.5),
             absentDays: payrollMoney(Number(payroll.absentDays || 0) * payroll.dailyWage),
-            approvedUnpaidLeave: payrollMoney(Number(payroll.unpaidLeaveDays || 0) * payroll.dailyWage),
+            approvedUnpaidLeave: payrollMoney(
+              Number(payroll.unpaidLeaveDays || 0) * payroll.dailyWage
+            ),
             shortDays: payrollMoney(Number(payroll.shortDays || 0) * payroll.dailyWage),
-            beforeJoiningDays: payrollMoney(Number(payroll.beforeJoiningDays || 0) * payroll.dailyWage),
-            historicalUnclassifiedDays: payroll.absentDays == null
-              ? payrollMoney(Number(payroll.unpaidDays || 0) * payroll.dailyWage) : 0,
+            beforeJoiningDays: payrollMoney(
+              Number(payroll.beforeJoiningDays || 0) * payroll.dailyWage
+            ),
+            historicalUnclassifiedDays:
+              payroll.absentDays == null
+                ? payrollMoney(Number(payroll.unpaidDays || 0) * payroll.dailyWage)
+                : 0,
             alreadyIncludedInWorkedPay: true,
           },
           netPayAdjustment: payrollMoney(payroll.totalSalary - amounts.netPay),

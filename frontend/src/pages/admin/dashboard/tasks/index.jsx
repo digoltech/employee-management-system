@@ -31,8 +31,12 @@ const AdminTasks = () => {
   const [showModal, setShowModal] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [searchQuery, setSearchQuery] = useUrlState('search', '', { replace: true });
-  const [filterStatus, setFilterStatus] = useUrlState('status', 'all', { validate: value => ['all', 'pending', 'in-progress', 'completed', 'cancelled'].includes(value) });
-  const [filterPriority, setFilterPriority] = useUrlState('priority', 'all', { validate: value => ['all', 'high', 'medium', 'low'].includes(value) });
+  const [filterStatus, setFilterStatus] = useUrlState('status', 'all', {
+    validate: value => ['all', 'pending', 'in-progress', 'completed', 'cancelled'].includes(value),
+  });
+  const [filterPriority, setFilterPriority] = useUrlState('priority', 'all', {
+    validate: value => ['all', 'high', 'medium', 'low'].includes(value),
+  });
   const [activeTask, setActiveTask] = useState(null);
   const [showCommentsModal, setShowCommentsModal] = useState(false);
   const [comments, setComments] = useState([]);

@@ -39,8 +39,12 @@ const AdminLeaveManagement = () => {
   const navigate = useNavigate();
   const [, setSearchParams] = useSearchParams();
   const [searchQuery] = useUrlState('search', '');
-  const [statusFilter] = useUrlState('status', 'all', { validate: value => ['all', 'approved', 'pending', 'rejected'].includes(value) });
-  const [sortOrder] = useUrlState('sort', 'newest', { validate: value => ['newest', 'oldest'].includes(value) });
+  const [statusFilter] = useUrlState('status', 'all', {
+    validate: value => ['all', 'approved', 'pending', 'rejected'].includes(value),
+  });
+  const [sortOrder] = useUrlState('sort', 'newest', {
+    validate: value => ['newest', 'oldest'].includes(value),
+  });
   const [leaveRequests, setLeaveRequests] = useState([]);
   const [loading, setLoading] = useState(false);
   const [currentLeave, setCurrentLeave] = useState(null);
@@ -52,7 +56,9 @@ const AdminLeaveManagement = () => {
   const [templateQuotaLoading, setTemplateQuotaLoading] = useState(false);
   const [isSlideOverOpen, setIsSlideOverOpen] = useState(false);
   const [isDocumentPreviewOpen, setIsDocumentPreviewOpen] = useState(false);
-  const [activeTab, setActiveTab] = useUrlState('tab', 'requests', { validate: value => ['requests', 'create'].includes(value) });
+  const [activeTab, setActiveTab] = useUrlState('tab', 'requests', {
+    validate: value => ['requests', 'create'].includes(value),
+  });
   const [isTemplatePanelOpen, setIsTemplatePanelOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [templates, setTemplates] = useState([]);
@@ -64,32 +70,50 @@ const AdminLeaveManagement = () => {
   // eslint-disable-next-line unused-imports/no-unused-vars
   const [hoveredRequest, setHoveredRequest] = useState(null);
 
-  const [currentPage, setCurrentPage] = useUrlState('page', 1, { parse: Number, validate: value => Number.isInteger(value) && value > 0 });
+  const [currentPage, setCurrentPage] = useUrlState('page', 1, {
+    parse: Number,
+    validate: value => Number.isInteger(value) && value > 0,
+  });
   const [totalPages, setTotalPages] = useState(1);
-  const [pageSize] = useUrlState('limit', 10, { parse: Number, validate: value => [5, 10, 25, 50].includes(value) });
+  const [pageSize] = useUrlState('limit', 10, {
+    parse: Number,
+    validate: value => [5, 10, 25, 50].includes(value),
+  });
   const [totalRequests, setTotalRequests] = useState(0);
 
-  const [dateFilter] = useUrlState('dateFilter', 'all', { validate: value => ['all', 'today', 'week', 'month', 'custom'].includes(value) });
+  const [dateFilter] = useUrlState('dateFilter', 'all', {
+    validate: value => ['all', 'today', 'week', 'month', 'custom'].includes(value),
+  });
   const [startDate] = useUrlState('startDate', '');
   const [endDate] = useUrlState('endDate', '');
   const leaveRequestId = useRef(0);
-  const updateFilter = (key, value, fallback = '') => setSearchParams(previous => {
-    const next = new URLSearchParams(previous);
-    if (value === fallback || value === '') next.delete(key);
-    else next.set(key, String(value));
-    next.delete('page');
-    if (key === 'dateFilter' && value !== 'custom') {
-      next.delete('startDate');
-      next.delete('endDate');
-    }
-    return next;
-  }, { replace: key === 'search' });
+  const updateFilter = (key, value, fallback = '') =>
+    setSearchParams(
+      previous => {
+        const next = new URLSearchParams(previous);
+        if (value === fallback || value === '') next.delete(key);
+        else next.set(key, String(value));
+        next.delete('page');
+        if (key === 'dateFilter' && value !== 'custom') {
+          next.delete('startDate');
+          next.delete('endDate');
+        }
+        return next;
+      },
+      { replace: key === 'search' }
+    );
   const [isAdvancedFilterOpen, setIsAdvancedFilterOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [expandedRequestId, setExpandedRequestId] = useState(null);
   const [isCreateRequestOpen, setIsCreateRequestOpen] = useState(false);
   const [creatingRequest, setCreatingRequest] = useState(false);
-  const [requestForm, setRequestForm] = useState({ employeeEmail: '', startDate: '', endDate: '', reason: '', leaveCategory: 'other' });
+  const [requestForm, setRequestForm] = useState({
+    employeeEmail: '',
+    startDate: '',
+    endDate: '',
+    reason: '',
+    leaveCategory: 'other',
+  });
   const [requestEmployees, setRequestEmployees] = useState([]);
   const [requestEmployeeSearch, setRequestEmployeeSearch] = useState('');
   const [requestEmployeesLoading, setRequestEmployeesLoading] = useState(false);
@@ -106,10 +130,13 @@ const AdminLeaveManagement = () => {
       try {
         const all = [];
         for (let page = 1, totalPages = 1; page <= totalPages; page += 1) {
-          const response = await fetch(`${BASE_URL}/employee/all?status=active&page=${page}&limit=200`, {
-            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-            signal: controller.signal,
-          });
+          const response = await fetch(
+            `${BASE_URL}/employee/all?status=active&page=${page}&limit=200`,
+            {
+              headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+              signal: controller.signal,
+            }
+          );
           const result = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(result.message || 'Could not load employees.');
           all.push(...(result.employees || []));
@@ -127,8 +154,11 @@ const AdminLeaveManagement = () => {
   }, [BASE_URL, isCreateRequestOpen]);
 
   const matchingRequestEmployees = requestEmployees.filter(employee =>
-    [employee.name, employee.email, employee.employeeCode]
-      .some(value => String(value || '').toLowerCase().includes(requestEmployeeSearch.trim().toLowerCase()))
+    [employee.name, employee.email, employee.employeeCode].some(value =>
+      String(value || '')
+        .toLowerCase()
+        .includes(requestEmployeeSearch.trim().toLowerCase())
+    )
   );
 
   const fetchEmployeeTemplateQuota = async (employeeId, templateId = null) => {
@@ -295,14 +325,23 @@ const AdminLeaveManagement = () => {
     try {
       const response = await fetch(`${BASE_URL}/leaves/create`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' },
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({ ...requestForm, leaveMode: 'special' }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.message || 'Could not create leave request.');
       toast.success(result.message || 'Leave request created.');
       setIsCreateRequestOpen(false);
-      setRequestForm({ employeeEmail: '', startDate: '', endDate: '', reason: '', leaveCategory: 'other' });
+      setRequestForm({
+        employeeEmail: '',
+        startDate: '',
+        endDate: '',
+        reason: '',
+        leaveCategory: 'other',
+      });
       setRequestEmployeeSearch('');
       await fetchLeaves(1);
     } catch (error) {
@@ -533,8 +572,13 @@ const AdminLeaveManagement = () => {
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-sm font-semibold"><User className="h-4 w-4 shrink-0 text-primary" /><span className="break-all">{request.employeeEmail}</span></p>
-                    <p className="mt-0.5 pl-6 text-xs text-light-text/60 dark:text-dark-text/60">Requested {formatDate(request.createdAt)}</p>
+                    <p className="flex items-center gap-2 text-sm font-semibold">
+                      <User className="h-4 w-4 shrink-0 text-primary" />
+                      <span className="break-all">{request.employeeEmail}</span>
+                    </p>
+                    <p className="mt-0.5 pl-6 text-xs text-light-text/60 dark:text-dark-text/60">
+                      Requested {formatDate(request.createdAt)}
+                    </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <div
@@ -571,19 +615,47 @@ const AdminLeaveManagement = () => {
                     </div>
                   </div>
                 </div>
-                <p className={`mt-2 text-sm leading-5 ${expandedRequestId === request._id ? '' : 'line-clamp-2'}`}>{request.reason}</p>
+                <p
+                  className={`mt-2 text-sm leading-5 ${expandedRequestId === request._id ? '' : 'line-clamp-2'}`}
+                >
+                  {request.reason}
+                </p>
                 {String(request.reason || '').length > 60 ? (
-                  <button type="button" onClick={() => setExpandedRequestId(current => current === request._id ? null : request._id)}
-                    className="mt-1 text-xs font-medium text-primary hover:underline">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedRequestId(current =>
+                        current === request._id ? null : request._id
+                      )
+                    }
+                    className="mt-1 text-xs font-medium text-primary hover:underline"
+                  >
                     {expandedRequestId === request._id ? 'Show less' : 'Read full reason'}
                   </button>
                 ) : null}
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-light-text/70 dark:text-dark-text/70">
-                  <span className="inline-flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{formatDate(request.startDate)} – {formatDate(request.endDate)}</span>
-                  {request.templateName ? <span>Template: {request.templateName}{Array.isArray(request.additionalTemplates) && request.additionalTemplates.map(t => `, ${t.templateName}`)}</span> : null}
-                  {request.leaveCategory ? <span className="capitalize">{request.leaveCategory === 'special_other' ? 'Other' : request.leaveCategory.replaceAll('_', ' ')}</span> : null}
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="h-3.5 w-3.5" />
+                    {formatDate(request.startDate)} – {formatDate(request.endDate)}
+                  </span>
+                  {request.templateName ? (
+                    <span>
+                      Template: {request.templateName}
+                      {Array.isArray(request.additionalTemplates) &&
+                        request.additionalTemplates.map(t => `, ${t.templateName}`)}
+                    </span>
+                  ) : null}
+                  {request.leaveCategory ? (
+                    <span className="capitalize">
+                      {request.leaveCategory === 'special_other'
+                        ? 'Other'
+                        : request.leaveCategory.replaceAll('_', ' ')}
+                    </span>
+                  ) : null}
                   {request.documentName ? <span>Document attached</span> : null}
-                  {request.isPaidLeave ? <span className="font-medium text-success">Paid leave</span> : null}
+                  {request.isPaidLeave ? (
+                    <span className="font-medium text-success">Paid leave</span>
+                  ) : null}
                 </div>
               </div>
             ))}
@@ -891,16 +963,37 @@ const AdminLeaveManagement = () => {
               <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
                 <form onSubmit={handleSearch} className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-light-text/50 dark:text-dark-text/50" />
-                  <input type="search" placeholder="Search by email or reason..." value={searchQuery}
+                  <input
+                    type="search"
+                    placeholder="Search by email or reason..."
+                    value={searchQuery}
                     onChange={event => updateFilter('search', event.target.value)}
-                    className="w-64 rounded-lg border border-light-border bg-light-bg py-2 pl-10 pr-3 text-sm dark:border-dark-border dark:bg-dark-bg" />
+                    className="w-64 rounded-lg border border-light-border bg-light-bg py-2 pl-10 pr-3 text-sm dark:border-dark-border dark:bg-dark-bg"
+                  />
                 </form>
-                <button type="button" onClick={refreshData} aria-label="Refresh requests" className="rounded-lg border border-light-border p-2 dark:border-dark-border"><RefreshCw className={`h-5 w-5 ${isRefreshing ? 'animate-spin' : ''}`} /></button>
-                <button type="button" onClick={() => setIsAdvancedFilterOpen(!isAdvancedFilterOpen)} aria-label="Filters" className="rounded-lg border border-light-border p-2 dark:border-dark-border"><SlidersHorizontal className="h-5 w-5" /></button>
+                <button
+                  type="button"
+                  onClick={refreshData}
+                  aria-label="Refresh requests"
+                  className="rounded-lg border border-light-border p-2 dark:border-dark-border"
+                >
+                  <RefreshCw className={`h-5 w-5 ${isRefreshing ? 'animate-spin' : ''}`} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsAdvancedFilterOpen(!isAdvancedFilterOpen)}
+                  aria-label="Filters"
+                  className="rounded-lg border border-light-border p-2 dark:border-dark-border"
+                >
+                  <SlidersHorizontal className="h-5 w-5" />
+                </button>
               </div>
             ) : null}
-            <button type="button" onClick={() => setIsCreateRequestOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white">
+            <button
+              type="button"
+              onClick={() => setIsCreateRequestOpen(true)}
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white"
+            >
               <Plus className="h-4 w-4" /> Create leave request
             </button>
           </div>
@@ -1019,76 +1112,180 @@ const AdminLeaveManagement = () => {
 
       {isCreateRequestOpen ? (
         <div className="admin-overlay fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-3 sm:p-6">
-          <div role="dialog" aria-modal="true" aria-labelledby="create-leave-title"
-            className="flex max-h-[94vh] min-h-[82vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-light-border bg-light-card text-light-text shadow-2xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-leave-title"
+            className="flex max-h-[94vh] min-h-[82vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-light-border bg-light-card text-light-text shadow-2xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+          >
             <div className="flex-1 overflow-y-auto p-5 sm:p-7">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 id="create-leave-title" className="text-lg font-semibold">Create leave request</h2>
-              <button type="button" onClick={() => setIsCreateRequestOpen(false)} aria-label="Close" className="rounded-lg p-2 hover:bg-light-bg dark:hover:bg-dark-bg"><X className="h-5 w-5" /></button>
-            </div>
-            <p className="mb-4 text-sm text-light-text/70 dark:text-dark-text/70">Create a pending request for an active employee. Review and approve it from Leave Requests.</p>
-            <form id="create-leave-form" onSubmit={submitAdminRequest} className="space-y-5">
-              <div>
-                <label htmlFor="leave-employee-search" className="block text-sm font-medium">Employee</label>
-                <input id="leave-employee-search" type="search" value={requestEmployeeSearch}
-                  onChange={event => setRequestEmployeeSearch(event.target.value)}
-                  placeholder="Search name, email, or employee code"
-                  className="mt-1 min-h-11 w-full rounded-lg border border-light-border bg-light-bg px-3 dark:border-dark-border dark:bg-dark-bg" />
-                {requestForm.employeeEmail ? (
-                  <p className="mt-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm">Selected: {requestEmployees.find(employee => employee.email === requestForm.employeeEmail)?.name || requestForm.employeeEmail} · {requestForm.employeeEmail}</p>
-                ) : <p className="mt-2 text-xs text-light-text/70 dark:text-dark-text/70">Select an employee from the list.</p>}
-                <div role="listbox" aria-label="Active employees" className="mt-2 max-h-52 overflow-y-auto rounded-lg border border-light-border dark:border-dark-border">
-                  {requestEmployeesLoading ? <p className="p-3 text-sm">Loading employees…</p> : null}
-                  {requestEmployeesError ? <p role="alert" className="p-3 text-sm text-danger">{requestEmployeesError}</p> : null}
-                  {!requestEmployeesLoading && !requestEmployeesError && matchingRequestEmployees.length === 0 ? <p className="p-3 text-sm">No active employees match this search.</p> : null}
-                  {!requestEmployeesLoading && !requestEmployeesError && matchingRequestEmployees.map(employee => (
-                    <button key={employee._id} type="button" role="option" aria-selected={requestForm.employeeEmail === employee.email}
-                      onClick={() => setRequestForm(previous => ({ ...previous, employeeEmail: employee.email }))}
-                      className={`flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-light-border px-3 py-2 text-left text-sm last:border-b-0 hover:bg-primary/10 dark:border-dark-border ${requestForm.employeeEmail === employee.email ? 'bg-primary/10 text-primary' : ''}`}>
-                      <span className="font-medium">{employee.name || 'Unnamed employee'}</span>
-                      <span className="break-all text-xs opacity-75">{employee.email}</span>
-                      <span className="text-xs opacity-75">{employee.employeeCode || 'No code'}</span>
-                    </button>
-                  ))}
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h2 id="create-leave-title" className="text-lg font-semibold">
+                  Create leave request
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setIsCreateRequestOpen(false)}
+                  aria-label="Close"
+                  className="rounded-lg p-2 hover:bg-light-bg dark:hover:bg-dark-bg"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <p className="mb-4 text-sm text-light-text/70 dark:text-dark-text/70">
+                Create a pending request for an active employee. Review and approve it from Leave
+                Requests.
+              </p>
+              <form id="create-leave-form" onSubmit={submitAdminRequest} className="space-y-5">
+                <div>
+                  <label htmlFor="leave-employee-search" className="block text-sm font-medium">
+                    Employee
+                  </label>
+                  <input
+                    id="leave-employee-search"
+                    type="search"
+                    value={requestEmployeeSearch}
+                    onChange={event => setRequestEmployeeSearch(event.target.value)}
+                    placeholder="Search name, email, or employee code"
+                    className="mt-1 min-h-11 w-full rounded-lg border border-light-border bg-light-bg px-3 dark:border-dark-border dark:bg-dark-bg"
+                  />
+                  {requestForm.employeeEmail ? (
+                    <p className="mt-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm">
+                      Selected:{' '}
+                      {requestEmployees.find(
+                        employee => employee.email === requestForm.employeeEmail
+                      )?.name || requestForm.employeeEmail}{' '}
+                      · {requestForm.employeeEmail}
+                    </p>
+                  ) : (
+                    <p className="mt-2 text-xs text-light-text/70 dark:text-dark-text/70">
+                      Select an employee from the list.
+                    </p>
+                  )}
+                  <div
+                    role="listbox"
+                    aria-label="Active employees"
+                    className="mt-2 max-h-52 overflow-y-auto rounded-lg border border-light-border dark:border-dark-border"
+                  >
+                    {requestEmployeesLoading ? (
+                      <p className="p-3 text-sm">Loading employees…</p>
+                    ) : null}
+                    {requestEmployeesError ? (
+                      <p role="alert" className="p-3 text-sm text-danger">
+                        {requestEmployeesError}
+                      </p>
+                    ) : null}
+                    {!requestEmployeesLoading &&
+                    !requestEmployeesError &&
+                    matchingRequestEmployees.length === 0 ? (
+                      <p className="p-3 text-sm">No active employees match this search.</p>
+                    ) : null}
+                    {!requestEmployeesLoading &&
+                      !requestEmployeesError &&
+                      matchingRequestEmployees.map(employee => (
+                        <button
+                          key={employee._id}
+                          type="button"
+                          role="option"
+                          aria-selected={requestForm.employeeEmail === employee.email}
+                          onClick={() =>
+                            setRequestForm(previous => ({
+                              ...previous,
+                              employeeEmail: employee.email,
+                            }))
+                          }
+                          className={`flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-light-border px-3 py-2 text-left text-sm last:border-b-0 hover:bg-primary/10 dark:border-dark-border ${requestForm.employeeEmail === employee.email ? 'bg-primary/10 text-primary' : ''}`}
+                        >
+                          <span className="font-medium">{employee.name || 'Unnamed employee'}</span>
+                          <span className="break-all text-xs opacity-75">{employee.email}</span>
+                          <span className="text-xs opacity-75">
+                            {employee.employeeCode || 'No code'}
+                          </span>
+                        </button>
+                      ))}
+                  </div>
                 </div>
-              </div>
-              <label className="block text-sm font-medium">Leave type
-                <select required value={requestForm.leaveCategory}
-                  onChange={event => setRequestForm(previous => ({ ...previous, leaveCategory: event.target.value }))}
-                  className="mt-1 min-h-11 w-full rounded-lg border border-light-border bg-light-bg px-3 dark:border-dark-border dark:bg-dark-bg">
-                  <option value="other">Other</option>
-                  <option value="casual_leave">Casual leave</option>
-                  <option value="paid_leave">Paid leave</option>
-                  <option value="sick_leave">Sick leave</option>
-                  <option value="medical_leave">Medical leave</option>
-                  <option value="emergency_leave">Emergency leave</option>
-                  <option value="bed_rest">Bed rest</option>
-                  <option value="maternity_leave">Maternity leave</option>
-                  <option value="paternity_leave">Paternity leave</option>
-                </select>
-              </label>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block text-sm font-medium">Start date
-                  <input type="date" required value={requestForm.startDate}
-                    onChange={event => setRequestForm(previous => ({ ...previous, startDate: event.target.value }))}
-                    className="mt-1 w-full rounded-lg border border-light-border bg-light-bg p-2 dark:border-dark-border dark:bg-dark-bg" />
+                <label className="block text-sm font-medium">
+                  Leave type
+                  <select
+                    required
+                    value={requestForm.leaveCategory}
+                    onChange={event =>
+                      setRequestForm(previous => ({
+                        ...previous,
+                        leaveCategory: event.target.value,
+                      }))
+                    }
+                    className="mt-1 min-h-11 w-full rounded-lg border border-light-border bg-light-bg px-3 dark:border-dark-border dark:bg-dark-bg"
+                  >
+                    <option value="other">Other</option>
+                    <option value="casual_leave">Casual leave</option>
+                    <option value="paid_leave">Paid leave</option>
+                    <option value="sick_leave">Sick leave</option>
+                    <option value="medical_leave">Medical leave</option>
+                    <option value="emergency_leave">Emergency leave</option>
+                    <option value="bed_rest">Bed rest</option>
+                    <option value="maternity_leave">Maternity leave</option>
+                    <option value="paternity_leave">Paternity leave</option>
+                  </select>
                 </label>
-                <label className="block text-sm font-medium">End date
-                  <input type="date" required min={requestForm.startDate} value={requestForm.endDate}
-                    onChange={event => setRequestForm(previous => ({ ...previous, endDate: event.target.value }))}
-                    className="mt-1 w-full rounded-lg border border-light-border bg-light-bg p-2 dark:border-dark-border dark:bg-dark-bg" />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block text-sm font-medium">
+                    Start date
+                    <input
+                      type="date"
+                      required
+                      value={requestForm.startDate}
+                      onChange={event =>
+                        setRequestForm(previous => ({ ...previous, startDate: event.target.value }))
+                      }
+                      className="mt-1 w-full rounded-lg border border-light-border bg-light-bg p-2 dark:border-dark-border dark:bg-dark-bg"
+                    />
+                  </label>
+                  <label className="block text-sm font-medium">
+                    End date
+                    <input
+                      type="date"
+                      required
+                      min={requestForm.startDate}
+                      value={requestForm.endDate}
+                      onChange={event =>
+                        setRequestForm(previous => ({ ...previous, endDate: event.target.value }))
+                      }
+                      className="mt-1 w-full rounded-lg border border-light-border bg-light-bg p-2 dark:border-dark-border dark:bg-dark-bg"
+                    />
+                  </label>
+                </div>
+                <label className="block text-sm font-medium">
+                  Reason
+                  <textarea
+                    required
+                    rows={5}
+                    value={requestForm.reason}
+                    onChange={event =>
+                      setRequestForm(previous => ({ ...previous, reason: event.target.value }))
+                    }
+                    className="mt-1 w-full rounded-lg border border-light-border bg-light-bg p-2 dark:border-dark-border dark:bg-dark-bg"
+                  />
                 </label>
-              </div>
-              <label className="block text-sm font-medium">Reason
-                <textarea required rows={5} value={requestForm.reason}
-                  onChange={event => setRequestForm(previous => ({ ...previous, reason: event.target.value }))}
-                  className="mt-1 w-full rounded-lg border border-light-border bg-light-bg p-2 dark:border-dark-border dark:bg-dark-bg" />
-              </label>
-            </form>
+              </form>
             </div>
             <div className="flex justify-end gap-2 border-t border-light-border p-4 dark:border-dark-border sm:px-7">
-              <button type="button" onClick={() => setIsCreateRequestOpen(false)} className="min-h-11 rounded-lg border border-light-border px-4 py-2 dark:border-dark-border">Cancel</button>
-              <button type="submit" form="create-leave-form" disabled={creatingRequest || !requestForm.employeeEmail || requestEmployeesLoading} className="min-h-11 rounded-lg bg-primary px-4 py-2 font-medium text-white disabled:opacity-50">{creatingRequest ? 'Creating…' : 'Create request'}</button>
+              <button
+                type="button"
+                onClick={() => setIsCreateRequestOpen(false)}
+                className="min-h-11 rounded-lg border border-light-border px-4 py-2 dark:border-dark-border"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="create-leave-form"
+                disabled={creatingRequest || !requestForm.employeeEmail || requestEmployeesLoading}
+                className="min-h-11 rounded-lg bg-primary px-4 py-2 font-medium text-white disabled:opacity-50"
+              >
+                {creatingRequest ? 'Creating…' : 'Create request'}
+              </button>
             </div>
           </div>
         </div>
@@ -1435,18 +1632,30 @@ const AdminLeaveManagement = () => {
 
 const STANDARD_POLICY_FORM_VALUES = {
   casual: {
-    name: 'Casual Leave', autoAllocationCount: 4, autoAllocationPeriod: 'yearly',
-    carryForwardCount: 0, carryForwardPeriod: 'yearly', countAsPaidLeave: true,
+    name: 'Casual Leave',
+    autoAllocationCount: 4,
+    autoAllocationPeriod: 'yearly',
+    carryForwardCount: 0,
+    carryForwardPeriod: 'yearly',
+    countAsPaidLeave: true,
     encashmentAllowed: false,
   },
   paid: {
-    name: 'Paid Leave', autoAllocationCount: 1, autoAllocationPeriod: 'monthly',
-    carryForwardCount: 2, carryForwardPeriod: 'monthly', countAsPaidLeave: true,
+    name: 'Paid Leave',
+    autoAllocationCount: 1,
+    autoAllocationPeriod: 'monthly',
+    carryForwardCount: 2,
+    carryForwardPeriod: 'monthly',
+    countAsPaidLeave: true,
     encashmentAllowed: false,
   },
   ['medical_emergency']: {
-    name: 'Medical / Emergency Leave', autoAllocationCount: 4, autoAllocationPeriod: 'yearly',
-    carryForwardCount: 0, carryForwardPeriod: 'yearly', countAsPaidLeave: true,
+    name: 'Medical / Emergency Leave',
+    autoAllocationCount: 4,
+    autoAllocationPeriod: 'yearly',
+    carryForwardCount: 0,
+    carryForwardPeriod: 'yearly',
+    countAsPaidLeave: true,
     encashmentAllowed: false,
   },
 };
@@ -1635,11 +1844,14 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
               <option value="custom">Custom leave template</option>
               <option value="casual">Casual Leave — 4 paid days / calendar year</option>
               <option value="paid">Paid Leave — 1 monthly credit, 3-month validity, max 3</option>
-              <option value="medical_emergency">Medical/Emergency — shared 4 paid days / calendar year</option>
+              <option value="medical_emergency">
+                Medical/Emergency — shared 4 paid days / calendar year
+              </option>
             </select>
             {isStandardPolicy && (
               <p className="mt-2 text-xs text-light-text/70 dark:text-dark-text/70">
-                Standard policy allocation and paid status are enforced by the server. Assign this template only to eligible employees.
+                Standard policy allocation and paid status are enforced by the server. Assign this
+                template only to eligible employees.
               </p>
             )}
           </div>

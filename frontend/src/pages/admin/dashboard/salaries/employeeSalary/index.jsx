@@ -206,7 +206,6 @@ const AdminEmployeeSalaryProfile = () => {
                 </div>
               </div>
             </div>
-
           </div>
         </div>
 
@@ -303,53 +302,53 @@ const Stat = ({ label, value }) => (
 
 const SalaryFormModal = ({ title, form, setForm, onClose, onSubmit, submitLabel, submitIcon }) => (
   <Modal isOpen onClose={onClose} title={title} size="lg">
-      <div className="space-y-4">
-        <FormInput
-          label="Base Salary"
-          type="number"
-          value={form.baseSalary}
-          onChange={value => setForm({ ...form, baseSalary: value })}
-        />
-        <FormInput
-          label="Bonuses"
-          type="number"
-          value={form.bonuses}
-          onChange={value => setForm({ ...form, bonuses: value })}
-        />
-        <FormInput
-          label="Deductions"
-          type="number"
-          value={form.deductions}
-          onChange={value => setForm({ ...form, deductions: value })}
-        />
-        <FormInput
-          label="Effective From"
-          type="date"
-          value={form.effectiveFrom}
-          onChange={value => setForm({ ...form, effectiveFrom: value })}
-        />
-        <FormInput
-          label="Revision Reason"
-          value={form.revisionReason}
-          onChange={value => setForm({ ...form, revisionReason: value })}
-        />
-      </div>
-      <div className="mt-6 flex justify-end gap-4">
-        <button
-          onClick={onClose}
-          className="px-4 py-2 bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text rounded-lg hover:bg-light-card/80 dark:hover:bg-dark-card/80"
-          aria-label="Cancel"
-        >
-          Cancel
-        </button>
-        <button
-          onClick={onSubmit}
-          className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark inline-flex items-center gap-2"
-          aria-label={submitLabel}
-        >
-          {submitIcon || <Save className="w-4 h-4" />} {submitLabel}
-        </button>
-      </div>
+    <div className="space-y-4">
+      <FormInput
+        label="Base Salary"
+        type="number"
+        value={form.baseSalary}
+        onChange={value => setForm({ ...form, baseSalary: value })}
+      />
+      <FormInput
+        label="Bonuses"
+        type="number"
+        value={form.bonuses}
+        onChange={value => setForm({ ...form, bonuses: value })}
+      />
+      <FormInput
+        label="Deductions"
+        type="number"
+        value={form.deductions}
+        onChange={value => setForm({ ...form, deductions: value })}
+      />
+      <FormInput
+        label="Effective From"
+        type="date"
+        value={form.effectiveFrom}
+        onChange={value => setForm({ ...form, effectiveFrom: value })}
+      />
+      <FormInput
+        label="Revision Reason"
+        value={form.revisionReason}
+        onChange={value => setForm({ ...form, revisionReason: value })}
+      />
+    </div>
+    <div className="mt-6 flex justify-end gap-4">
+      <button
+        onClick={onClose}
+        className="px-4 py-2 bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text rounded-lg hover:bg-light-card/80 dark:hover:bg-dark-card/80"
+        aria-label="Cancel"
+      >
+        Cancel
+      </button>
+      <button
+        onClick={onSubmit}
+        className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark inline-flex items-center gap-2"
+        aria-label={submitLabel}
+      >
+        {submitIcon || <Save className="w-4 h-4" />} {submitLabel}
+      </button>
+    </div>
   </Modal>
 );
 

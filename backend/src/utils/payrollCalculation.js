@@ -19,11 +19,17 @@ export const validatePayrollAdjustments = (adjustments) => {
 
 export const validatePayrollLeaveOffset = ({ days, grossPenalty, dailyWage, option }) => {
   const dayValue = payrollMoney(dailyWage);
-  const maximumDays = dayValue > 0
-    ? Math.floor((payrollMoney(grossPenalty) + 0.000001) / dayValue) : 0;
-  if (!Number.isInteger(days) || days < 0 || days > maximumDays ||
-      (days > 0 && (!option || Number(option.maximumSelectableDays || 0) < days))) {
-    const error = new Error('Paid-leave offset exceeds the late penalty or available leave balance. Refresh and review payroll.');
+  const maximumDays =
+    dayValue > 0 ? Math.floor((payrollMoney(grossPenalty) + 0.000001) / dayValue) : 0;
+  if (
+    !Number.isInteger(days) ||
+    days < 0 ||
+    days > maximumDays ||
+    (days > 0 && (!option || Number(option.maximumSelectableDays || 0) < days))
+  ) {
+    const error = new Error(
+      'Paid-leave offset exceeds the late penalty or available leave balance. Refresh and review payroll.'
+    );
     error.statusCode = 409;
     throw error;
   }
@@ -107,10 +113,14 @@ export const payrollAmounts = (row = {}) => {
     netPayAdjustment: payrollMoney(totalSalary - amounts.netPay),
     halfDayReduction: payrollMoney(Number(row.halfDays || 0) * Number(row.dailyWage || 0) * 0.5),
     absentDayReduction: payrollMoney(Number(row.absentDays || 0) * Number(row.dailyWage || 0)),
-    unpaidLeaveReduction: payrollMoney(Number(row.unpaidLeaveDays || 0) * Number(row.dailyWage || 0)),
+    unpaidLeaveReduction: payrollMoney(
+      Number(row.unpaidLeaveDays || 0) * Number(row.dailyWage || 0)
+    ),
     shortDayReduction: payrollMoney(Number(row.shortDays || 0) * Number(row.dailyWage || 0)),
     pendingDayReduction: payrollMoney(Number(row.pendingDays || 0) * Number(row.dailyWage || 0)),
-    beforeJoiningReduction: payrollMoney(Number(row.beforeJoiningDays || 0) * Number(row.dailyWage || 0)),
+    beforeJoiningReduction: payrollMoney(
+      Number(row.beforeJoiningDays || 0) * Number(row.dailyWage || 0)
+    ),
   };
 };
 

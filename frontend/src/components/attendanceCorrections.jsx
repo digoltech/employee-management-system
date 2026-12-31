@@ -165,13 +165,21 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">{admin ? 'Review requests' : 'My corrections'}</h2>
-          {!admin && <p className="text-sm text-light-text/65 dark:text-dark-text/65">{pending} pending</p>}
+          {!admin && (
+            <p className="text-sm text-light-text/65 dark:text-dark-text/65">{pending} pending</p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-2 text-sm">
             <span>Show</span>
-            <select value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}
-              className={`${fieldClass} w-auto min-w-32`}>
+            <select
+              value={status}
+              onChange={event => {
+                setStatus(event.target.value);
+                setPage(1);
+              }}
+              className={`${fieldClass} w-auto min-w-32`}
+            >
               <option value="">All requests</option>
               <option value="pending">Pending</option>
               <option value="approved">Approved</option>
@@ -179,9 +187,23 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
               <option value="withdrawn">Withdrawn</option>
             </select>
           </label>
-          {admin && <button type="button" className={buttonClass} aria-expanded={showFilters}
-            onClick={() => setShowFilters(value => !value)}>Filters{Object.keys(filters).length ? ' · active' : ''}</button>}
-          <button type="button" className={buttonClass} onClick={() => setRefresh(value => value + 1)}>Refresh</button>
+          {admin && (
+            <button
+              type="button"
+              className={buttonClass}
+              aria-expanded={showFilters}
+              onClick={() => setShowFilters(value => !value)}
+            >
+              Filters{Object.keys(filters).length ? ' · active' : ''}
+            </button>
+          )}
+          <button
+            type="button"
+            className={buttonClass}
+            onClick={() => setRefresh(value => value + 1)}
+          >
+            Refresh
+          </button>
         </div>
       </div>
       {!admin && (
@@ -246,56 +268,68 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
           </button>
         </form>
       )}
-      {(showFilters || !admin) && <form
-        onSubmit={event => {
-          event.preventDefault();
-          setPage(1);
-          setFilters({
-            ...(from ? { from } : {}),
-            ...(to ? { to } : {}),
-            ...(admin && employeeId.trim() ? { employeeSearch: employeeId.trim() } : {}),
-          });
-        }}
-        className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-300 p-3 dark:border-slate-600"
-      >
-        {admin && (
+      {(showFilters || !admin) && (
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            setPage(1);
+            setFilters({
+              ...(from ? { from } : {}),
+              ...(to ? { to } : {}),
+              ...(admin && employeeId.trim() ? { employeeSearch: employeeId.trim() } : {}),
+            });
+          }}
+          className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-300 p-3 dark:border-slate-600"
+        >
+          {admin && (
+            <label>
+              Employee name, code or email
+              <input
+                value={employeeId}
+                onChange={event => setEmployeeId(event.target.value)}
+                className={fieldClass}
+                placeholder="Search employees"
+              />
+            </label>
+          )}
           <label>
-            Employee name, code or email
+            From
             <input
-              value={employeeId}
-              onChange={event => setEmployeeId(event.target.value)}
+              type="date"
+              value={from}
+              onChange={event => setFrom(event.target.value)}
               className={fieldClass}
-              placeholder="Search employees"
             />
           </label>
-        )}
-        <label>
-          From
-          <input
-            type="date"
-            value={from}
-            onChange={event => setFrom(event.target.value)}
-            className={fieldClass}
-          />
-        </label>
-        <label>
-          To
-          <input
-            type="date"
-            value={to}
-            onChange={event => setTo(event.target.value)}
-            className={fieldClass}
-          />
-        </label>
-        <button type="submit" className={buttonClass}>
-          Apply filters
-        </button>
-        {(from || to || employeeId || Object.keys(filters).length > 0) && (
-          <button type="button" className={buttonClass} onClick={() => {
-            setFrom(''); setTo(''); setEmployeeId(''); setFilters({}); setPage(1);
-          }}>Clear</button>
-        )}
-      </form>}
+          <label>
+            To
+            <input
+              type="date"
+              value={to}
+              onChange={event => setTo(event.target.value)}
+              className={fieldClass}
+            />
+          </label>
+          <button type="submit" className={buttonClass}>
+            Apply filters
+          </button>
+          {(from || to || employeeId || Object.keys(filters).length > 0) && (
+            <button
+              type="button"
+              className={buttonClass}
+              onClick={() => {
+                setFrom('');
+                setTo('');
+                setEmployeeId('');
+                setFilters({});
+                setPage(1);
+              }}
+            >
+              Clear
+            </button>
+          )}
+        </form>
+      )}
       {error && (
         <p role="alert" className="text-red-700 dark:text-red-300">
           {error}
@@ -310,12 +344,31 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
         <p role="status">Loading correction requests…</p>
       ) : !requests.length ? (
         <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center dark:border-slate-600">
-          <p className="font-medium">{status === 'pending' && !Object.keys(filters).length ? 'No pending corrections to review' : 'No correction requests found'}</p>
-          <p className="mt-1 text-sm text-light-text/65 dark:text-dark-text/65">{status === 'pending' && !Object.keys(filters).length ? 'New employee requests will appear here.' : 'Try a different status or clear the filters.'}</p>
+          <p className="font-medium">
+            {status === 'pending' && !Object.keys(filters).length
+              ? 'No pending corrections to review'
+              : 'No correction requests found'}
+          </p>
+          <p className="mt-1 text-sm text-light-text/65 dark:text-dark-text/65">
+            {status === 'pending' && !Object.keys(filters).length
+              ? 'New employee requests will appear here.'
+              : 'Try a different status or clear the filters.'}
+          </p>
           {(status !== 'pending' || Object.keys(filters).length > 0) && (
-            <button type="button" className="mt-3 text-sm font-medium text-primary underline" onClick={() => {
-              setStatus(''); setFilters({}); setFrom(''); setTo(''); setEmployeeId(''); setPage(1);
-            }}>Show all requests</button>
+            <button
+              type="button"
+              className="mt-3 text-sm font-medium text-primary underline"
+              onClick={() => {
+                setStatus('');
+                setFilters({});
+                setFrom('');
+                setTo('');
+                setEmployeeId('');
+                setPage(1);
+              }}
+            >
+              Show all requests
+            </button>
           )}
         </div>
       ) : (
@@ -408,27 +461,29 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
           ))}
         </div>
       )}
-      {total > 25 && <div className="flex items-center gap-3">
-        <button
-          type="button"
-          disabled={page <= 1 || loading}
-          className={buttonClass}
-          onClick={() => setPage(value => value - 1)}
-        >
-          Previous
-        </button>
-        <p>
-          Page {page} · {total} requests
-        </p>
-        <button
-          type="button"
-          disabled={page * 25 >= total || loading}
-          className={buttonClass}
-          onClick={() => setPage(value => value + 1)}
-        >
-          Next
-        </button>
-      </div>}
+      {total > 25 && (
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            disabled={page <= 1 || loading}
+            className={buttonClass}
+            onClick={() => setPage(value => value - 1)}
+          >
+            Previous
+          </button>
+          <p>
+            Page {page} · {total} requests
+          </p>
+          <button
+            type="button"
+            disabled={page * 25 >= total || loading}
+            className={buttonClass}
+            onClick={() => setPage(value => value + 1)}
+          >
+            Next
+          </button>
+        </div>
+      )}
       {review && (
         <AttendanceDialog
           label="Review attendance correction"
@@ -508,7 +563,12 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
             ) : (
               <p>Missed day: approval creates a manual record without camera or GPS evidence.</p>
             )}
-            {review.payrollLocked && <p role="status">This month’s payroll is paid. Approval updates attendance and its audit history; the paid payroll amount stays locked.</p>}
+            {review.payrollLocked && (
+              <p role="status">
+                This month’s payroll is paid. Approval updates attendance and its audit history; the
+                paid payroll amount stays locked.
+              </p>
+            )}
             {review.stale && (
               <p role="status">
                 Attendance changed after submission. Review the current times above before approving

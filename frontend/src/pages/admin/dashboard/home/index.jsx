@@ -47,27 +47,27 @@ export default function AdminDashboardHome() {
       <div className="max-w-7xl mx-auto">
         <Header title="Workforce overview" description={format(new Date(), 'EEEE, d MMMM yyyy')} />
         <StatCard data={summary} error={error} />
-        <div className={summary?.missingCheckIns ? "admin-home-overview" : ""}>
-        <div className="admin-home-chart">
-          <AverageWorkingHours />
-        </div>
-        {Array.isArray(summary?.missingCheckIns) && (
-          <section className="admin-followup">
-            <h2>Needs follow-up · {summary.missingCheckIns.length}</h2>
-            {summary.missingCheckIns.length ? (
-              <ul>
-                {summary.missingCheckIns.map(person => (
-                  <li key={person.id}>
-                    <span>{person.name}</span>
-                    <small>Expected {person.expectedAt} · No check-in</small>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>Everyone due to check in has arrived.</p>
-            )}
-          </section>
-        )}
+        <div className={summary?.missingCheckIns ? 'admin-home-overview' : ''}>
+          <div className="admin-home-chart">
+            <AverageWorkingHours />
+          </div>
+          {Array.isArray(summary?.missingCheckIns) && (
+            <section className="admin-followup">
+              <h2>Needs follow-up · {summary.missingCheckIns.length}</h2>
+              {summary.missingCheckIns.length ? (
+                <ul>
+                  {summary.missingCheckIns.map(person => (
+                    <li key={person.id}>
+                      <span>{person.name}</span>
+                      <small>Expected {person.expectedAt} · No check-in</small>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>Everyone due to check in has arrived.</p>
+              )}
+            </section>
+          )}
         </div>
         <div className="admin-alert-grid">
           <EmployeeHolidayAlerts />
