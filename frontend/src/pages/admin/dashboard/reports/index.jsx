@@ -30,6 +30,7 @@ const TAB_DAILY_PUNCH = 'daily-punch';
 const TAB_DAILY_REPORT = 'daily-report';
 const TAB_HOURLY = 'hourly';
 const TAB_ATTENDANCE_MASTER = 'attendance-master';
+const AMBER_STATUS_CLASS = 'bg-amber-100 text-amber-700';
 
 // Common UI strings.
 const AMBER_BADGE = 'bg-amber-100 text-amber-700';
@@ -3406,7 +3407,7 @@ const AdminReports = () => {
             </div>
             {attendanceLogPanel ? (
               <div
-                className={`fixed inset-0 z-50 flex justify-end transition-colors duration-300 ${isLogPanelVisible ? 'bg-black/30' : 'bg-black/0'}`}
+                className={`admin-overlay fixed inset-0 z-50 flex justify-end transition-colors duration-300 ${isLogPanelVisible ? 'bg-black/30' : 'bg-black/0'}`}
                 onClick={() => setAttendanceLogPanel(null)}
               >
                 <div

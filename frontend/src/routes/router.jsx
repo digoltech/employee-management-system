@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 
-import AdminSidebar from '../pages/admin/dashboard/sidebar';
-import EmployeeSidebar from '../pages/employee/dashboard/sidebar';
 import ProtectedRoute from '../routes/protectedRoute';
+
+const AdminSidebar = lazy(() => import('../pages/admin/dashboard/sidebar'));
+const EmployeeSidebar = lazy(() => import('../pages/employee/dashboard/sidebar'));
 
 // Employee Routes
 // Admin Routes
@@ -47,14 +48,28 @@ const RouteLoading = () => (
   </main>
 );
 
-const ProtectedDashboardRoute = ({ role, sidebar: Sidebar, page: Page }) => (
-  <ProtectedRoute allowedRoles={[role]}>
-    <Sidebar />
+const ProtectedDashboardRoute = ({ role, sidebar: Sidebar, page: Page }) => {
+  const content = (
     <Suspense fallback={<RouteLoading />}>
       <Page />
     </Suspense>
-  </ProtectedRoute>
-);
+  );
+  return (
+    <ProtectedRoute allowedRoles={[role]}>
+      {role === 'admin' ? (
+        <div className="admin-workspace">
+          <Sidebar />
+          <div className="admin-content">{content}</div>
+        </div>
+      ) : (
+        <div className="admin-workspace employee-workspace">
+          <Sidebar />
+          <div className="admin-content employee-content">{content}</div>
+        </div>
+      )}
+    </ProtectedRoute>
+  );
+};
 
 const employeeRoutes = [
   ['/employee/dashboard/profile', Profile],

@@ -1,135 +1,79 @@
-import { Home } from 'lucide-react';
-import React from 'react';
+import { format } from 'date-fns';
+import React, { useEffect, useState } from 'react';
 
 import Header from '../../../../components/pageHeader';
-import { useTheme } from '../../../../context/themeContext';
 import AverageWorkingHours from './components/averageWorkingHours';
 import EmployeeHolidayAlerts from './components/employeeHolidayAlerts';
 import EmployeeLeaveAlerts from './components/employeeLeaveAlerts';
 import StatCard from './components/statCard';
 
-const AdminDashboardHome = () => {
-  const { theme } = useTheme();
-  const attendanceData = {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-    datasets: [
-      {
-        label: 'Present',
-        data: [92, 88, 95, 90, 87, 93],
-        borderColor: '#6366f1',
-        tension: 0.4,
-        fill: false,
-      },
-      {
-        label: 'Absent',
-        data: [8, 12, 5, 10, 13, 7],
-        borderColor: '#ef4444',
-        tension: 0.4,
-        fill: false,
-      },
-      {
-        label: 'Late',
-        data: [4, 6, 3, 5, 7, 4],
-        borderColor: '#facc15',
-        tension: 0.4,
-        fill: false,
-      },
-    ],
-  };
-
-  // const leaveData = {
-  //   labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-  //   datasets: [
-  //     {
-  //       label: 'Sick Leave',
-  //       data: [12, 8, 10, 15, 7, 9],
-  //       backgroundColor: '#ef4444',
-  //     },
-  //     {
-  //       label: 'Vacation',
-  //       data: [8, 15, 12, 10, 18, 14],
-  //       backgroundColor: '#6366f1',
-  //     },
-  //     {
-  //       label: 'Personal',
-  //       data: [5, 3, 6, 4, 7, 5],
-  //       backgroundColor: '#22c55e',
-  //     },
-  //   ],
-  // };
-
-  // const departmentData = {
-  //   labels: ['Engineering', 'Marketing', 'Sales', 'HR', 'Finance'],
-  //   datasets: [
-  //     {
-  //       data: [45, 20, 30, 15, 18],
-  //       backgroundColor: ['#6366f1', '#22c55e', '#ef4444', '#f59e0b', '#06b6d4'],
-  //     },
-  //   ],
-  // };
-
-  const chartConfig = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: 'bottom',
-        labels: {
-          color: theme === 'dark' ? '#e2e8f0' : '#1E293B',
-          padding: 20,
-          font: {
-            size: 12,
-          },
-        },
-      },
-    },
-    scales: {
-      x: {
-        grid: {
-          color: theme === 'dark' ? '#475569' : '#CBD5E1',
-        },
-        ticks: {
-          color: theme === 'dark' ? '#e2e8f0' : '#1E293B',
-        },
-      },
-      y: {
-        grid: {
-          color: theme === 'dark' ? '#475569' : '#CBD5E1',
-        },
-        ticks: {
-          color: theme === 'dark' ? '#e2e8f0' : '#1E293B',
-        },
-      },
-    },
-  };
-
+export default function AdminDashboardHome() {
+  const [summary, setSummary] = useState(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    let requestVersion = 0;
+    const load = async () => {
+      const request = ++requestVersion;
+      try {
+        const date = format(new Date(), 'yyyy-MM-dd');
+        const response = await fetch(
+          `${import.meta.env.VITE_BACKEND_URL}/attendance-summary/date?date=${date}&includeFollowUp=1`,
+          {
+            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+          }
+        );
+        if (!response.ok) throw new Error('Unable to load attendance');
+        const data = await response.json();
+        if (active && request === requestVersion) {
+          setSummary(data);
+          setError(false);
+        }
+      } catch {
+        if (active && request === requestVersion) setError(true);
+      }
+    };
+    load();
+    const interval = window.setInterval(load, 60000);
+    window.addEventListener('attendanceUpdated', load);
+    return () => {
+      active = false;
+      clearInterval(interval);
+      window.removeEventListener('attendanceUpdated', load);
+    };
+  }, []);
   return (
-    <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg">
+    <main className="min-h-screen">
       <div className="max-w-7xl mx-auto">
-        <Header
-          title="Dashboard Home"
-          description="Manage your dashboard and get insights into your data."
-          icon={<Home className="w-8 h-8 text-primary" />}
-        />
-
-        {/* Stats Grid */}
-        <div className="gap-6 mb-8">
-          <StatCard />
+        <Header title="Workforce overview" description={format(new Date(), 'EEEE, d MMMM yyyy')} />
+        <StatCard data={summary} error={error} />
+        <div className={summary?.missingCheckIns ? 'admin-home-overview' : ''}>
+          <div className="admin-home-chart">
+            <AverageWorkingHours />
+          </div>
+          {Array.isArray(summary?.missingCheckIns) && (
+            <section className="admin-followup">
+              <h2>Needs follow-up · {summary.missingCheckIns.length}</h2>
+              {summary.missingCheckIns.length ? (
+                <ul>
+                  {summary.missingCheckIns.map(person => (
+                    <li key={person.id}>
+                      <span>{person.name}</span>
+                      <small>Expected {person.expectedAt} · No check-in</small>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>Everyone due to check in has arrived.</p>
+              )}
+            </section>
+          )}
         </div>
-
-        {/* Charts Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-1 gap-6 mb-8">
-          <AverageWorkingHours data={attendanceData} config={chartConfig} />
-          {/* <LeaveChart data={leaveData} config={chartConfig} /> */}
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <div className="admin-alert-grid">
           <EmployeeHolidayAlerts />
           <EmployeeLeaveAlerts />
         </div>
       </div>
-    </div>
+    </main>
   );
-};
-
-export default AdminDashboardHome;
+}

@@ -41,10 +41,10 @@ export const payrollReportData = (payrolls, compact = false) => {
   const totals = Object.fromEntries(columns.map(([key]) => [key, 0]));
   const rows = payrolls.map(payroll => {
     const values = {
-      ...payrollAmounts(payroll),
-      legacyUnclassifiedDays: payroll.absentDays == null ? Number(payroll.unpaidDays || 0) : 0,
-      grossLatePenalty: Number(payroll.penalties || 0) + Number(payroll.leaveOffsetAmount || 0),
-    },
+        ...payrollAmounts(payroll),
+        legacyUnclassifiedDays: payroll.absentDays == null ? Number(payroll.unpaidDays || 0) : 0,
+        grossLatePenalty: Number(payroll.penalties || 0) + Number(payroll.leaveOffsetAmount || 0),
+      },
       employee = payroll.employee || {};
     const period = `${payroll.month}/${payroll.year}`;
     const source = payroll.isPreview ? 'Calculated preview' : 'Saved payroll';

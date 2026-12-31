@@ -23,7 +23,11 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
-import { editableProfileFields, normalizeProfileValue, validateProfileField } from './profileValidation';
+import {
+  editableProfileFields,
+  normalizeProfileValue,
+  validateProfileField,
+} from './profileValidation';
 
 const DEPARTMENT_OPTIONS = [
   'Engineering',
@@ -77,8 +81,10 @@ const profileInputType = field => {
 };
 
 const profileDisplayValue = (field, value, { editing, latestSalary, formatDate }) => {
-  if (field === 'baseSalaryMaster') return latestSalary
-    ? `₹${Number(latestSalary.contractBaseSalary ?? latestSalary.baseSalary ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Not Provided';
+  if (field === 'baseSalaryMaster')
+    return latestSalary
+      ? `₹${Number(latestSalary.contractBaseSalary ?? latestSalary.baseSalary ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      : 'Not Provided';
   if (field === 'onboardingStatus' && !editing)
     return ONBOARDING_OPTIONS.find(option => option.value === value)?.label || value;
   if (field === 'dateofBirth' || field === 'joinedDate')
@@ -117,7 +123,10 @@ const InfoCard = ({
           >
             <option value="">Select</option>
             {options.map(option => (
-              <option key={typeof option === 'string' ? option : option.value} value={typeof option === 'string' ? option : option.value}>
+              <option
+                key={typeof option === 'string' ? option : option.value}
+                value={typeof option === 'string' ? option : option.value}
+              >
                 {typeof option === 'string' ? option : option.label}
               </option>
             ))}
@@ -160,7 +169,11 @@ const InfoCard = ({
           {value || 'Not Provided'}
         </p>
       )}
-      {editable && error ? <p role="alert" className="mt-1 text-xs text-danger">{error}</p> : null}
+      {editable && error ? (
+        <p role="alert" className="mt-1 text-xs text-danger">
+          {error}
+        </p>
+      ) : null}
     </div>
   </div>
 );
@@ -503,8 +516,12 @@ const InformationTab = () => {
       const original = ['phoneNumber', 'emergencyContactPhone'].includes(field)
         ? String(originalDetails?.[field] ?? '').trim()
         : normalizeProfileValue(field, originalDetails?.[field]);
-      const comparableValue = ['dateofBirth', 'joinedDate'].includes(field) ? value.slice(0, 10) : value;
-      const comparableOriginal = ['dateofBirth', 'joinedDate'].includes(field) ? original.slice(0, 10) : original;
+      const comparableValue = ['dateofBirth', 'joinedDate'].includes(field)
+        ? value.slice(0, 10)
+        : value;
+      const comparableOriginal = ['dateofBirth', 'joinedDate'].includes(field)
+        ? original.slice(0, 10)
+        : original;
       if (comparableValue !== comparableOriginal) {
         const error = validateProfileField(field, value);
         if (error) errors[field] = error;
@@ -532,10 +549,33 @@ const InformationTab = () => {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const message = result.errors?.join(' · ') || result.message || 'Failed to update employee details.';
-        const duplicateField = ['phoneNumber', 'email', 'panNumber', 'aadharNumber', 'bankAccountNumber'].find(field =>
-          message.toLowerCase().includes(field.toLowerCase()) || message.toLowerCase().includes(field === 'phoneNumber' ? 'phone number' : field === 'panNumber' ? 'pan number' : field === 'aadharNumber' ? 'aadhar number' : field === 'bankAccountNumber' ? 'bank account number' : '__no_match__'));
-        if (duplicateField) setFieldErrors(previous => ({ ...previous, [duplicateField]: message }));
+        const message =
+          result.errors?.join(' · ') || result.message || 'Failed to update employee details.';
+        const duplicateField = [
+          'phoneNumber',
+          'email',
+          'panNumber',
+          'aadharNumber',
+          'bankAccountNumber',
+        ].find(
+          field =>
+            message.toLowerCase().includes(field.toLowerCase()) ||
+            message
+              .toLowerCase()
+              .includes(
+                field === 'phoneNumber'
+                  ? 'phone number'
+                  : field === 'panNumber'
+                    ? 'pan number'
+                    : field === 'aadharNumber'
+                      ? 'aadhar number'
+                      : field === 'bankAccountNumber'
+                        ? 'bank account number'
+                        : '__no_match__'
+              )
+        );
+        if (duplicateField)
+          setFieldErrors(previous => ({ ...previous, [duplicateField]: message }));
         throw new Error(message);
       }
       toast.success('Employee details updated successfully');
@@ -584,11 +624,11 @@ const InformationTab = () => {
   };
 
   return (
-    <div className="space-y-8 p-6 bg-light-bg dark:bg-dark-bg">
+    <div className="admin-employee-information space-y-8">
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">
+        <h2 className="text-2xl font-bold text-light-text dark:text-dark-text">
           Employee Information
-        </h1>
+        </h2>
         {new URLSearchParams(window.location.search).get('past') === '1' ? null : editing ? (
           <button
             onClick={updateEmployeeData}
@@ -613,16 +653,30 @@ const InformationTab = () => {
         {Object.entries(categoryMap).map(([category, { title, icon, fields }]) => (
           <CategorySection key={category} title={title} icon={icon}>
             {Object.entries(fields).map(([field, { icon, color }]) => {
-              const value = profileDisplayValue(field, employeeDetails[field], { editing, latestSalary, formatDate });
-              const onClick = field === 'baseSalaryMaster' && editing && latestSalary
-                ? () => navigate(`/admin/dashboard/salaries/${id}`, {
-                  state: { returnTo: `/admin/dashboard/employees/${id}`, source: 'employee-information' },
-                }) : undefined;
+              const value = profileDisplayValue(field, employeeDetails[field], {
+                editing,
+                latestSalary,
+                formatDate,
+              });
+              const onClick =
+                field === 'baseSalaryMaster' && editing && latestSalary
+                  ? () =>
+                      navigate(`/admin/dashboard/salaries/${id}`, {
+                        state: {
+                          returnTo: `/admin/dashboard/employees/${id}`,
+                          source: 'employee-information',
+                        },
+                      })
+                  : undefined;
               return (
                 <InfoCard
                   key={field}
                   icon={icon}
-                  label={field === 'baseSalaryMaster' ? 'Contract base salary' : field.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
+                  label={
+                    field === 'baseSalaryMaster'
+                      ? 'Contract base salary'
+                      : field.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())
+                  }
                   value={value}
                   error={fieldErrors[field]}
                   color={color}
@@ -632,10 +686,10 @@ const InformationTab = () => {
                     field === 'onboardingStatus'
                       ? ONBOARDING_OPTIONS
                       : field === 'department'
-                      ? masterOptions.departments
-                      : field === 'designation'
-                        ? masterOptions.designations
-                        : []
+                        ? masterOptions.departments
+                        : field === 'designation'
+                          ? masterOptions.designations
+                          : []
                   }
                   onManage={
                     field === 'department'
@@ -647,7 +701,10 @@ const InformationTab = () => {
                   onClick={onClick}
                   onChange={val => {
                     setEmployeeDetails(previous => ({ ...previous, [field]: val }));
-                    setFieldErrors(previous => ({ ...previous, [field]: validateProfileField(field, val) }));
+                    setFieldErrors(previous => ({
+                      ...previous,
+                      [field]: validateProfileField(field, val),
+                    }));
                   }}
                 />
               );
@@ -657,7 +714,7 @@ const InformationTab = () => {
       </div>
 
       {showManagerModal && (
-        <div className="fixed inset-0 z-50">
+        <div className="admin-overlay fixed inset-0 z-50">
           <button
             type="button"
             onClick={() => setShowManagerModal(false)}

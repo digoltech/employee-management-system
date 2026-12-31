@@ -499,9 +499,10 @@ export async function changeAttendanceMaster(req, res, mode, options = {}) {
       employeeId: req.body.employeeId,
       date,
       expectedRevision: req.body.expectedRevision,
-      reason: typeof req.body.reason === 'string' && req.body.reason.trim()
-        ? req.body.reason
-        : 'Admin attendance change; no reason provided',
+      reason:
+        typeof req.body.reason === 'string' && req.body.reason.trim()
+          ? req.body.reason
+          : 'Admin attendance change; no reason provided',
       actor: req.user,
       source: options.source || `attendance_master_${mode}`,
       buildChanges: (record, employee, settings) => {
@@ -540,10 +541,13 @@ export async function changeAttendanceMaster(req, res, mode, options = {}) {
         };
       },
     });
-    if (options.recalculateNow) await runAttendanceRecalculation(periodFor(req.body.employeeId, date));
+    if (options.recalculateNow)
+      await runAttendanceRecalculation(periodFor(req.body.employeeId, date));
     else queueAttendanceRecalculation(periodFor(req.body.employeeId, date));
     return res.json({
-      message: options.recalculateNow ? 'Attendance and payroll updated.' : 'Attendance updated; payroll recalculation queued.',
+      message: options.recalculateNow
+        ? 'Attendance and payroll updated.'
+        : 'Attendance updated; payroll recalculation queued.',
       attendance,
       payrollPending: !options.recalculateNow,
     });

@@ -10,10 +10,13 @@ const HeaderSection = ({ status, isLate, getStatusColor }) => {
   useVisibleInterval(() => setCurrentTime(new Date()), 1000);
 
   return (
-    <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-light-card dark:bg-dark-card p-6 rounded-2xl shadow-card ring-1 ring-light-border dark:ring-dark-border">
+    <div
+      data-status={status}
+      className="employee-shift-banner flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-light-card dark:bg-dark-card p-6 rounded-2xl shadow-card ring-1 ring-light-border dark:ring-dark-border"
+    >
       <div className="flex items-center gap-4">
         <div>
-          <h1 className="text-xl font-bold text-light-text dark:text-dark-text">Current Status</h1>
+          <h2 className="text-xl font-bold text-light-text dark:text-dark-text">Current Status</h2>
           <p className="text-light-text dark:text-dark-text opacity-70">
             {currentTime.toLocaleDateString('en-GB')} • {currentTime.toLocaleTimeString()}
           </p>

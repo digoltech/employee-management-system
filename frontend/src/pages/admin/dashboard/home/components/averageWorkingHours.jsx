@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { addWeeks, endOfWeek, format, startOfWeek, subWeeks } from 'date-fns';
-import { BarChart3, ChevronLeft, ChevronRight, Info, LineChart, PieChart } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 
 import { useTheme } from '../../../../../context/themeContext';
@@ -15,7 +15,6 @@ const AverageWorkingHours = () => {
   const [chartType, setChartType] = useState('bar');
   const [totalWeekHours, setTotalWeekHours] = useState(0);
   const [averageWeekHours, setAverageWeekHours] = useState(0);
-  const [hoveredDay, setHoveredDay] = useState(null);
   const [chartData, setChartData] = useState(null);
   const { theme } = useTheme();
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
@@ -74,11 +73,11 @@ const AverageWorkingHours = () => {
     const gradient = ctx.createLinearGradient(0, 0, 0, 300);
     gradient.addColorStop(
       0,
-      theme === 'dark' ? 'rgba(21, 101, 192, 0.8)' : 'rgba(144, 202, 249, 0.8)'
+      theme === 'dark' ? 'rgba(66, 107, 80, 0.8)' : 'rgba(181, 201, 169, 0.8)'
     );
     gradient.addColorStop(
       1,
-      theme === 'dark' ? 'rgba(21, 101, 192, 0.2)' : 'rgba(144, 202, 249, 0.2)'
+      theme === 'dark' ? 'rgba(66, 107, 80, 0.2)' : 'rgba(181, 201, 169, 0.2)'
     );
 
     const chartConfigs = {
@@ -91,7 +90,7 @@ const AverageWorkingHours = () => {
               label: 'Average Hours',
               data: averageData,
               backgroundColor: gradient,
-              borderColor: theme === 'dark' ? '#0d47a1' : '#1565c0',
+              borderColor: theme === 'dark' ? '#b8cdb0' : '#426b50',
               borderWidth: 1,
               borderRadius: 6,
               barThickness: 32,
@@ -107,11 +106,11 @@ const AverageWorkingHours = () => {
             {
               label: 'Average Hours',
               data: averageData,
-              borderColor: theme === 'dark' ? '#0d47a1' : '#1565c0',
+              borderColor: theme === 'dark' ? '#b8cdb0' : '#426b50',
               backgroundColor: gradient,
               tension: 0.4,
               fill: true,
-              pointBackgroundColor: theme === 'dark' ? '#0d47a1' : '#1565c0',
+              pointBackgroundColor: theme === 'dark' ? '#b8cdb0' : '#426b50',
               pointBorderColor: theme === 'dark' ? '#e2e8f0' : '#1E293B',
               pointRadius: 5,
               pointHoverRadius: 7,
@@ -128,12 +127,12 @@ const AverageWorkingHours = () => {
               label: 'Average Hours',
               data: averageData,
               backgroundColor:
-                theme === 'dark' ? 'rgba(21, 101, 192, 0.3)' : 'rgba(144, 202, 249, 0.3)',
-              borderColor: theme === 'dark' ? '#0d47a1' : '#1565c0',
-              pointBackgroundColor: theme === 'dark' ? '#0d47a1' : '#1565c0',
+                theme === 'dark' ? 'rgba(66, 107, 80, 0.3)' : 'rgba(181, 201, 169, 0.3)',
+              borderColor: theme === 'dark' ? '#b8cdb0' : '#426b50',
+              pointBackgroundColor: theme === 'dark' ? '#b8cdb0' : '#426b50',
               pointBorderColor: theme === 'dark' ? '#e2e8f0' : '#1E293B',
               pointHoverBackgroundColor: theme === 'dark' ? '#e2e8f0' : '#1E293B',
-              pointHoverBorderColor: theme === 'dark' ? '#0d47a1' : '#1565c0',
+              pointHoverBorderColor: theme === 'dark' ? '#b8cdb0' : '#426b50',
             },
           ],
         },
@@ -274,34 +273,10 @@ const AverageWorkingHours = () => {
     setWeekEnd(newEnd);
   };
 
-  const handleChartTypeChange = type => {
-    setChartType(type);
-  };
-
-  // Weekly stats cards component
-  const StatsCard = ({ title, value, icon, color, onClick, isHovered }) => (
-    <div
-      className={`flex items-center p-4 rounded-lg ${isHovered ? 'bg-light-bg dark:bg-dark-bg' : 'bg-light-card dark:bg-dark-card'} border border-light-border dark:border-dark-border transition-all cursor-pointer`}
-      onClick={onClick}
-      onMouseEnter={() => setHoveredDay(title)}
-      onMouseLeave={() => setHoveredDay(null)}
-    >
-      <div className={`p-3 rounded-lg ${color}`}>{icon}</div>
-      <div className="ml-4">
-        <p className="text-xs font-medium text-light-text dark:text-dark-text opacity-70">
-          {title}
-        </p>
-        <p className="text-lg font-semibold text-light-text dark:text-dark-text">{value}</p>
-      </div>
-    </div>
-  );
-
   return (
     <div className="bg-light-card dark:bg-dark-card rounded-xl p-6 border border-light-border dark:border-dark-border shadow-lg">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="text-xl font-semibold text-light-text dark:text-dark-text">
-          Working Hours Dashboard
-        </h3>
+        <h3 className="text-xl font-semibold text-light-text dark:text-dark-text">Working hours</h3>
         <div className="flex items-center gap-2">
           <button
             onClick={handlePrevWeek}
@@ -325,55 +300,28 @@ const AverageWorkingHours = () => {
         </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <StatsCard
-          title="Total Weekly Hours (All Employees)"
-          value={`${totalWeekHours}h`}
-          icon={<BarChart3 size={18} className="text-primary" />}
-          color="bg-primary/20"
-          isHovered={hoveredDay === 'Total Weekly Hours (All Employees)'}
-        />
-        <StatsCard
-          title="Average Daily Hours Per Employee"
-          value={`${averageWeekHours}h`}
-          icon={<LineChart size={18} className="text-secondary" />}
-          color="bg-secondary/20"
-          isHovered={hoveredDay === 'Average Daily Hours Per Employee'}
-        />
-        <StatsCard
-          title="Chart Type"
-          value={
-            <div className="flex items-center gap-2 text-sm">
-              <button
-                onClick={() => handleChartTypeChange('bar')}
-                className={`p-1.5 rounded-md ${chartType === 'bar' ? 'bg-primary text-white' : 'text-light-text dark:text-dark-text opacity-50 hover:bg-light-bg dark:hover:bg-dark-bg'}`}
-                aria-label="Bar chart"
-              >
-                <BarChart3 size={16} />
-              </button>
-              <button
-                onClick={() => handleChartTypeChange('line')}
-                className={`p-1.5 rounded-md ${chartType === 'line' ? 'bg-primary text-white' : 'text-light-text dark:text-dark-text opacity-50 hover:bg-light-bg dark:hover:bg-dark-bg'}`}
-                aria-label="Line chart"
-              >
-                <LineChart size={16} />
-              </button>
-              <button
-                onClick={() => handleChartTypeChange('area')}
-                className={`p-1.5 rounded-md ${chartType === 'area' ? 'bg-primary text-white' : 'text-light-text dark:text-dark-text opacity-50 hover:bg-light-bg dark:hover:bg-dark-bg'}`}
-                aria-label="Radar chart"
-              >
-                <PieChart size={16} />
-              </button>
-            </div>
-          }
-          icon={<Info size={18} className="text-info" />}
-          color="bg-info/20"
-          isHovered={hoveredDay === 'Chart Type'}
-        />
+      <div className="admin-hours-summary">
+        <div>
+          <small>Total weekly hours · all employees</small>
+          <strong>{totalWeekHours} h</strong>
+        </div>
+        <div>
+          <small>Average daily hours per employee</small>
+          <strong>{averageWeekHours} h</strong>
+        </div>
+        <label className="ml-auto text-sm">
+          Chart
+          <select
+            className="block border p-2 bg-light-card dark:bg-dark-card"
+            value={chartType}
+            onChange={event => setChartType(event.target.value)}
+          >
+            <option value="bar">Bar</option>
+            <option value="line">Line</option>
+            <option value="area">Radar</option>
+          </select>
+        </label>
       </div>
-
       {/* Chart Container */}
       <div className="h-[330px] relative bg-light-bg dark:bg-dark-bg rounded-lg border border-light-border dark:border-dark-border p-4">
         {loading && (

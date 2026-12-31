@@ -21,6 +21,17 @@ const StatsCard = ({
           ? 'opacity-30 cursor-not-allowed shadow-none'
           : 'hover:scale-105 hover:shadow-md active:scale-95 cursor-pointer hover:border-current'
       }`}
+      aria-label={
+        title === 'Break Time'
+          ? subText === 'On Break'
+            ? 'End break'
+            : 'Start break'
+          : title === 'Check-out'
+            ? 'Check out of shift'
+            : title === 'Check-in'
+              ? 'Check in for shift'
+              : title
+      }
       title={`Click to trigger ${title}`}
     >
       <Icon className="w-6 h-6" />
@@ -32,7 +43,7 @@ const StatsCard = ({
   );
 
   return (
-    <div className="bg-light-card dark:bg-dark-card rounded-2xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border flex flex-col justify-between min-h-[145px] transition-all duration-300 hover:shadow-md">
+    <div className="employee-shift-stat bg-light-card dark:bg-dark-card rounded-2xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border flex flex-col justify-between min-h-[145px] transition-all duration-300 hover:shadow-md">
       <div>
         <div className="flex items-start justify-between gap-4 mb-2">
           <h3 className="text-lg font-semibold text-light-text dark:text-dark-text tracking-tight">
@@ -51,9 +62,6 @@ const StatsCard = ({
         )}
       </div>
       <div className="mt-4">
-        <p className="text-[10px] text-light-text/50 dark:text-dark-text/50 uppercase tracking-widest font-semibold mb-0.5">
-          {onClick ? 'Action Status' : 'Details'}
-        </p>
         <p className="text-light-text dark:text-dark-text font-medium text-sm sm:text-base leading-relaxed break-words">
           {value}
         </p>

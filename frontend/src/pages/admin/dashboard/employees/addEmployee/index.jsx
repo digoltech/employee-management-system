@@ -88,9 +88,17 @@ const NAME_REGEX = /^[A-Za-z][A-Za-z\s.'-]{1,99}$/;
 const AdminAddEmployee = () => {
   const DRAFT_KEY = 'employee-onboarding-draft';
   const [searchParams, setSearchParams] = useSearchParams();
-  const draft = (() => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}'); } catch { return {}; } })();
+  const draft = (() => {
+    try {
+      return JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}');
+    } catch {
+      return {};
+    }
+  })();
   const [form, setForm] = useState(() => ({ ...INITIAL_FORM, ...(draft.form || {}) }));
-  const [stepIndex, setStepIndex] = useState(() => Math.max(0, Math.min(STEPS.length - 1, Number(searchParams.get('step') || draft.step || 0))));
+  const [stepIndex, setStepIndex] = useState(() =>
+    Math.max(0, Math.min(STEPS.length - 1, Number(searchParams.get('step') || draft.step || 0)))
+  );
   const [loading, setLoading] = useState(false);
   const [masterOptionsLoading, setMasterOptionsLoading] = useState(false);
   const [masterOptions, setMasterOptions] = useState({
@@ -495,7 +503,7 @@ const AdminAddEmployee = () => {
       <div className="max-w-6xl mx-auto space-y-6">
         <Header
           title="Add Employee"
-          description="Step-wise onboarding with required and optional details. Employee code generation remains unchanged."
+          description="Add personal, employment and payroll details, then review the employee record."
           icon={<UserPlus className="w-8 h-8 text-primary" />}
         />
 
@@ -888,7 +896,7 @@ const AdminAddEmployee = () => {
         </div>
       </div>
       {showManagerModal && (
-        <div className="fixed inset-0 z-50">
+        <div className="admin-overlay fixed inset-0 z-50">
           <button
             type="button"
             onClick={() => setShowManagerModal(false)}

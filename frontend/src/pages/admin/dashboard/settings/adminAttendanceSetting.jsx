@@ -291,9 +291,9 @@ const AdminAttendanceSettings = () => {
                         <div className="mt-1 w-2 h-2 rounded-full bg-danger flex-shrink-0"></div>
                         <p>
                           <span className="font-medium text-light-text dark:text-dark-text">
-                              Short day:
+                            Short day:
                           </span>{' '}
-                            Checked in, but worked less than {settings.minAbsentHours} hrs
+                          Checked in, but worked less than {settings.minAbsentHours} hrs
                         </p>
                       </div>
                     </div>
@@ -439,13 +439,13 @@ const AdminAttendanceSettings = () => {
                 <div className="flex-1 bg-light-bg dark:bg-dark-bg p-4 rounded-lg">
                   <h4 className="font-medium text-danger mb-2 flex items-center gap-2">
                     <div className="w-3 h-3 rounded-full bg-danger"></div>
-                      Short day
+                    Short day
                   </h4>
                   <div className="space-y-2 text-sm text-light-text dark:text-dark-text">
-                      <p>• Worked less than {settings.minAbsentHours || '_'} hrs</p>
+                    <p>• Worked less than {settings.minAbsentHours || '_'} hrs</p>
                     <ArrowRight className="w-4 h-4 text-light-text dark:text-dark-text opacity-50 my-1" />
                     <p className="font-medium text-light-text dark:text-dark-text">
-                        Result: Short day, not absent
+                      Result: Short day, not absent
                     </p>
                   </div>
                 </div>

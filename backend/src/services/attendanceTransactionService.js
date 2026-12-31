@@ -72,7 +72,7 @@ export async function withAttendancePeriod(
               { $inc: { revision: 1 }, $setOnInsert: { payrollPending: false } },
               { upsert: true, new: true, session }
             );
-            if (!allowPaid && await Payroll.exists({ ...period, status: 'paid' }))
+            if (!allowPaid && (await Payroll.exists({ ...period, status: 'paid' })))
               throw attendanceError(
                 'Payroll is paid for this month. Attendance changes are locked.',
                 409,

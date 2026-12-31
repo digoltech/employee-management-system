@@ -1,13 +1,16 @@
+import '../../admin/dashboard/workspace.css';
+import './workspace.css';
+
 import {
   CalendarOff,
   CalendarPlus,
+  ChartNoAxesColumnIncreasing,
   ClipboardList,
   FileText,
   HistoryIcon,
   Home as HomeIcon,
   ListChecks,
   LogOut,
-  Menu,
   Settings,
   X,
 } from 'lucide-react';
@@ -88,37 +91,26 @@ const EmployeeSidebar = () => {
           aria-hidden="true"
         />
       )}
-      <div
-        className={`group fixed top-0 left-0 z-50 h-screen glass-sidebar text-light-text dark:text-dark-text rounded-r-3xl rounded-l-none transition-all duration-300 ease-in-out flex flex-col overflow-hidden
-          ${isSidebarOpen ? 'translate-x-0 w-72' : '-translate-x-[120%] w-72'} lg:translate-x-0 lg:w-16 lg:hover:w-72`}
+      <aside
+        className={`admin-rail ${isSidebarOpen ? 'is-open' : ''}`}
+        aria-label="Employee workspace"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-light-border/70 dark:border-dark-border lg:px-2">
-          <div className="flex items-center gap-3 lg:w-full lg:justify">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-primary to-primary-dark text-white flex items-center justify-center font-bold lg:mx-auto lg:group-hover:mx-0">
-              EMS
-            </div>
-            <div className="lg:opacity-0 lg:w-0 lg:overflow-hidden lg:group-hover:w-auto lg:group-hover:overflow-visible lg:group-hover:opacity-100 lg:transition-all lg:duration-200">
-              <p className="text-xs uppercase tracking-[0.24em] text-light-text/60 dark:text-dark-text/60">
-                Portal
-              </p>
-              <h2 className="font-semibold text-lg">Employee</h2>
-            </div>
-          </div>
+        <div className="admin-brand">
+          <span className="admin-brand-mark">
+            <ChartNoAxesColumnIncreasing aria-hidden="true" />
+          </span>
+          EMS
           <button
+            type="button"
+            className="ml-auto lg:hidden"
             onClick={toggleSidebar}
-            className="p-2 rounded-xl hover:bg-light-bg dark:hover:bg-dark-bg transition-colors lg:hidden"
+            aria-label="Close sidebar"
           >
-            {isSidebarOpen ? (
-              <X className="w-5 h-5 text-light-text dark:text-dark-text" />
-            ) : (
-              <Menu className="w-5 h-5 text-light-text dark:text-dark-text" />
-            )}
+            <X />
           </button>
         </div>
-
-        {/* Nav */}
-        <nav className="flex-1 px-4 py-4 space-y-2 overflow-y-auto overflow-x-hidden no-scrollbar lg:px-2">
+        <p className="admin-rail-label">Employee workspace</p>
+        <nav className="admin-nav" aria-label="Your workspace">
           {menuItems.map((item, index) => {
             const isDisabled = !isProfileComplete && item.name !== 'Home';
             return (
@@ -132,51 +124,23 @@ const EmployeeSidebar = () => {
                   }
                   setIsSidebarOpen(false);
                 }}
+                aria-disabled={isDisabled}
                 className={({ isActive }) =>
-                  `relative flex items-center w-full px-4 py-3 rounded-2xl transition-all duration-200 group
-                  lg:w-12 lg:h-12 lg:justify-center lg:px-0 lg:mx-auto lg:self-center
-                  lg:group-hover:w-full lg:group-hover:justify-start lg:group-hover:px-4 lg:group-hover:mx-0
-                  ${
-                    isDisabled
-                      ? 'opacity-40 cursor-not-allowed pointer-events-none'
-                      : isActive
-                        ? 'bg-primary text-white shadow-md shadow-primary/20'
-                        : 'text-light-text dark:text-dark-text opacity-70 hover:bg-white/60 dark:hover:bg-dark-card/60 hover:text-primary'
-                  }`
+                  `admin-nav-link ${isDisabled ? 'opacity-40 cursor-not-allowed' : isActive ? 'is-active' : ''}`
                 }
               >
-                {!isSidebarOpen && (
-                  <span
-                    className="fixed left-14 bg-gray-800 text-white text-xs font-medium px-2 py-1 rounded-lg shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-50 lg:hidden"
-                    style={{ whiteSpace: 'nowrap' }}
-                  >
-                    {item.name}
-                  </span>
-                )}
-                <div className="w-6 h-6 shrink-0 flex items-center justify-center transition-colors duration-100">
-                  {item.icon}
-                </div>
-                <span className="ml-3 font-medium text-sm lg:opacity-0 lg:w-0 lg:overflow-hidden lg:ml-0 lg:group-hover:w-auto lg:group-hover:overflow-visible lg:group-hover:ml-3 lg:group-hover:opacity-100 lg:transition-all lg:duration-200">
-                  {item.name}
-                </span>
+                {item.icon}
+                <span>{item.name}</span>
               </NavLink>
             );
           })}
         </nav>
 
-        {/* Logout */}
-        <div className="p-5 border-t border-light-border/70 dark:border-dark-border lg:px-2">
-          <button
-            onClick={handleLogout}
-            className="flex items-center w-full px-4 py-3 text-sm font-medium text-light-text dark:text-dark-text rounded-2xl transition-all hover:bg-danger hover:text-white lg:w-12 lg:h-12 lg:justify-center lg:px-0 lg:mx-auto lg:self-center lg:group-hover:w-full lg:group-hover:justify-start lg:group-hover:px-4 lg:group-hover:mx-0"
-          >
-            <LogOut className="w-5 h-5 shrink-0" />
-            <span className="ml-3 lg:opacity-0 lg:w-0 lg:overflow-hidden lg:ml-0 lg:group-hover:w-auto lg:group-hover:overflow-visible lg:group-hover:ml-3 lg:group-hover:opacity-100 lg:transition-all lg:duration-200">
-              Logout
-            </span>
-          </button>
-        </div>
-      </div>
+        <button type="button" className="admin-logout" onClick={handleLogout}>
+          <LogOut size={19} />
+          Logout
+        </button>
+      </aside>
     </>
   );
 };

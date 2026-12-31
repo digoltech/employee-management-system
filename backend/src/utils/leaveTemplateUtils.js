@@ -3,6 +3,12 @@ import Attendance from '../models/attendanceSchema.js';
 import PayrollLeaveUse from '../models/payrollLeaveUseSchema.js';
 import { getEmployeeHolidayDateSet } from '../services/holidayPayrollService.js';
 import {
+  calculateRollingLeaveBalance,
+  LEAVE_POLICY_TYPES,
+  STANDARD_LEAVE_CATEGORIES,
+  STANDARD_LEAVE_POLICY_CONFIG,
+} from './leavePolicyRules.js';
+import {
   getIstDayKey,
   getIstDayOfWeek,
   toIstDate,
@@ -136,8 +142,15 @@ export const getPayrollLeaveDaysForRange = async ({ employeeId, startDate, endDa
   });
 };
 
-export const getTemplateUsedDays = async ({ employeeId, templateId, periodStart, periodEnd }) => {
+export const getTemplateUsedDays = async ({
+  employeeId,
+  templateId,
+  periodStart,
+  periodEnd,
+  excludeLeaveId,
+}) => {
   const approvedLeaves = await Leave.find({
+    ...(excludeLeaveId ? { _id: { $ne: excludeLeaveId } } : {}),
     employee: employeeId,
     status: 'approved',
     startDate: { $lte: periodEnd },
@@ -147,47 +160,162 @@ export const getTemplateUsedDays = async ({ employeeId, templateId, periodStart,
     'startDate endDate quotaDaysUsed paidDays isTemplateBased template additionalTemplates'
   );
 
+  const rangeStartKey = getIstDayKey(periodStart);
+  const rangeEndKey = getIstDayKey(periodEnd);
   const usedDays = await Promise.all(
     approvedLeaves.map(async (leave) => {
-      let used = 0;
-      if (leave.template && String(leave.template) === String(templateId)) {
-        used += Number(leave.quotaDaysUsed || 0);
-      }
-
+      let allocatedDays =
+        leave.template && String(leave.template) === String(templateId)
+          ? Number(leave.quotaDaysUsed || 0)
+          : 0;
       if (Array.isArray(leave.additionalTemplates)) {
         const matching = leave.additionalTemplates.find(
-          (t) => t.template && String(t.template) === String(templateId)
+          (item) => item.template && String(item.template) === String(templateId)
         );
-        if (matching) {
-          used += Number(matching.quotaDaysUsed || 0);
-        }
+        allocatedDays += Number(matching?.quotaDaysUsed || 0);
       }
 
-      if (used > 0) {
-        return used;
-      }
-
-      if (!leave.isTemplateBased) {
-        return 0;
-      }
-
-      return getPayrollLeaveDaysForRange({
+      const keys = await getPayrollLeaveDateKeys({
         employeeId,
+        leaves: [leave],
         startDate: leave.startDate,
         endDate: leave.endDate,
       });
+      if (
+        allocatedDays <= 0 &&
+        leave.isTemplateBased &&
+        String(leave.template) === String(templateId)
+      )
+        allocatedDays = keys.length;
+
+      let remainingAllocation = Math.min(allocatedDays, keys.length);
+      let usedInRange = 0;
+      for (const dateKey of keys) {
+        const portion = Math.min(1, remainingAllocation);
+        if (portion > 0 && dateKey >= rangeStartKey && dateKey <= rangeEndKey)
+          usedInRange += portion;
+        remainingAllocation -= portion;
+        if (remainingAllocation <= 0) break;
+      }
+      return usedInRange;
     })
   );
 
   const payrollUses = await PayrollLeaveUse.find({
-    employee: employeeId, template: templateId,
+    employee: employeeId,
+    template: templateId,
     usedAt: { $gte: periodStart, $lte: periodEnd },
-  }).select('days').lean();
-  return usedDays.reduce((sum, value) => sum + Number(value || 0), 0) +
-    payrollUses.reduce((sum, use) => sum + Number(use.days || 0), 0);
+  })
+    .select('days')
+    .lean();
+  return (
+    usedDays.reduce((sum, value) => sum + Number(value || 0), 0) +
+    payrollUses.reduce((sum, use) => sum + Number(use.days || 0), 0)
+  );
 };
 
-export const getTemplateBalance = async ({ employeeId, template, referenceDate = new Date() }) => {
+const getTemplateUsageByMonth = async ({
+  employeeId,
+  templateId,
+  effectiveDate,
+  referenceDate,
+  excludeLeaveId,
+}) => {
+  const end = getLeavePeriodRange('monthly', referenceDate).end;
+  const leaves = await Leave.find({
+    ...(excludeLeaveId ? { _id: { $ne: excludeLeaveId } } : {}),
+    employee: employeeId,
+    status: 'approved',
+    startDate: { $lte: end },
+    endDate: { $gte: effectiveDate },
+    $or: [{ template: templateId }, { 'additionalTemplates.template': templateId }],
+  })
+    .select('startDate endDate quotaDaysUsed isTemplateBased template additionalTemplates')
+    .lean();
+  const usageByMonth = new Map();
+  const addUsage = (dateKey, days) => {
+    const key = dateKey.slice(0, 7);
+    usageByMonth.set(key, (usageByMonth.get(key) || 0) + days);
+  };
+
+  for (const leave of leaves) {
+    const keys = await getPayrollLeaveDateKeys({
+      employeeId,
+      leaves: [leave],
+      startDate: leave.startDate < effectiveDate ? effectiveDate : leave.startDate,
+      endDate: leave.endDate > end ? end : leave.endDate,
+    });
+    let days =
+      leave.template && String(leave.template) === String(templateId)
+        ? Number(leave.quotaDaysUsed || 0)
+        : 0;
+    const additional = Array.isArray(leave.additionalTemplates)
+      ? leave.additionalTemplates.find((item) => String(item.template) === String(templateId))
+      : null;
+    days += Number(additional?.quotaDaysUsed || 0);
+    if (days <= 0 && leave.isTemplateBased && String(leave.template) === String(templateId))
+      days = keys.length;
+
+    let remainingDays = Math.min(days, keys.length);
+    for (const dateKey of keys) {
+      const portion = Math.min(1, remainingDays);
+      if (portion > 0) addUsage(dateKey, portion);
+      remainingDays -= portion;
+      if (remainingDays <= 0) break;
+    }
+  }
+
+  const payrollUses = await PayrollLeaveUse.find({
+    employee: employeeId,
+    template: templateId,
+    usedAt: { $gte: effectiveDate, $lte: end },
+  })
+    .select('days usedAt')
+    .lean();
+  for (const use of payrollUses) {
+    const key = getIstDayKey(use.usedAt).slice(0, 7);
+    usageByMonth.set(key, (usageByMonth.get(key) || 0) + Number(use.days || 0));
+  }
+
+  return usageByMonth;
+};
+
+const getLegacyCategoryUsedDays = async ({
+  employeeId,
+  categories,
+  periodStart,
+  periodEnd,
+  excludeLeaveId,
+}) => {
+  const leaves = await Leave.find({
+    ...(excludeLeaveId ? { _id: { $ne: excludeLeaveId } } : {}),
+    employee: employeeId,
+    status: 'approved',
+    template: null,
+    leaveCategory: { $in: categories },
+    startDate: { $lte: periodEnd },
+    endDate: { $gte: periodStart },
+  })
+    .select('startDate endDate')
+    .lean();
+
+  return Promise.all(
+    leaves.map((leave) =>
+      getPayrollLeaveDaysForRange({
+        employeeId,
+        startDate: leave.startDate < periodStart ? periodStart : leave.startDate,
+        endDate: leave.endDate > periodEnd ? periodEnd : leave.endDate,
+      })
+    )
+  ).then((days) => days.reduce((sum, count) => sum + count, 0));
+};
+
+export const getTemplateBalance = async ({
+  employeeId,
+  template,
+  referenceDate = new Date(),
+  excludeLeaveId,
+}) => {
   if (!template) {
     return {
       total: 0,
@@ -232,6 +360,68 @@ export const getTemplateBalance = async ({ employeeId, template, referenceDate =
     };
   }
 
+  const policyType = template.policyType || LEAVE_POLICY_TYPES.CUSTOM;
+  if (policyType === LEAVE_POLICY_TYPES.PAID) {
+    const { start: rawPeriodStart, end: periodEnd } = getLeavePeriodRange('monthly', reference);
+    const periodStart = rawPeriodStart < effectiveDate ? effectiveDate : rawPeriodStart;
+    const usageByMonth = await getTemplateUsageByMonth({
+      employeeId,
+      templateId: template._id,
+      effectiveDate,
+      referenceDate: reference,
+      excludeLeaveId,
+    });
+    return {
+      ...calculateRollingLeaveBalance({
+        effectiveDate,
+        referenceDate: reference,
+        usageByMonth,
+        monthlyAllocation: STANDARD_LEAVE_POLICY_CONFIG[policyType].autoAllocationCount,
+        validityMonths: 3,
+        maxBalance: 3,
+      }),
+      periodStart,
+      periodEnd,
+      encashmentDays: 0,
+      previousPeriodRemaining: 0,
+      effectiveDate,
+    };
+  }
+
+  if ([LEAVE_POLICY_TYPES.CASUAL, LEAVE_POLICY_TYPES.MEDICAL_EMERGENCY].includes(policyType)) {
+    const { start: rawPeriodStart, end: periodEnd } = getLeavePeriodRange('yearly', reference);
+    const periodStart = rawPeriodStart < effectiveDate ? effectiveDate : rawPeriodStart;
+    const policy = STANDARD_LEAVE_POLICY_CONFIG[policyType];
+    const templateUsed = await getTemplateUsedDays({
+      employeeId,
+      templateId: template._id,
+      periodStart,
+      periodEnd,
+      excludeLeaveId,
+    });
+    const legacyUsed = await getLegacyCategoryUsedDays({
+      employeeId,
+      categories: STANDARD_LEAVE_CATEGORIES[policyType],
+      periodStart,
+      periodEnd,
+      excludeLeaveId,
+    });
+    const used = templateUsed + legacyUsed;
+    const total = policy.autoAllocationCount;
+    return {
+      total,
+      used,
+      remaining: Math.max(0, total - used),
+      periodStart,
+      periodEnd,
+      baseAllocation: total,
+      carryForwardDays: 0,
+      encashmentDays: 0,
+      previousPeriodRemaining: 0,
+      effectiveDate,
+    };
+  }
+
   const { start: rawPeriodStart, end: periodEnd } = getLeavePeriodRange(
     allocationPeriod,
     reference
@@ -250,6 +440,7 @@ export const getTemplateBalance = async ({ employeeId, template, referenceDate =
     templateId: template._id,
     periodStart,
     periodEnd,
+    excludeLeaveId,
   });
 
   const previousPeriodUsed =

@@ -61,9 +61,12 @@ export const validateEmployeeFields = (payload, { isUpdate = false } = {}) => {
 
   if (!isUpdate || has('phoneNumber')) {
     const raw = normalizeText(payload.phoneNumber)?.replace(/[\s()-]/g, '');
-    const value = isUpdate && /^\+?91\d{10}$/.test(raw || '')
-      ? `+${raw.replace(/^\+/, '')}`
-      : isUpdate && /^\d{10}$/.test(raw || '') ? `+91${raw}` : raw;
+    const value =
+      isUpdate && /^\+?91\d{10}$/.test(raw || '')
+        ? `+${raw.replace(/^\+/, '')}`
+        : isUpdate && /^\d{10}$/.test(raw || '')
+          ? `+91${raw}`
+          : raw;
     if (!value) errors.push('Phone number is required');
     else if (!(isUpdate ? /^\+91\d{10}$/.test(value) : PHONE_REGEX.test(value)))
       errors.push('Phone number must be a 10-digit Indian number with +91');
@@ -72,9 +75,12 @@ export const validateEmployeeFields = (payload, { isUpdate = false } = {}) => {
 
   if (has('emergencyContactPhone')) {
     const raw = normalizeText(payload.emergencyContactPhone)?.replace(/[\s()-]/g, '');
-    const value = isUpdate && /^\+?91\d{10}$/.test(raw || '')
-      ? `+${raw.replace(/^\+/, '')}`
-      : isUpdate && /^\d{10}$/.test(raw || '') ? `+91${raw}` : raw;
+    const value =
+      isUpdate && /^\+?91\d{10}$/.test(raw || '')
+        ? `+${raw.replace(/^\+/, '')}`
+        : isUpdate && /^\d{10}$/.test(raw || '')
+          ? `+91${raw}`
+          : raw;
     if (value && !(isUpdate ? /^\+91\d{10}$/.test(value) : PHONE_REGEX.test(value))) {
       errors.push('Emergency contact phone must be a 10-digit Indian number with +91');
     }
@@ -389,9 +395,16 @@ export const updateEmployee = async (req, res) => {
 
     const duplicateChecks = [];
     if (normalized.email) duplicateChecks.push({ email: normalized.email });
-    if (normalized.phoneNumber) duplicateChecks.push({
-      phoneNumber: { $in: [normalized.phoneNumber, normalized.phoneNumber.slice(3), normalized.phoneNumber.slice(1)] },
-    });
+    if (normalized.phoneNumber)
+      duplicateChecks.push({
+        phoneNumber: {
+          $in: [
+            normalized.phoneNumber,
+            normalized.phoneNumber.slice(3),
+            normalized.phoneNumber.slice(1),
+          ],
+        },
+      });
     if (normalized.panNumber) duplicateChecks.push({ panNumber: normalized.panNumber });
     if (normalized.aadharNumber) duplicateChecks.push({ aadharNumber: normalized.aadharNumber });
     if (normalized.bankAccountNumber)
@@ -406,7 +419,14 @@ export const updateEmployee = async (req, res) => {
         if (normalized.email && existingEmployee.email === normalized.email) {
           return res.status(400).json({ message: 'Employee with this email already exists' });
         }
-        if (normalized.phoneNumber && [normalized.phoneNumber, normalized.phoneNumber.slice(3), normalized.phoneNumber.slice(1)].includes(existingEmployee.phoneNumber)) {
+        if (
+          normalized.phoneNumber &&
+          [
+            normalized.phoneNumber,
+            normalized.phoneNumber.slice(3),
+            normalized.phoneNumber.slice(1),
+          ].includes(existingEmployee.phoneNumber)
+        ) {
           return res
             .status(400)
             .json({ message: 'Employee with this phone number already exists' });

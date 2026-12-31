@@ -1,4 +1,8 @@
-import { payrollAmounts, payrollMoney, payrollOvertimeRate } from '../../../backend/src/utils/payrollCalculation.js';
+import {
+  payrollAmounts,
+  payrollMoney,
+  payrollOvertimeRate,
+} from '../../../backend/src/utils/payrollCalculation.js';
 
 export { payrollAmounts, payrollMoney, payrollOvertimeRate };
 
@@ -49,11 +53,21 @@ export const payrollDraft = (row, form, settings) => {
     ...form,
     ...numeric,
     overtimeRate,
-    overtimeAmount: row.status === 'paid' ? Number(row.overtimeAmount || 0) :
-      row.overtimeEnabled ? payrollMoney(Number(form.overtimeHours || 0) * overtimeRate) : 0,
-    overtimeHours: row.status === 'paid' ? Number(row.overtimeHours || 0) :
-      row.overtimeEnabled ? Number(form.overtimeHours || 0) : 0,
-    grossLatePenalty: Number(form.penalties ?? (Number(row.penalties || 0) + Number(row.leaveOffsetAmount || 0))),
+    overtimeAmount:
+      row.status === 'paid'
+        ? Number(row.overtimeAmount || 0)
+        : row.overtimeEnabled
+          ? payrollMoney(Number(form.overtimeHours || 0) * overtimeRate)
+          : 0,
+    overtimeHours:
+      row.status === 'paid'
+        ? Number(row.overtimeHours || 0)
+        : row.overtimeEnabled
+          ? Number(form.overtimeHours || 0)
+          : 0,
+    grossLatePenalty: Number(
+      form.penalties ?? Number(row.penalties || 0) + Number(row.leaveOffsetAmount || 0)
+    ),
     leaveOffsetDays: Number(form.leaveOffsetDays || 0),
     leaveOffsetTemplate: form.leaveOffsetTemplate || '',
   };

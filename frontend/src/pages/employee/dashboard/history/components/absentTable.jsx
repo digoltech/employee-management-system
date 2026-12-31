@@ -5,7 +5,10 @@ import CurrentEmployeeDetails from '../../../../../components/currentEmployeeDet
 import DateDay from '../../../../../components/dateDay';
 
 const AbsentTable = ({
-  filteredAbsentDays, sortConfig, handleSort, onRequestCorrection,
+  filteredAbsentDays,
+  sortConfig,
+  handleSort,
+  onRequestCorrection,
   employeeDetails = <CurrentEmployeeDetails />,
 }) => {
   const tableScrollRef = useRef(null);
@@ -57,18 +60,18 @@ const AbsentTable = ({
                 key={record.dateKey || record.date}
                 className="hover:bg-light-bg dark:hover:bg-dark-bg transition-colors border-b border-light-border dark:border-dark-border"
               >
-                <td className="px-4 py-3">
-                  {employeeDetails}
-                </td>
+                <td className="px-4 py-3">{employeeDetails}</td>
                 <td className="px-4 py-3">
                   <DateDay value={record.date} />
                 </td>
                 <td className="py-4 px-6">
-                  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                    record.status === 'current-day'
-                      ? 'bg-primary/10 text-primary'
-                      : 'bg-danger/10 text-danger'
-                  }`}>
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                      record.status === 'current-day'
+                        ? 'bg-primary/10 text-primary'
+                        : 'bg-danger/10 text-danger'
+                    }`}
+                  >
                     {record.status === 'current-day' ? 'Current day' : 'Absent'}
                   </span>
                   {record.status === 'current-day' ? (

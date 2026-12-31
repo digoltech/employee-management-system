@@ -107,7 +107,10 @@ const Leaves = () => {
         }
       } else if (requestMode === 'template') {
         submitLeaveMode = 'template';
-        submitLeaveCategory = null;
+        submitLeaveCategory =
+          selectedTemplateItem?.template?.policyType === 'medical_emergency'
+            ? newRequest.leaveCategory
+            : null;
       }
 
       const response = await fetch(`${BASE_URL}/leaves/create`, {
@@ -260,12 +263,21 @@ const Leaves = () => {
     t => t.template._id === newRequest.templateId
   );
   const templateRequiresDoc = selectedTemplateItem?.template?.requiresDocument || false;
+  const quotaLeaveCategories = [
+    'casual_leave',
+    'paid_leave',
+    'sick_leave',
+    'medical_leave',
+    'emergency_leave',
+  ];
+  const requiresSpecialDocument =
+    requestMode === 'special' && !quotaLeaveCategories.includes(newRequest.leaveCategory);
   const showDocumentUpload =
-    requestMode === 'special' ||
+    requiresSpecialDocument ||
     requestMode === 'other' ||
     (requestMode === 'template' && templateRequiresDoc);
   const isDocumentRequired =
-    requestMode === 'special' || (requestMode === 'template' && templateRequiresDoc);
+    requiresSpecialDocument || (requestMode === 'template' && templateRequiresDoc);
 
   return (
     <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg transition-colors duration-300">
@@ -327,9 +339,13 @@ const Leaves = () => {
                       </p>
                     </div>
                     <div className="px-4 py-3 rounded-xl bg-warning/10">
-                      <p className="text-xs opacity-70 text-warning">Encashable</p>
+                      <p className="text-xs opacity-70 text-warning">
+                        {item.template.policyType === 'paid' ? 'Expires this month' : 'Encashable'}
+                      </p>
                       <p className="text-lg font-semibold text-warning">
-                        {item.balance.encashmentDays || 0}
+                        {item.template.policyType === 'paid'
+                          ? item.balance.expiringDays || 0
+                          : item.balance.encashmentDays || 0}
                       </p>
                     </div>
                   </div>
@@ -453,7 +469,7 @@ const Leaves = () => {
 
       {/* Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
+        <div className="admin-overlay fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="bg-light-card dark:bg-dark-card rounded-2xl w-full max-w-md ring-1 ring-light-border dark:ring-dark-border shadow-card flex flex-col max-h-[90vh]">
             <div className="flex shrink-0 items-center gap-3 px-4 pt-6 pb-4 sm:px-8 sm:pt-8">
               <div className="bg-primary/10 p-2 rounded-lg">
@@ -502,6 +518,25 @@ const Leaves = () => {
                     </select>
                   </div>
                 )}
+
+                {requestMode === 'template' &&
+                  selectedTemplateItem?.template?.policyType === 'medical_emergency' && (
+                    <label className="block text-sm font-medium text-light-text dark:text-dark-text">
+                      Medical or emergency leave
+                      <select
+                        value={newRequest.leaveCategory}
+                        onChange={event =>
+                          setNewRequest({ ...newRequest, leaveCategory: event.target.value })
+                        }
+                        className="mt-2 w-full rounded-lg bg-light-bg px-4 py-2.5 ring-1 ring-light-border dark:bg-dark-bg dark:ring-dark-border"
+                        required
+                      >
+                        <option value="medical_leave">Medical</option>
+                        <option value="emergency_leave">Emergency</option>
+                        <option value="sick_leave">Sick</option>
+                      </select>
+                    </label>
+                  )}
 
                 <div className="space-y-2">
                   <label className="block text-sm font-medium text-light-text dark:text-dark-text">
@@ -553,6 +588,8 @@ const Leaves = () => {
                       className="w-full px-4 py-2.5 bg-light-bg dark:bg-dark-bg rounded-lg ring-1 ring-light-border dark:ring-dark-border focus:ring-2 focus:ring-primary text-light-text dark:text-dark-text"
                       required
                     >
+                      <option value="casual_leave">Casual Leave</option>
+                      <option value="paid_leave">Paid Leave</option>
                       <option value="sick_leave">Sick Leave</option>
                       <option value="medical_leave">Medical Leave</option>
                       <option value="bed_rest">Bed Rest</option>

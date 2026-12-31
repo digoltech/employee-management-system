@@ -37,6 +37,9 @@ const ATTENDANCE_VIEWS = [
 
 const AdminAttendance = () => {
   useEnsureUrlDefaults({ tab: DEFAULT_ATTENDANCE_TAB, date: format(new Date(), DATE_FORMAT) });
+  const latestRequest = useRef(0);
+  const [summary, setSummary] = useState(null);
+  const [summaryError, setSummaryError] = useState(false);
   const [attendanceData, setAttendanceData] = useState([]);
   const [attendanceTab, setAttendanceTab] = useUrlState('tab', DEFAULT_ATTENDANCE_TAB, {
     validate: value => ATTENDANCE_VIEWS.some(([id]) => id === value),
@@ -58,7 +61,10 @@ const AdminAttendance = () => {
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
   const fetchAttendanceSummary = async date => {
+    const request = ++latestRequest.current;
     setLoading(true);
+    setSummaryError(false);
+    setSummary(null);
     try {
       const formattedDate = format(date, DATE_FORMAT);
       const response = await fetchDeduplicated(
@@ -71,6 +77,8 @@ const AdminAttendance = () => {
       if (!response.ok) throw new Error('Failed to fetch attendance data.');
 
       const data = await response.json();
+      if (request !== latestRequest.current) return;
+      setSummary(data);
       const uniqueData = Array.from(
         new Map(data.summary.map(item => [item.employeeEmail, item])).values()
       );
@@ -93,10 +101,13 @@ const AdminAttendance = () => {
       setAttendanceData(withRealtime);
       toast.success('Attendance data fetched successfully.');
     } catch (error) {
+      if (request !== latestRequest.current) return;
+      setSummaryError(true);
+      setAttendanceData([]);
       console.error('Error fetching attendance data:', error);
       toast.error(error.message || 'Failed to fetch attendance data.');
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   };
 
@@ -168,7 +179,7 @@ const AdminAttendance = () => {
     <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg">
       <div className="max-w-7xl mx-auto">
         <Header
-          title="Attendance"
+          title="Attendance register"
           description="Manage and view attendance records."
           icon={<Calendar className="w-8 h-8 text-primary" />}
         />
@@ -202,7 +213,6 @@ const AdminAttendance = () => {
               <StatCard />
             </div>
           </div>
-
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-border p-4 dark:border-dark-border">
             <div className="flex items-center gap-2">
               <button
@@ -350,7 +360,7 @@ const AdminAttendance = () => {
 
         {/* Map Modal */}
         {showMapModal && selectedLocation && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
+          <div className="admin-overlay fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
             <div className="bg-light-bg dark:bg-dark-bg rounded-2xl p-6 w-full max-w-3xl">
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-xl font-semibold text-light-text dark:text-dark-text">

@@ -4,11 +4,34 @@ import { sendLeaveRequestEmail, sendLeaveStatusEmail } from '../services/emailSe
 import Employee from '../models/employeeSchema.js';
 import LeaveTemplateAssignment from '../models/leaveTemplateAssignmentSchema.js';
 import { getPayrollLeaveDaysForRange, getTemplateBalance } from '../utils/leaveTemplateUtils.js';
+import { LEAVE_POLICY_TYPES, STANDARD_LEAVE_CATEGORIES } from '../utils/leavePolicyRules.js';
 import {
   clearLeaveAttendanceMaster,
   syncLeaveAttendanceMaster,
 } from '../utils/attendanceLeaveSync.js';
 import { recomputePayrollForAttendanceChange } from '../services/payrollEngine.js';
+
+const POLICY_FOR_CATEGORY = Object.freeze({
+  casual_leave: LEAVE_POLICY_TYPES.CASUAL,
+  paid_leave: LEAVE_POLICY_TYPES.PAID,
+  sick_leave: LEAVE_POLICY_TYPES.MEDICAL_EMERGENCY,
+  medical_leave: LEAVE_POLICY_TYPES.MEDICAL_EMERGENCY,
+  emergency_leave: LEAVE_POLICY_TYPES.MEDICAL_EMERGENCY,
+});
+
+const categoryForPolicy = (policyType, requestedCategory) => {
+  if (policyType === LEAVE_POLICY_TYPES.CASUAL) return 'casual_leave';
+  if (policyType === LEAVE_POLICY_TYPES.PAID) return 'paid_leave';
+  if (policyType === LEAVE_POLICY_TYPES.MEDICAL_EMERGENCY) {
+    const allowed = STANDARD_LEAVE_CATEGORIES.medical_emergency;
+    return allowed.includes(requestedCategory) ? requestedCategory : null;
+  }
+  return requestedCategory || null;
+};
+
+const isStandardPolicy = (template) =>
+  template && template.policyType && template.policyType !== LEAVE_POLICY_TYPES.CUSTOM;
+
 export const createLeave = async (req, res) => {
   try {
     const {
@@ -25,14 +48,17 @@ export const createLeave = async (req, res) => {
     let employeeId = req.user._id;
     let employeeEmail = req.user.email;
     if (req.user.role === 'admin') {
-      const submittedEmail = String(req.body.employeeEmail || '').trim().toLowerCase();
+      const submittedEmail = String(req.body.employeeEmail || '')
+        .trim()
+        .toLowerCase();
       if (!submittedEmail) return res.status(400).json({ message: 'Employee email is required' });
       const escapedEmail = submittedEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const employee = await Employee.findOne({
         email: { $regex: `^${escapedEmail}$`, $options: 'i' },
         employmentStatus: { $nin: ['relieved', 'deleting'] },
       });
-      if (!employee) return res.status(404).json({ message: 'Active employee not found for this email' });
+      if (!employee)
+        return res.status(404).json({ message: 'Active employee not found for this email' });
       employeeId = employee._id;
       employeeEmail = employee.email;
     }
@@ -49,24 +75,65 @@ export const createLeave = async (req, res) => {
     }
 
     let template = null;
-    const isTemplateFlow = leaveMode === 'template' || Boolean(templateId);
+    let resolvedLeaveCategory = leaveCategory || null;
+    let isTemplateFlow = leaveMode === 'template' || Boolean(templateId);
     const requestedDays = await getPayrollLeaveDaysForRange({
       employeeId,
       startDate: start,
       endDate: end,
     });
 
+    if (!isTemplateFlow && POLICY_FOR_CATEGORY[leaveCategory]) {
+      const policyType = POLICY_FOR_CATEGORY[leaveCategory];
+      const assignments = await LeaveTemplateAssignment.find({ employee: employeeId }).populate(
+        'template'
+      );
+      const policyAssignment = assignments.find(
+        (assignment) => assignment.template?.policyType === policyType
+      );
+      if (!policyAssignment?.template) {
+        return res.status(403).json({
+          message: 'This leave policy is not assigned to the employee.',
+        });
+      }
+      template = policyAssignment.template;
+      isTemplateFlow = true;
+    } else if (!isTemplateFlow && !leaveCategory) {
+      return res.status(400).json({
+        message: 'Leave category is required for special leave requests',
+      });
+    }
+
     if (isTemplateFlow) {
-      const templateAssignment = await LeaveTemplateAssignment.findOne({
-        employee: employeeId,
-        template: templateId,
-      }).populate('template');
+      const templateAssignment = template
+        ? { template }
+        : await LeaveTemplateAssignment.findOne({
+            employee: employeeId,
+            template: templateId,
+          }).populate('template');
 
       if (!templateAssignment?.template) {
         return res.status(403).json({ message: 'This leave template is not assigned to you' });
       }
 
       template = templateAssignment.template;
+      const requestedCategoryPolicy = POLICY_FOR_CATEGORY[leaveCategory];
+      if (requestedCategoryPolicy && template.policyType !== requestedCategoryPolicy) {
+        return res.status(400).json({
+          message: 'This leave category must use its matching assigned leave policy.',
+        });
+      }
+      if (isStandardPolicy(template)) {
+        resolvedLeaveCategory = categoryForPolicy(template.policyType, leaveCategory);
+        if (
+          template.policyType === LEAVE_POLICY_TYPES.MEDICAL_EMERGENCY &&
+          !resolvedLeaveCategory
+        ) {
+          return res.status(400).json({
+            message: 'Choose medical or emergency leave for this shared leave quota.',
+          });
+        }
+      }
 
       const balance = await getTemplateBalance({
         employeeId,
@@ -75,29 +142,19 @@ export const createLeave = async (req, res) => {
       });
       if (requestedDays > balance.remaining) {
         return res.status(400).json({
-          message: `Requested ${requestedDays} day(s), but only ${balance.remaining} day(s) remain in this leave template period.`,
+          message: `Requested ${requestedDays} day(s), but only ${balance.remaining} day(s) remain in this leave policy.`,
         });
       }
-      if (template.requiresDocument) {
-        if (!documentName || !documentType || !documentData) {
-          return res.status(400).json({
-            message: `Supporting document is required for requests under the ${template.name} template.`,
-          });
-        }
+      if (template.requiresDocument && (!documentName || !documentType || !documentData)) {
+        return res.status(400).json({
+          message: `Supporting document is required for requests under the ${template.name} template.`,
+        });
       }
-    } else {
-      if (!leaveCategory) {
-        return res
-          .status(400)
-          .json({ message: 'Leave category is required for special leave requests' });
-      }
-
-      if (req.user.role !== 'admin' && leaveCategory !== 'other') {
-        if (!documentName || !documentType || !documentData) {
-          return res
-            .status(400)
-            .json({ message: 'Supporting document is required for special leave requests' });
-        }
+    } else if (req.user.role !== 'admin' && leaveCategory !== 'other') {
+      if (!documentName || !documentType || !documentData) {
+        return res.status(400).json({
+          message: 'Supporting document is required for special leave requests',
+        });
       }
     }
 
@@ -108,7 +165,7 @@ export const createLeave = async (req, res) => {
       startDate,
       endDate,
       leaveMode: isTemplateFlow ? 'template' : 'special',
-      leaveCategory: isTemplateFlow ? null : leaveCategory,
+      leaveCategory: resolvedLeaveCategory,
       template: template?._id || null,
       templateName: template?.name || null,
       isTemplateBased: Boolean(template),
@@ -128,7 +185,38 @@ export const createLeave = async (req, res) => {
       leave.unpaidDays = Math.max(0, requestedDays - leave.paidDays);
     }
 
-    await leave.save();
+    if (isStandardPolicy(template) && leave.status === 'approved') {
+      await mongoose.connection.transaction(async () => {
+        const assignmentUpdate = await LeaveTemplateAssignment.updateOne(
+          { employee: employeeId, template: template._id },
+          { $inc: { quotaRevision: 1 } }
+        );
+        if (!assignmentUpdate.matchedCount) {
+          throw Object.assign(
+            new Error('This leave policy is no longer assigned to the employee.'),
+            {
+              statusCode: 403,
+            }
+          );
+        }
+        const currentBalance = await getTemplateBalance({
+          employeeId,
+          template,
+          referenceDate: start,
+        });
+        if (requestedDays > currentBalance.remaining) {
+          throw Object.assign(
+            new Error(
+              `Requested ${requestedDays} day(s), but only ${currentBalance.remaining} remain in this leave policy.`
+            ),
+            { statusCode: 400 }
+          );
+        }
+        await leave.save();
+      });
+    } else {
+      await leave.save();
+    }
 
     if (leave.status === 'approved') {
       await syncLeaveAttendanceMaster({
@@ -170,7 +258,10 @@ export const createLeave = async (req, res) => {
       leave,
     });
   } catch (err) {
-    res.status(500).json({ message: 'Error creating leave', error: err.message });
+    res.status(err.statusCode || 500).json({
+      message: err.statusCode ? err.message : 'Error creating leave',
+      error: err.statusCode ? undefined : err.message,
+    });
   }
 };
 
@@ -200,7 +291,7 @@ export const getAllLeaves = async (req, res) => {
       .populate('employee', 'email name')
       .populate(
         'template',
-        'name autoAllocationCount autoAllocationPeriod countAsPaidLeave autoApprove'
+        'name policyType autoAllocationCount autoAllocationPeriod countAsPaidLeave autoApprove'
       )
       .skip((page - 1) * limit)
       .limit(Number(limit))
@@ -233,7 +324,7 @@ export const getMyLeaves = async (req, res) => {
 
     const leaves = await Leave.find({ employee: employeeId }).populate(
       'template',
-      'name autoAllocationCount autoAllocationPeriod'
+      'name policyType autoAllocationCount autoAllocationPeriod'
     );
     res.status(200).json({ message: 'Leaves fetched successfully', leaves });
   } catch (err) {
@@ -265,129 +356,189 @@ export const updateLeaveStatus = async (req, res) => {
     });
 
     const leave = await mongoose.connection.transaction(async () => {
-    const selectedIds = Array.isArray(templateIds) ? templateIds : templateId ? [templateId] : [];
-    const previousIds = [existingLeave.template, ...(existingLeave.additionalTemplates || []).map(item => item.template)];
-    for (const template of [...new Set([...selectedIds, ...previousIds].filter(Boolean).map(String))].sort()) {
-      await LeaveTemplateAssignment.updateOne(
-        { employee: existingLeave.employee, template }, { $inc: { quotaRevision: 1 } }
-      );
-    }
-    const updatePayload = { status };
-    if (isApproval) {
-      const useQuota = Boolean(useTemplateQuota);
-      const wantsPaid = Boolean(isPaidLeave);
+      const selectedIds = Array.isArray(templateIds) ? templateIds : templateId ? [templateId] : [];
+      const employeeAssignments = await LeaveTemplateAssignment.find({
+        employee: existingLeave.employee,
+      }).populate('template');
+      const categoryPolicyType = POLICY_FOR_CATEGORY[existingLeave.leaveCategory];
+      const templateAssignment = existingLeave.template
+        ? employeeAssignments.find(
+            (assignment) => String(assignment.template?._id) === String(existingLeave.template)
+          )
+        : null;
+      const currentPolicyMatches =
+        isStandardPolicy(templateAssignment?.template) &&
+        (!categoryPolicyType || templateAssignment.template.policyType === categoryPolicyType);
+      const policyAssignment = currentPolicyMatches
+        ? templateAssignment
+        : categoryPolicyType
+          ? employeeAssignments.find(
+              (assignment) => assignment.template?.policyType === categoryPolicyType
+            )
+          : null;
+      const standardTemplate = isStandardPolicy(policyAssignment?.template)
+        ? policyAssignment.template
+        : null;
+      const previousIds = [
+        existingLeave.template,
+        ...(existingLeave.additionalTemplates || []).map((item) => item.template),
+        standardTemplate?._id,
+      ];
+      for (const assignedTemplateId of [
+        ...new Set([...selectedIds, ...previousIds].filter(Boolean).map(String)),
+      ].sort()) {
+        await LeaveTemplateAssignment.updateOne(
+          { employee: existingLeave.employee, template: assignedTemplateId },
+          { $inc: { quotaRevision: 1 } }
+        );
+      }
 
-      updatePayload.quotaDaysUsed = 0;
-      updatePayload.paidDays = 0;
-      updatePayload.unpaidDays = 0;
-      updatePayload.additionalTemplates = [];
+      const updatePayload = { status };
+      if (isApproval) {
+        const useQuota = Boolean(useTemplateQuota);
+        const wantsPaid = Boolean(isPaidLeave);
+        updatePayload.quotaDaysUsed = 0;
+        updatePayload.paidDays = 0;
+        updatePayload.unpaidDays = 0;
+        updatePayload.additionalTemplates = [];
 
-      const tids = Array.isArray(templateIds) ? templateIds : templateId ? [templateId] : [];
+        if (categoryPolicyType && !standardTemplate) {
+          throw Object.assign(new Error('This leave policy is not assigned to the employee.'), {
+            statusCode: 403,
+          });
+        }
 
-      if (useQuota && tids.length > 0) {
-        let remainingDaysToDeduct = requestedDays;
-        let primaryProcessed = false;
-        const additionalTemplates = [];
-
-        for (const tid of tids) {
-          if (remainingDaysToDeduct <= 0) break;
-
-          const assignment = await LeaveTemplateAssignment.findOne({
-            employee: existingLeave.employee,
-            template: tid,
-          }).populate('template');
-
-          if (!assignment?.template) {
-            continue;
-          }
-
+        if (standardTemplate) {
           const balance = await getTemplateBalance({
             employeeId: existingLeave.employee,
-            template: assignment.template,
+            template: standardTemplate,
             referenceDate: existingLeave.startDate,
+            excludeLeaveId: existingLeave._id,
           });
-
-          if (balance.remaining <= 0) {
-            continue;
+          if (requestedDays > balance.remaining) {
+            throw Object.assign(
+              new Error(
+                `Requested ${requestedDays} day(s), but only ${balance.remaining} remain in this leave policy.`
+              ),
+              { statusCode: 400 }
+            );
           }
-
-          const quotaDaysUsed = Math.min(remainingDaysToDeduct, balance.remaining);
-          remainingDaysToDeduct -= quotaDaysUsed;
-
-          if (!primaryProcessed) {
-            updatePayload.template = assignment.template._id;
-            updatePayload.templateName = assignment.template.name;
-            updatePayload.quotaDaysUsed = quotaDaysUsed;
-            primaryProcessed = true;
-          } else {
-            additionalTemplates.push({
-              template: assignment.template._id,
-              templateName: assignment.template.name,
-              quotaDaysUsed,
-            });
+          const resolvedCategory = categoryForPolicy(
+            standardTemplate.policyType,
+            existingLeave.leaveCategory
+          );
+          if (
+            standardTemplate.policyType === LEAVE_POLICY_TYPES.MEDICAL_EMERGENCY &&
+            !resolvedCategory
+          ) {
+            throw Object.assign(
+              new Error('Choose medical or emergency leave for this shared quota.'),
+              {
+                statusCode: 400,
+              }
+            );
           }
-        }
-
-        if (!primaryProcessed) {
-          // If no template had quota, fall back to first selected template with 0 quotaDaysUsed
-          const firstTid = tids[0];
-          const assignment = await LeaveTemplateAssignment.findOne({
-            employee: existingLeave.employee,
-            template: firstTid,
-          }).populate('template');
-
-          if (!assignment?.template) {
-            throw Object.assign(new Error('Selected leave template assignment not found'), { statusCode: 404 });
-          }
-
-          updatePayload.template = assignment.template._id;
-          updatePayload.templateName = assignment.template.name;
-          updatePayload.quotaDaysUsed = 0;
+          updatePayload.template = standardTemplate._id;
+          updatePayload.templateName = standardTemplate.name;
+          updatePayload.leaveCategory = resolvedCategory;
+          updatePayload.quotaDaysUsed = requestedDays;
+          updatePayload.paidDays = requestedDays;
+          updatePayload.unpaidDays = 0;
+          updatePayload.isPaidLeave = requestedDays > 0;
+          updatePayload.isTemplateBased = true;
+          updatePayload.leaveMode = 'template';
           updatePayload.additionalTemplates = [];
         } else {
-          updatePayload.additionalTemplates = additionalTemplates;
+          const tids = Array.isArray(templateIds) ? templateIds : templateId ? [templateId] : [];
+          if (useQuota && tids.length > 0) {
+            let remainingDaysToDeduct = requestedDays;
+            let primaryProcessed = false;
+            const additionalTemplates = [];
+
+            for (const tid of tids) {
+              if (remainingDaysToDeduct <= 0) break;
+              const assignment = employeeAssignments.find(
+                (item) => String(item.template?._id) === String(tid)
+              );
+              if (!assignment?.template) continue;
+
+              const balance = await getTemplateBalance({
+                employeeId: existingLeave.employee,
+                template: assignment.template,
+                referenceDate: existingLeave.startDate,
+                excludeLeaveId: existingLeave._id,
+              });
+              if (balance.remaining <= 0) continue;
+
+              const quotaDaysUsed = Math.min(remainingDaysToDeduct, balance.remaining);
+              remainingDaysToDeduct -= quotaDaysUsed;
+              if (!primaryProcessed) {
+                updatePayload.template = assignment.template._id;
+                updatePayload.templateName = assignment.template.name;
+                updatePayload.quotaDaysUsed = quotaDaysUsed;
+                primaryProcessed = true;
+              } else {
+                additionalTemplates.push({
+                  template: assignment.template._id,
+                  templateName: assignment.template.name,
+                  quotaDaysUsed,
+                });
+              }
+            }
+
+            if (!primaryProcessed) {
+              const assignment = employeeAssignments.find(
+                (item) => String(item.template?._id) === String(tids[0])
+              );
+              if (!assignment?.template) {
+                throw Object.assign(new Error('Selected leave template assignment not found'), {
+                  statusCode: 404,
+                });
+              }
+              updatePayload.template = assignment.template._id;
+              updatePayload.templateName = assignment.template.name;
+            }
+            updatePayload.additionalTemplates = additionalTemplates;
+            const totalQuotaUsed =
+              Number(updatePayload.quotaDaysUsed || 0) +
+              additionalTemplates.reduce((sum, item) => sum + item.quotaDaysUsed, 0);
+            updatePayload.isTemplateBased = true;
+            updatePayload.leaveMode = 'template';
+            updatePayload.paidDays = wantsPaid ? requestedDays : totalQuotaUsed;
+            updatePayload.unpaidDays = wantsPaid ? 0 : remainingDaysToDeduct;
+            updatePayload.isPaidLeave = updatePayload.paidDays > 0;
+          } else {
+            updatePayload.isTemplateBased = false;
+            updatePayload.leaveMode = 'special';
+            updatePayload.template = null;
+            updatePayload.templateName = null;
+            updatePayload.leaveCategory = existingLeave.leaveCategory || null;
+            updatePayload.quotaDaysUsed = 0;
+            updatePayload.paidDays = wantsPaid ? requestedDays : 0;
+            updatePayload.unpaidDays = wantsPaid ? 0 : requestedDays;
+            updatePayload.isPaidLeave = updatePayload.paidDays > 0;
+            updatePayload.additionalTemplates = [];
+          }
         }
+      }
 
-        const totalQuotaUsed =
-          (updatePayload.quotaDaysUsed || 0) +
-          additionalTemplates.reduce((sum, t) => sum + t.quotaDaysUsed, 0);
-
-        updatePayload.isTemplateBased = true;
-        updatePayload.leaveMode = 'template';
-        updatePayload.paidDays = wantsPaid ? requestedDays : totalQuotaUsed;
-        updatePayload.unpaidDays = wantsPaid ? 0 : remainingDaysToDeduct;
-        updatePayload.isPaidLeave = updatePayload.paidDays > 0;
-      } else {
+      if (isRejection) {
+        updatePayload.isPaidLeave = false;
         updatePayload.isTemplateBased = false;
         updatePayload.leaveMode = 'special';
         updatePayload.template = null;
         updatePayload.templateName = null;
-        updatePayload.leaveCategory = existingLeave.leaveCategory || null;
         updatePayload.quotaDaysUsed = 0;
-        updatePayload.paidDays = wantsPaid ? requestedDays : 0;
-        updatePayload.unpaidDays = wantsPaid ? 0 : requestedDays;
-        updatePayload.isPaidLeave = updatePayload.paidDays > 0;
+        updatePayload.paidDays = 0;
+        updatePayload.unpaidDays = requestedDays;
+        updatePayload.leaveCategory = existingLeave.leaveCategory || null;
         updatePayload.additionalTemplates = [];
       }
-    }
 
-    if (isRejection) {
-      updatePayload.isPaidLeave = false;
-      updatePayload.isTemplateBased = false;
-      updatePayload.leaveMode = 'special';
-      updatePayload.template = null;
-      updatePayload.templateName = null;
-      updatePayload.quotaDaysUsed = 0;
-      updatePayload.paidDays = 0;
-      updatePayload.unpaidDays = requestedDays;
-      updatePayload.leaveCategory = existingLeave.leaveCategory || null;
-      updatePayload.additionalTemplates = [];
-    }
-
-    return Leave.findByIdAndUpdate(leaveId, updatePayload, {
-      new: true,
-      runValidators: true,
-    });
+      return Leave.findByIdAndUpdate(leaveId, updatePayload, {
+        new: true,
+        runValidators: true,
+      });
     });
 
     if (!leave) {
@@ -440,7 +591,9 @@ export const updateLeaveStatus = async (req, res) => {
 
     res.status(200).json({ message: 'Leave status updated successfully', leave });
   } catch (err) {
-    res.status(err.statusCode || 500).json({ message: 'Error updating leave status', error: err.message });
+    res
+      .status(err.statusCode || 500)
+      .json({ message: 'Error updating leave status', error: err.message });
   }
 };
 

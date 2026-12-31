@@ -17,7 +17,11 @@ import StatsCard from './components/statsCards';
 import Tabs from './components/tabs';
 
 const MonthlyAttendance = () => {
-  useEnsureUrlDefaults({ tab: 'attendance', month: new Date().getMonth() + 1, year: new Date().getFullYear() });
+  useEnsureUrlDefaults({
+    tab: 'attendance',
+    month: new Date().getMonth() + 1,
+    year: new Date().getFullYear(),
+  });
   const [, setSearchParams] = useSearchParams();
   const [records, setRecords] = useState([]);
   const [correctionDate, setCorrectionDate] = useState(null);
@@ -28,13 +32,26 @@ const MonthlyAttendance = () => {
   const [lateCheckIns, setLateCheckIns] = useState([]);
   const [absentDays, setAbsentDays] = useState([]);
   const [totalWorkHours, setTotalWorkHours] = useState(0);
-  const [month, setMonth] = useUrlState('month', new Date().getMonth() + 1, { parse: Number, validate: value => Number.isInteger(value) && value >= 1 && value <= 12 });
-  const [year, setYear] = useUrlState('year', new Date().getFullYear(), { parse: Number, validate: value => Number.isInteger(value) && value >= 2000 && value <= 2100 });
+  const [month, setMonth] = useUrlState('month', new Date().getMonth() + 1, {
+    parse: Number,
+    validate: value => Number.isInteger(value) && value >= 1 && value <= 12,
+  });
+  const [year, setYear] = useUrlState('year', new Date().getFullYear(), {
+    parse: Number,
+    validate: value => Number.isInteger(value) && value >= 2000 && value <= 2100,
+  });
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useUrlState('tab', 'attendance', { validate: value => ['attendance', 'late', 'corrections', 'absent'].includes(value) });
+  const [activeTab, setActiveTab] = useUrlState('tab', 'attendance', {
+    validate: value => ['attendance', 'late', 'corrections', 'absent'].includes(value),
+  });
   const [sortKey] = useUrlState('sort', 'date');
-  const [sortDirection] = useUrlState('direction', 'ascending', { validate: value => ['ascending', 'descending'].includes(value) });
-  const sortConfig = useMemo(() => ({ key: sortKey, direction: sortDirection }), [sortKey, sortDirection]);
+  const [sortDirection] = useUrlState('direction', 'ascending', {
+    validate: value => ['ascending', 'descending'].includes(value),
+  });
+  const sortConfig = useMemo(
+    () => ({ key: sortKey, direction: sortDirection }),
+    [sortKey, sortDirection]
+  );
   const [searchDate, setSearchDate] = useUrlState('search', '', { replace: true });
   const [filteredRecords, setFilteredRecords] = useState([]);
   const [filteredLateCheckIns, setFilteredLateCheckIns] = useState([]);

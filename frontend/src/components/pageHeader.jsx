@@ -75,6 +75,7 @@ const Header = ({ title = 'Dashboard', description = '', className = '', icon = 
     <header
       className={twMerge(
         'relative z-30 flex w-full flex-col items-stretch gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 bg-light-bg dark:bg-dark-card text-light-text dark:text-dark-text shadow-md rounded-xl mb-6 transition-all duration-300',
+        ['admin', 'employee'].includes(userRole) && 'admin-page-header',
         className,
         dropdownOpen && 'z-[100]'
       )}

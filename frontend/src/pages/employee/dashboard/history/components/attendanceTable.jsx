@@ -50,22 +50,38 @@ const AttendanceTable = ({
             <tr className="border-b border-light-border dark:border-dark-border">
               <th className="px-4 py-3 text-left font-semibold">Employee</th>
               <th className="px-4 py-3 text-left font-semibold">
-                <button type="button" onClick={() => handleSort('date')} className="min-h-11 text-left hover:text-primary">
+                <button
+                  type="button"
+                  onClick={() => handleSort('date')}
+                  className="min-h-11 text-left hover:text-primary"
+                >
                   Day & status {renderSortIcon('date')}
                 </button>
               </th>
               <th className="px-4 py-3 text-left font-semibold">
-                <button type="button" onClick={() => handleSort('checkInTime')} className="min-h-11 text-left hover:text-primary">
+                <button
+                  type="button"
+                  onClick={() => handleSort('checkInTime')}
+                  className="min-h-11 text-left hover:text-primary"
+                >
                   Check-in data {renderSortIcon('checkInTime')}
                 </button>
               </th>
               <th className="px-4 py-3 text-left font-semibold">Breaks</th>
               <th className="px-4 py-3 text-left font-semibold">
                 <div className="flex flex-col items-start">
-                  <button type="button" onClick={() => handleSort('checkOutTime')} className="min-h-11 text-left hover:text-primary">
+                  <button
+                    type="button"
+                    onClick={() => handleSort('checkOutTime')}
+                    className="min-h-11 text-left hover:text-primary"
+                  >
                     Checkout & worked time {renderSortIcon('checkOutTime')}
                   </button>
-                  <button type="button" onClick={() => handleSort('totalWorkingTime')} className="text-xs font-normal text-primary hover:underline">
+                  <button
+                    type="button"
+                    onClick={() => handleSort('totalWorkingTime')}
+                    className="text-xs font-normal text-primary hover:underline"
+                  >
                     Sort by worked time {renderSortIcon('totalWorkingTime')}
                   </button>
                 </div>
@@ -82,7 +98,15 @@ const AttendanceTable = ({
                   record={record}
                   onLocationClick={onLocationClick}
                   employeeDetails={employeeDetails}
-                  dayAction={<button type="button" onClick={() => onRequestCorrection(record.date)} className="min-h-11 rounded border px-3 text-xs">Request correction</button>}
+                  dayAction={
+                    <button
+                      type="button"
+                      onClick={() => onRequestCorrection(record.date)}
+                      className="min-h-11 rounded border px-3 text-xs"
+                    >
+                      Request correction
+                    </button>
+                  }
                 />
               </tr>
             ))}

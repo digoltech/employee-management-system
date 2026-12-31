@@ -1,6 +1,7 @@
 import { resolveAttendanceCredit, attendanceSnapshot } from '../utils/attendancePolicy.js';
 import Attendance from '../models/attendanceSchema.js';
 import Employee from '../models/employeeSchema.js';
+import Leave from '../models/leaveSchema.js';
 import Salary from '../models/salarySchema.js';
 import AdminAttendanceSettings from '../models/adminAttendanceSettingsSchema.js';
 import mongoose from 'mongoose';
@@ -17,10 +18,47 @@ import {
   getEmployeeHolidayDateSet,
   getEmployeesOnHoliday,
 } from '../services/holidayPayrollService.js';
-import { getAttendanceThresholds } from '../utils/attendanceTimeUtils.js';
+import {
+  DEFAULT_CHECK_IN_TIME,
+  getAttendanceThresholds,
+  getTimeOnDay,
+} from '../utils/attendanceTimeUtils.js';
 import { buildEmployeeAbsentDays } from '../utils/employeeAbsentDays.js';
 
 const getResolvedPayrollStatus = resolveAttendanceCredit;
+
+async function getMissingCheckIns({ dayStart, dayEnd, asOf, summary, holidayIds }) {
+  if (getIstDayOfWeek(dayStart) === 0) return [];
+
+  const approvedLeave = await Leave.distinct('employee', {
+    status: 'approved',
+    startDate: { $lte: dayEnd },
+    endDate: { $gte: dayStart },
+  });
+  const excluded = new Set([...holidayIds, ...approvedLeave.map(String)]);
+  for (const row of summary) {
+    if (row.hasCheckInPunch || row.resolvedStatus === 'leave') excluded.add(String(row.employeeId));
+  }
+  const candidates = await Employee.find({
+    _id: { $nin: [...excluded] },
+    employmentStatus: { $nin: ['relieved', 'deleting'] },
+    isActive: { $ne: false },
+    $or: [{ joinedDate: null }, { joinedDate: { $lte: dayEnd } }],
+  })
+    .select('name employeeCode predefinedCheckInTime')
+    .sort({ name: 1 })
+    .lean();
+  return candidates
+    .filter(
+      (employee) =>
+        getTimeOnDay(dayStart, employee.predefinedCheckInTime, DEFAULT_CHECK_IN_TIME) < asOf
+    )
+    .map((employee) => ({
+      id: employee._id,
+      name: employee.name,
+      expectedAt: employee.predefinedCheckInTime || DEFAULT_CHECK_IN_TIME,
+    }));
+}
 
 // Get Daily Attendance
 export const getDailyAttendance = async (req, res) => {
@@ -201,6 +239,18 @@ export const getDailyAttendance = async (req, res) => {
     const onLeave = normalizedSummary.filter((emp) => emp.resolvedStatus === 'leave').length;
     const late = normalizedSummary.filter((emp) => emp.lateCheckIn).length;
 
+    const includeFollowUp =
+      req.query.includeFollowUp === '1' && getIstDayKey(dayStart) === getIstDayKey(asOf);
+    const missingCheckIns = includeFollowUp
+      ? await getMissingCheckIns({
+          dayStart,
+          dayEnd,
+          asOf,
+          summary: normalizedSummary,
+          holidayIds: holidayInfoByEmployee.keys(),
+        })
+      : undefined;
+
     res.status(200).json({
       message: 'Daily attendance fetched successfully',
       totalEmployees,
@@ -214,6 +264,7 @@ export const getDailyAttendance = async (req, res) => {
       fullDayThresholdMinutes,
       halfDayThresholdMinutes,
       minAbsentHours,
+      missingCheckIns,
       summary: normalizedSummary,
     });
   } catch (err) {
@@ -389,13 +440,14 @@ export const getMonthlyAttendance = async (req, res) => {
 
       const snapshot = attendanceSnapshot(record.toObject(), settings, { holiday: isHoliday });
       const status = snapshot.payrollCreditStatus;
-      const baseStatusLabel = {
-        'full-day': 'Present',
-        'half-day': 'Half Day',
-        'short-day': 'Short Day',
-        leave: 'On Leave',
-        absent: 'Absent',
-      }[status] || 'Unknown';
+      const baseStatusLabel =
+        {
+          'full-day': 'Present',
+          'half-day': 'Half Day',
+          'short-day': 'Short Day',
+          leave: 'On Leave',
+          absent: 'Absent',
+        }[status] || 'Unknown';
 
       const statusLabel = isHoliday
         ? holidayInfo?.name
@@ -656,8 +708,12 @@ export const getEmployeeAbsentDays = async (req, res) => {
     );
 
     const { absentDays, totalAbsents } = buildEmployeeAbsentDays({
-      start: effectiveStart, end: effectiveEnd,
-      attendanceByDate, holidayDates: holidayDatesSet, settings, asOf,
+      start: effectiveStart,
+      end: effectiveEnd,
+      attendanceByDate,
+      holidayDates: holidayDatesSet,
+      settings,
+      asOf,
     });
 
     return res.status(200).json({

@@ -29,20 +29,21 @@ export function createPerformanceMetrics({
     const cpuUsage = process.cpuUsage(previousCpuUsage);
     previousCpuUsage = process.cpuUsage();
     const memory = process.memoryUsage();
-    const routes = [...routeStats.entries()].map(([route, stats]) => ({
-      route,
-      requests: stats.requests,
-      meanDurationMs: Number((stats.totalDurationMs / stats.requests).toFixed(2)),
-      p95DurationMs: Number(
-          [...stats.durationsMs]
-          .sort((left, right) => left - right)[Math.ceil(stats.durationsMs.length * 0.95) - 1]
-          .toFixed(2)
-      ),
-      maxDurationMs: Number(stats.maxDurationMs.toFixed(2)),
-      meanResponseBytes: Math.round(stats.responseBytes / stats.requests),
-      responseBytes: stats.responseBytes,
-      statuses: stats.statuses,
-    }));
+    const routes = [...routeStats.entries()].map(([route, stats]) => {
+      const sortedDurations = [...stats.durationsMs].sort((left, right) => left - right);
+      return {
+        route,
+        requests: stats.requests,
+        meanDurationMs: Number((stats.totalDurationMs / stats.requests).toFixed(2)),
+        p95DurationMs: Number(
+          sortedDurations[Math.ceil(stats.durationsMs.length * 0.95) - 1].toFixed(2)
+        ),
+        maxDurationMs: Number(stats.maxDurationMs.toFixed(2)),
+        meanResponseBytes: Math.round(stats.responseBytes / stats.requests),
+        responseBytes: stats.responseBytes,
+        statuses: stats.statuses,
+      };
+    });
 
     logger(
       JSON.stringify({

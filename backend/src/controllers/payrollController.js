@@ -1,4 +1,8 @@
-import { classifyLegacyPayrollBreakdown, reconcileBreakdown, withPayrollAdjustment } from "../utils/payrollBreakdown.js";
+import {
+  classifyLegacyPayrollBreakdown,
+  reconcileBreakdown,
+  withPayrollAdjustment,
+} from '../utils/payrollBreakdown.js';
 import mongoose from 'mongoose';
 import PayrollMonthSetting from '../models/payrollMonthSettingSchema.js';
 import { withAttendancePeriod } from '../services/attendanceTransactionService.js';
@@ -10,8 +14,8 @@ import Employee from '../models/employeeSchema.js';
 import AdminAttendanceSettings from '../models/adminAttendanceSettingsSchema.js';
 
 import sendEmail from '../services/sendEmail.js';
-import { generatePayslipHtml } from "../utils/payslipUtils.js";
-import { calculatePayrollAmounts } from "../utils/payrollCalculation.js";
+import { generatePayslipHtml } from '../utils/payslipUtils.js';
+import { calculatePayrollAmounts } from '../utils/payrollCalculation.js';
 
 import {
   PAYROLL_PREVIEW_CONCURRENCY,
@@ -27,9 +31,13 @@ import {
   toMonthIndex,
   computePayroll,
   upsertPayroll,
-  validPayrollPeriod
+  validPayrollPeriod,
 } from '../services/payrollEngine.js';
-export { createPayrollFromSalaryRequest, recomputePayrollForAttendanceChange, syncSundayCompensationForAttendanceChange } from '../services/payrollEngine.js';
+export {
+  createPayrollFromSalaryRequest,
+  recomputePayrollForAttendanceChange,
+  syncSundayCompensationForAttendanceChange,
+} from '../services/payrollEngine.js';
 
 const emailPaidPayrollPayslip = async ({ payroll, employee, processedBy }) => {
   if (payroll?.status !== 'paid' || !payroll?.salaryRecord) return;
@@ -111,8 +119,13 @@ export const processPayrollForEmployee = async (req, res) => {
     if (!validPayrollPeriod(month, year)) {
       return res.status(400).json({ message: 'A valid month and year are required' });
     }
-    if (['fullDays', 'halfDays', 'paidLeaves', 'unpaidDays'].some(field => req.body[field] != null))
-      return res.status(400).json({ message: 'Correct attendance and leave in their source records; payroll day counts cannot be overridden.' });
+    if (
+      ['fullDays', 'halfDays', 'paidLeaves', 'unpaidDays'].some((field) => req.body[field] != null)
+    )
+      return res.status(400).json({
+        message:
+          'Correct attendance and leave in their source records; payroll day counts cannot be overridden.',
+      });
 
     if (!hasPayrollMonthStarted(month, year)) {
       return res
@@ -181,7 +194,8 @@ export const processPayrollForEmployee = async (req, res) => {
 
 export const getPayrollMonthSetting = async (req, res) => {
   const { employeeId } = req.params;
-  const month = Number(req.query.month), year = Number(req.query.year);
+  const month = Number(req.query.month),
+    year = Number(req.query.year);
   if (!mongoose.Types.ObjectId.isValid(employeeId) || !validPayrollPeriod(month, year))
     return res.status(400).json({ message: 'Valid employee and month are required' });
   try {
@@ -194,18 +208,25 @@ export const getPayrollMonthSetting = async (req, res) => {
 
 export const updatePayrollMonthSetting = async (req, res) => {
   const { employeeId } = req.params;
-  const month = Number(req.body.month), year = Number(req.body.year);
-  if (!mongoose.Types.ObjectId.isValid(employeeId) || !validPayrollPeriod(month, year) ||
-      typeof req.body.overtimeEnabled !== 'boolean')
-    return res.status(400).json({ message: 'Valid employee, month and overtime switch are required' });
+  const month = Number(req.body.month),
+    year = Number(req.body.year);
+  if (
+    !mongoose.Types.ObjectId.isValid(employeeId) ||
+    !validPayrollPeriod(month, year) ||
+    typeof req.body.overtimeEnabled !== 'boolean'
+  )
+    return res
+      .status(400)
+      .json({ message: 'Valid employee, month and overtime switch are required' });
   try {
     const setting = await withAttendancePeriod(
       { employee: employeeId, month, year },
-      () => PayrollMonthSetting.findOneAndUpdate(
-        { employee: employeeId, month, year },
-        { employee: employeeId, month, year, overtimeEnabled: req.body.overtimeEnabled },
-        { upsert: true, new: true, runValidators: true }
-      ),
+      () =>
+        PayrollMonthSetting.findOneAndUpdate(
+          { employee: employeeId, month, year },
+          { employee: employeeId, month, year, overtimeEnabled: req.body.overtimeEnabled },
+          { upsert: true, new: true, runValidators: true }
+        ),
       { payrollWrite: true }
     );
     return res.json({ overtimeEnabled: setting.overtimeEnabled });
@@ -288,7 +309,10 @@ export const processPayrollForAll = async (req, res) => {
       skipped,
     });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({ message: error.statusCode ? error.message : 'Error processing payroll', code: error.statusCode ? error.code : undefined });
+    return res.status(error.statusCode || 500).json({
+      message: error.statusCode ? error.message : 'Error processing payroll',
+      code: error.statusCode ? error.code : undefined,
+    });
   }
 };
 
@@ -313,15 +337,17 @@ export const getPayrollBreakdown = async (req, res) => {
         employee,
         month,
         year,
-        ...(draftRequest ? {
-          overtimeHours: req.body.overtimeHours,
-          penalties: req.body.penalties,
-          loanAmount: req.body.loanAmount,
-          extraAmount: req.body.extraAmount,
-          netPay: req.body.netPay,
-          leaveOffsetDays: req.body.leaveOffsetDays,
-          leaveOffsetTemplate: req.body.leaveOffsetTemplate,
-        } : {}),
+        ...(draftRequest
+          ? {
+              overtimeHours: req.body.overtimeHours,
+              penalties: req.body.penalties,
+              loanAmount: req.body.loanAmount,
+              extraAmount: req.body.extraAmount,
+              netPay: req.body.netPay,
+              leaveOffsetDays: req.body.leaveOffsetDays,
+              leaveOffsetTemplate: req.body.leaveOffsetTemplate,
+            }
+          : {}),
         payrollSettings: await resolvePayrollSettings({ persist: false }),
         includeBreakdown: true,
       });
@@ -347,9 +373,10 @@ export const getPayrollBreakdown = async (req, res) => {
       breakdown: withPayrollAdjustment(breakdown, saved && !currentCalculation ? saved : null),
     });
   } catch (error) {
-    return res
-      .status(error.statusCode || 500)
-      .json({ message: error.statusCode ? error.message : 'Unable to load payroll breakdown', error: error.message });
+    return res.status(error.statusCode || 500).json({
+      message: error.statusCode ? error.message : 'Unable to load payroll breakdown',
+      error: error.message,
+    });
   }
 };
 
@@ -717,8 +744,13 @@ export const previewPayrollPayslipHtml = async (req, res) => {
     if (req.body.confirmPreview !== true) {
       return res.status(400).json({ message: 'Confirm unprocessed payslip preview' });
     }
-    if (['fullDays', 'halfDays', 'paidLeaves', 'unpaidDays'].some(field => req.body[field] != null))
-      return res.status(400).json({ message: 'Correct attendance and leave in their source records; payroll day counts cannot be overridden.' });
+    if (
+      ['fullDays', 'halfDays', 'paidLeaves', 'unpaidDays'].some((field) => req.body[field] != null)
+    )
+      return res.status(400).json({
+        message:
+          'Correct attendance and leave in their source records; payroll day counts cannot be overridden.',
+      });
 
     const employee = await Employee.findById(employeeId);
     if (!employee) return res.status(404).json({ message: 'Employee not found' });
