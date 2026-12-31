@@ -1,5 +1,5 @@
 /* global FormData */
-/* eslint-disable import/order -- simple-import-sort groups relative imports together. */
+
 import React, { useEffect, useRef, useState } from 'react';
 
 import {

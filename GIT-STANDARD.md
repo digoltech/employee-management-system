@@ -1,105 +1,24 @@
-# Git Commit Standards
+# Git and review standards
 
-## Branch Naming Convention
+Start from upstream main. Use a fork, one issue per branch and a short slug such as `fix/145-login-validation`, `feat/123-attendance` or `docs/156-installation`. Never develop on main. Keep commits small enough to explain independently.
 
-- Use `feature/` prefix for new features
-- Use `bugfix/` prefix for bug fixes
-- Use `hotfix/` prefix for critical fixes
-- Use `chore/` for maintenance tasks
-- Use `docs/` for documentation updates
-- Use kebab-case for the descriptive part: `feature/user-authentication`
+## Commit and pull request titles
 
-## Commit Message Format
+Write `type(scope): imperative description`. Scope is optional. Use a lowercase type, no final period and at most 100 characters in the header. Explain the reason in the body and reference the issue. For an incompatible contract use `feat(api)!: require a cursor` with a `BREAKING CHANGE:` footer and migration notes.
 
-We follow a **flexible Conventional Commits** style.
+| Type | Use |
+| --- | --- |
+| feat, fix | User capability or defect |
+| docs, style | Documentation or formatting only |
+| refactor, perf | Internal restructuring or measurable optimization |
+| test, build, ci | Tests, build tooling or automation |
+| chore, revert | Maintenance or reverting an earlier change |
 
-### Format:
+Good examples include `fix(auth): reject expired sessions` and `test(api): cover empty pages`. Messages like `updated`, `final changes` and `bug fixed` will fail validation.
 
-```
-type(scope): subject
-```
+## Keep review history safe
 
-- **scope** is optional.
-- No enforced casing rules for scope.
-- Subject can be written in **sentence case**, **lowercase**, or **start case**.
-
----
-
-## Allowed `type` values
-
-| Type       | Purpose                                                       |
-| ---------- | ------------------------------------------------------------- |
-| `feat`     | A new feature                                                 |
-| `feature`  | A new feature (alternative name)                              |
-| `fix`      | A bug fix                                                     |
-| `docs`     | Documentation changes only                                    |
-| `style`    | Changes that do not affect code logic (formatting, CSS, etc.) |
-| `refactor` | Code improvement without behavior change                      |
-| `test`     | Adding or correcting tests                                    |
-| `chore`    | Maintenance tasks like updating dependencies                  |
-| `revert`   | Reverting a previous commit                                   |
-
----
-
-## Subject Rules
-
-- Prefer **sentence case**, **lowercase**, or **start case**.
-- Maximum **120 characters** (soft warning only, not strict).
-- Keep the subject short and descriptive.
-- Do **not** put an extra space between `)` and `:`.
-
----
-
-## Good Commit Examples
-
-| Example                                              | Purpose                               |
-| ---------------------------------------------------- | ------------------------------------- |
-| `fix: fix login bug`                                 | Fixing a bug without specifying scope |
-| `feat(user-profile): add profile picture upload`     | Adding a feature                      |
-| `chore(deps): update react version to 18.2.0`        | Maintenance                           |
-| `docs: updated API documentation`                    | Documentation update                  |
-| `refactor(authService): improve token validation`    | Refactoring                           |
-| `test(login-module): add tests for login validation` | Tests                                 |
-| `feature: initial project setup`                     | New feature                           |
-
----
-
-## Common Mistakes (Avoid These)
-
-| Mistake                         | Why it’s wrong                                            |
-| ------------------------------- | --------------------------------------------------------- |
-| `fix (login): fix bug`          | ❌ Space before `:` — should be `fix(login): fix bug`     |
-| `Fix(userProfile): Added login` | ❌ Wrong casing for type and subject                      |
-| `feature user login`            | ❌ Missing parentheses, missing `:`                       |
-| `docs-update readme`            | ❌ Wrong format, missing `type(scope): subject` structure |
-
----
-
-## Quick Golden Rules
-
-- No space between `)` and `:`
-- Type must be from the allowed list.
-- Scope is **optional**.
-- No strict scope casing rules.
-- Keep subject under 120 characters.
-- Start subject in sentence case / lowercase / start case (flexible).
-
----
-
-# Example Commit Commands
-
-```bash
-git commit -m "fix: correct typo in login page"
-git commit -m "feat(user-profile): add profile edit functionality"
-git commit -m "docs: update API usage section"
-git commit -m "chore: clean up old test files"
-git commit -m "revert(login-page): rollback last login validation"
-```
-
----
-
-# Final Note:
-
-> These rules help keep the Git history **organized**, **easy to read**, and **professional** — while allowing developers flexibility during fast work.
-
----
+- Fetch upstream before starting. To update during review, use `git fetch upstream` and `git merge upstream/main`. Resolve conflicts with the author of unfamiliar code. Re-run checks.
+- Stage named files and inspect `git diff --cached`. Never force-push shared branches, skip hooks or include unrelated lockfiles.
+- Pre-commit runs ESLint and Prettier on staged application files. Commit-msg validates the message. Pre-push runs the project checks listed in the testing guide.
+- CI checks each proposed commit and the PR title. A maintainer resolves conversations and squash merges with the validated title. Delete the merged fork branch and start fresh.

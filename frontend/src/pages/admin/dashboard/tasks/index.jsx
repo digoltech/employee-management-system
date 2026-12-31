@@ -77,7 +77,7 @@ const AdminTasks = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-    } catch (err) {
+    } catch {
       toast.error('Failed to download file.');
     }
   };
@@ -109,7 +109,7 @@ const AdminTasks = () => {
         });
       }
       setFormData(prev => ({ ...prev, attachments: newAttachments }));
-    } catch (err) {
+    } catch {
       toast.error('Failed to read file.');
     } finally {
       setFileUploading(false);

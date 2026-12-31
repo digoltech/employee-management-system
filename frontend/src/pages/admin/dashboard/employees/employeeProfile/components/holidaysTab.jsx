@@ -4,6 +4,8 @@ import { AlertCircle, Calendar, CalendarDays, Clock, Loader2, Star } from 'lucid
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 
+import { useEventCallback } from '../../../../../../hooks/useEventCallback';
+
 const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
 const STATUS_BADGE_STYLE = {
@@ -66,11 +68,12 @@ const HolidaysTab = ({ employeeId }) => {
     }
   };
 
+  const fetchCreditsEvent = useEventCallback((...args) => fetchCredits(...args));
   useEffect(() => {
     if (employeeId) {
-      fetchCredits();
+      fetchCreditsEvent();
     }
-  }, [employeeId]);
+  }, [employeeId, fetchCreditsEvent]);
 
   const handleCancelRedemption = async creditId => {
     if (!creditId) return;

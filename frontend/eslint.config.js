@@ -86,26 +86,7 @@ export default [
       camelcase: ['error', { properties: 'always' }],
 
       // Import rules
-      'import/order': [
-        'warn',
-        {
-          groups: [
-            'builtin',
-            'external',
-            'internal',
-            'parent',
-            'sibling',
-            'index',
-            'object',
-            'type',
-          ],
-          'newlines-between': 'always',
-          alphabetize: {
-            order: 'asc',
-            caseInsensitive: true,
-          },
-        },
-      ],
+      // simple-import-sort owns ordering. Two competing order fixers cause circular edits.
       'import/no-unresolved': 'error',
       'simple-import-sort/imports': 'error',
       'simple-import-sort/exports': 'error',
