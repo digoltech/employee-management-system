@@ -39,6 +39,7 @@ const AdminSettings = () => {
   });
   const [originalData, setOriginalData] = useState({});
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -98,7 +99,7 @@ const AdminSettings = () => {
     }
 
     try {
-      setLoading(true);
+      setSaving(true);
       const response = await fetch(`${BASE_URL}/admin/update-profile`, {
         method: 'PATCH',
         headers: {
@@ -118,7 +119,7 @@ const AdminSettings = () => {
       console.error('Error updating admin settings:', error);
       toast.error(error.message || 'Failed to update settings.');
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
@@ -360,12 +361,12 @@ const AdminSettings = () => {
                     <div className="pt-4 border-t border-light-border dark:border-dark-border">
                       <button
                         type="submit"
-                        disabled={loading}
+                        disabled={saving}
                         className={`flex items-center justify-center gap-2 px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-medium shadow-lg focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-light-bg dark:focus:ring-offset-dark-bg transition ${
-                          loading ? 'opacity-50 cursor-not-allowed' : ''
+                          saving ? 'opacity-50 cursor-not-allowed' : ''
                         }`}
                       >
-                        {loading ? (
+                        {saving ? (
                           <>
                             <Loader2 size={18} className="animate-spin" />
                             <span>Updating...</span>

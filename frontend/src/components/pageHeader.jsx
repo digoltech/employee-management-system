@@ -91,7 +91,10 @@ const Header = ({ title = 'Dashboard', description = '', className = '', icon = 
           <Menu className="w-5 h-5 text-light-text dark:text-dark-text" />
         </button>
         {icon && (
-          <div className="shrink-0 text-inherit transition-transform duration-300 group-hover:scale-110">
+          <div
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-105 [&>*]:h-6 [&>*]:w-6 [&>*]:text-primary"
+            aria-hidden="true"
+          >
             {icon}
           </div>
         )}

@@ -1,4 +1,4 @@
-import { Calendar } from 'lucide-react';
+import { Calendar, Loader2 } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
@@ -237,6 +237,17 @@ const MonthlyAttendance = () => {
     return { totalDays, totalLateCheckins, averageWorkHours, onTimeCheckins };
   };
 
+  const loadingPanel = (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex flex-col items-center justify-center gap-3 py-16 text-light-text dark:text-dark-text"
+    >
+      <Loader2 className="w-7 h-7 animate-spin text-primary" aria-hidden="true" />
+      <p className="text-sm opacity-70">Loading attendance records…</p>
+    </div>
+  );
+
   return (
     <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg transition-colors duration-300">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -279,7 +290,9 @@ const MonthlyAttendance = () => {
               />
             )}
             {activeTab === 'attendance' &&
-              (filteredRecords.length > 0 ? (
+              (loading ? (
+                loadingPanel
+              ) : filteredRecords.length > 0 ? (
                 <AttendanceTable
                   onRequestCorrection={requestCorrection}
                   filteredRecords={filteredRecords}
@@ -291,7 +304,9 @@ const MonthlyAttendance = () => {
                 <EmptyState tab="attendance" searchDate={searchDate} />
               ))}
             {activeTab === 'late' &&
-              (filteredLateCheckIns.length > 0 ? (
+              (loading ? (
+                loadingPanel
+              ) : filteredLateCheckIns.length > 0 ? (
                 <LateCheckInsTable
                   filteredLateCheckIns={filteredLateCheckIns}
                   sortConfig={sortConfig}
@@ -302,7 +317,9 @@ const MonthlyAttendance = () => {
                 <EmptyState tab="late" searchDate={searchDate} />
               ))}
             {activeTab === 'absent' &&
-              (filteredAbsentDays.length > 0 ? (
+              (loading ? (
+                loadingPanel
+              ) : filteredAbsentDays.length > 0 ? (
                 <AbsentTable
                   onRequestCorrection={requestCorrection}
                   filteredAbsentDays={filteredAbsentDays}

@@ -82,9 +82,6 @@
 .admin-page-header p {
   font-family: 'Segoe UI', Arial, sans-serif;
 }
-.admin-page-header > div:first-child > div.shrink-0 {
-  display: none;
-}
 .admin-rail {
   position: fixed;
   inset: 0 auto 0 0;

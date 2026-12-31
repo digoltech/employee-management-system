@@ -80,6 +80,11 @@ const AdminLeaveManagement = () => {
     validate: value => [5, 10, 25, 50].includes(value),
   });
   const [totalRequests, setTotalRequests] = useState(0);
+  const [statusCounts, setStatusCounts] = useState({
+    approved: 0,
+    pending: 0,
+    rejected: 0,
+  });
 
   const [dateFilter] = useUrlState('dateFilter', 'all', {
     validate: value => ['all', 'today', 'week', 'month', 'custom'].includes(value),
@@ -226,6 +231,11 @@ const AdminLeaveManagement = () => {
       setLeaveRequests(data.leaves || []);
       setTotalPages(data.totalPages || 1);
       setTotalRequests(data.totalLeaves || 0);
+      setStatusCounts({
+        approved: data.statusCounts?.approved || 0,
+        pending: data.statusCounts?.pending || 0,
+        rejected: data.statusCounts?.rejected || 0,
+      });
       if (page !== currentPage) setCurrentPage(page);
     } catch (error) {
       toast.error(error.message || 'Failed to fetch leave requests.');
@@ -381,11 +391,14 @@ const AdminLeaveManagement = () => {
   }, [isSlideOverOpen, currentLeave]);
 
   const formatDate = dateString => {
+    if (!dateString) return '—';
     try {
-      return format(new Date(dateString), 'dd/MM/yyyy');
+      const date = new Date(dateString);
+      if (Number.isNaN(date.getTime())) return '—';
+      return format(date, 'dd/MM/yyyy');
     } catch (error) {
       console.error('Error formatting date:', error);
-      return { dateString };
+      return '—';
     }
   };
 
@@ -519,7 +532,7 @@ const AdminLeaveManagement = () => {
             <div>
               <p className="text-light-text dark:text-dark-text opacity-70 text-sm">Approved</p>
               <h3 className="text-2xl font-semibold mt-1 text-light-text dark:text-dark-text">
-                {leaveRequests.filter(r => r.status === 'approved').length}
+                {statusCounts.approved}
               </h3>
             </div>
             <div className="p-2 bg-success/10 rounded-lg">
@@ -532,7 +545,7 @@ const AdminLeaveManagement = () => {
             <div>
               <p className="text-light-text dark:text-dark-text opacity-70 text-sm">Pending</p>
               <h3 className="text-2xl font-semibold mt-1 text-light-text dark:text-dark-text">
-                {leaveRequests.filter(r => r.status === 'pending').length}
+                {statusCounts.pending}
               </h3>
             </div>
             <div className="p-2 bg-warning/10 rounded-lg">
@@ -545,7 +558,7 @@ const AdminLeaveManagement = () => {
             <div>
               <p className="text-light-text dark:text-dark-text opacity-70 text-sm">Rejected</p>
               <h3 className="text-2xl font-semibold mt-1 text-light-text dark:text-dark-text">
-                {leaveRequests.filter(r => r.status === 'rejected').length}
+                {statusCounts.rejected}
               </h3>
             </div>
             <div className="p-2 bg-danger/10 rounded-lg">

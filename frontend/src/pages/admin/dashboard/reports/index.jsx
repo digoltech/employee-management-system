@@ -25,10 +25,13 @@ import { getAttendanceHighlight } from '../../../../utils/attendanceHighlights';
 
 // Tab identifiers — kept as constants to satisfy sonarjs/no-duplicate-string.
 const TAB_ATTENDANCE = 'attendance';
-const TAB_DAILY_PUNCH = 'daily-punch';
 const TAB_DAILY_REPORT = 'daily-report';
-const TAB_HOURLY = 'hourly';
 const TAB_ATTENDANCE_MASTER = 'attendance-master';
+
+// Year choices for the report date pickers. Derived from the clock so the
+// options never go stale (the previous hardcoded list did): four prior years,
+// the current year, and the year ahead.
+const REPORT_YEARS = Array.from({ length: 6 }, (_, i) => new Date().getFullYear() - 4 + i);
 const AMBER_STATUS_CLASS = 'bg-amber-100 text-amber-700';
 
 // Common UI strings.
@@ -219,9 +222,7 @@ const AdminReports = () => {
   const [filterEmployee, setFilterEmployee] = useUrlState('employee', 'all');
   const [currentPage, setCurrentPage] = useState(1);
   const [employees, setEmployees] = useState([]);
-  const [punchRecords, setPunchRecords] = useState([]);
   const [dailyReports, setDailyReports] = useState([]);
-  const [hourlyRecords, setHourlyRecords] = useState([]);
   const [attendanceMasterRows, setAttendanceMasterRows] = useState([]);
   const [savingAttendanceKey, setSavingAttendanceKey] = useState('');
   const [attendanceLogPanel, setAttendanceLogPanel] = useState(null);
@@ -319,12 +320,8 @@ const AdminReports = () => {
   useEffect(() => {
     if (tab === TAB_ATTENDANCE) {
       fetchAttendanceReport();
-    } else if (tab === TAB_DAILY_PUNCH) {
-      fetchPunchRecords();
     } else if (tab === TAB_DAILY_REPORT) {
       fetchDailyReports();
-    } else if (tab === TAB_HOURLY) {
-      fetchHourlyRecords();
     } else if (tab === TAB_ATTENDANCE_MASTER) {
       fetchAttendanceMaster();
     }
@@ -466,19 +463,6 @@ const AdminReports = () => {
     }
   };
 
-  const fetchPunchRecords = async () => {
-    setLoading(true);
-    try {
-      const data = await fetchAttendanceByDateMode();
-      setPunchRecords(data);
-    } catch (error) {
-      console.error('Error fetching punch records:', error);
-      toast.error('Failed to load punch records');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const fetchDailyReports = async () => {
     setLoading(true);
     try {
@@ -595,19 +579,6 @@ const AdminReports = () => {
     }
   };
 
-  const fetchHourlyRecords = async () => {
-    setLoading(true);
-    try {
-      const data = await fetchAttendanceByDateMode();
-      setHourlyRecords(data);
-    } catch (error) {
-      console.error('Error fetching hourly records:', error);
-      toast.error('Failed to load hourly report');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const fetchAttendanceMaster = async () => {
     setLoading(true);
     try {
@@ -689,8 +660,6 @@ const AdminReports = () => {
       );
       // Keep report tabs in sync after attendance master edits
       fetchAttendanceReport();
-      fetchPunchRecords();
-      fetchHourlyRecords();
       // Notify other views (like Attendance dashboard) to refresh for this date
       try {
         window.dispatchEvent(
@@ -851,11 +820,6 @@ const AdminReports = () => {
     return attendanceReport.filter(item => item.employeeId === filterEmployee);
   }, [attendanceReport, filterEmployee]);
 
-  const filteredPunchData = useMemo(() => {
-    if (filterEmployee === 'all') return punchRecords;
-    return punchRecords.filter(item => item.employeeId === filterEmployee);
-  }, [punchRecords, filterEmployee]);
-
   const filteredReportData = useMemo(() => {
     if (filterEmployee === 'all') return dailyReports;
     return dailyReports.filter(item => {
@@ -864,24 +828,15 @@ const AdminReports = () => {
     });
   }, [dailyReports, filterEmployee]);
 
-  const filteredHourlyData = useMemo(() => {
-    if (filterEmployee === 'all') return hourlyRecords;
-    return hourlyRecords.filter(item => item.employeeId === filterEmployee);
-  }, [hourlyRecords, filterEmployee]);
-
   const RECORDS_PER_PAGE = 15;
   const activeDataCount =
     tab === TAB_ATTENDANCE
       ? filteredAttendanceData.length
-      : tab === TAB_DAILY_PUNCH
-        ? filteredPunchData.length
-        : tab === TAB_DAILY_REPORT
-          ? filteredReportData.length
-          : tab === TAB_HOURLY
-            ? filteredHourlyData.length
-            : tab === TAB_ATTENDANCE_MASTER
-              ? filteredAttendanceMasterRows.length
-              : 0;
+      : tab === TAB_DAILY_REPORT
+        ? filteredReportData.length
+        : tab === TAB_ATTENDANCE_MASTER
+          ? filteredAttendanceMasterRows.length
+          : 0;
   const totalPages = Math.max(1, Math.ceil(activeDataCount / RECORDS_PER_PAGE));
   const startIndex = (currentPage - 1) * RECORDS_PER_PAGE;
 
@@ -890,19 +845,9 @@ const AdminReports = () => {
     [filteredAttendanceData, startIndex]
   );
 
-  const pagedPunchData = useMemo(
-    () => filteredPunchData.slice(startIndex, startIndex + RECORDS_PER_PAGE),
-    [filteredPunchData, startIndex]
-  );
-
   const pagedReportData = useMemo(
     () => filteredReportData.slice(startIndex, startIndex + RECORDS_PER_PAGE),
     [filteredReportData, startIndex]
-  );
-
-  const pagedHourlyData = useMemo(
-    () => filteredHourlyData.slice(startIndex, startIndex + RECORDS_PER_PAGE),
-    [filteredHourlyData, startIndex]
   );
 
   const pagedAttendanceMasterRows = useMemo(
@@ -974,23 +919,6 @@ const AdminReports = () => {
     { header: 'Status', render: renderAttendanceStatus },
   ];
 
-  const PUNCH_PDF_COLUMNS = [
-    { header: 'Employee', render: record => record?.employeeName || PDF_EMPTY_PLACEHOLDER },
-    { header: 'Emp Code', render: record => record?.employeeCode || PDF_EMPTY_PLACEHOLDER },
-    { header: 'Date', render: record => formatDate(record?.date) },
-    { header: 'Check-In', render: record => formatTime(record?.checkInTime) },
-    { header: 'Check-Out', render: record => formatTime(record?.checkOutTime) },
-    {
-      header: 'Break',
-      render: record => formatDurationFromMilliseconds(record?.totalRecessDuration),
-    },
-    { header: 'Duration', render: record => formatHoursDecimal(record?.actualHours) },
-    {
-      header: 'Punch Status',
-      render: record => (record?.checkInTime && record?.checkOutTime ? 'Complete' : 'Pending'),
-    },
-  ];
-
   const REPORT_PDF_COLUMNS = [
     {
       header: 'Employee',
@@ -1014,23 +942,6 @@ const AdminReports = () => {
     },
   ];
 
-  const HOURLY_PDF_COLUMNS = [
-    { header: 'Employee', render: record => record?.employeeName || PDF_EMPTY_PLACEHOLDER },
-    { header: 'Date', render: record => formatDate(record?.date) },
-    { header: 'Check-In Hour', render: record => getCheckInHourBucket(record?.checkInTime) },
-    { header: 'Check-In', render: record => formatTime(record?.checkInTime) },
-    { header: 'Check-Out', render: record => formatTime(record?.checkOutTime) },
-    {
-      header: 'Break',
-      render: record => formatDurationFromMilliseconds(record?.totalRecessDuration),
-    },
-    { header: 'Net Hours', render: record => formatHoursDecimal(record?.actualHours) },
-    {
-      header: 'Status',
-      render: record => (record?.checkInTime && record?.checkOutTime ? 'Complete' : 'Incomplete'),
-    },
-  ];
-
   // ----------------------------------------------------------------------------------
   // Per-tab summary calculators
   // Each calculator consumes the already-filtered slice plus the resolved
@@ -1039,21 +950,6 @@ const AdminReports = () => {
   // full card set, falling back to `0` or `'—'` (or `'0h 0m'` for the
   // attendance Avg Hours card, per the design pseudocode).
   // ----------------------------------------------------------------------------------
-
-  // Returns a YYYY-MM-DD key from any date-like input, using local (IST) wall
-  // clock so it matches `r.date` strings already produced by the backend.
-  const toPdfDayKey = value => {
-    if (!value) return '';
-    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
-      return value.slice(0, 10);
-    }
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return '';
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
 
   const summarizeAttendance = (rows /* , range */) => {
     const safeRows = Array.isArray(rows) ? rows : [];
@@ -1081,44 +977,6 @@ const AdminReports = () => {
     };
   };
 
-  const summarizePunch = (rows /* , range */) => {
-    const safeRows = Array.isArray(rows) ? rows : [];
-    const totalPunches = safeRows.length;
-    const uniqueEmployees = new Set(safeRows.map(record => record?.employeeId).filter(Boolean))
-      .size;
-    const ON_TIME_HOUR = 10;
-    let onTime = 0;
-    let late = 0;
-    const firstInMinutes = [];
-    safeRows.forEach(record => {
-      if (!record?.checkInTime) return;
-      const stamp = new Date(record.checkInTime);
-      if (Number.isNaN(stamp.getTime())) return;
-      const hour = stamp.getHours();
-      if (hour < ON_TIME_HOUR) onTime += 1;
-      else late += 1;
-      firstInMinutes.push(hour * 60 + stamp.getMinutes());
-    });
-    let avgFirstIn = '—';
-    if (firstInMinutes.length) {
-      const avg = Math.round(
-        firstInMinutes.reduce((sum, value) => sum + value, 0) / firstInMinutes.length
-      );
-      const base = new Date();
-      base.setHours(Math.floor(avg / 60), avg % 60, 0, 0);
-      avgFirstIn = formatTime(base);
-    }
-    return {
-      cards: [
-        { label: 'Total Punches', value: totalPunches },
-        { label: 'Unique Employees', value: uniqueEmployees },
-        { label: 'On-time', value: onTime },
-        { label: 'Late', value: late },
-        { label: 'Avg First-In Time', value: avgFirstIn },
-      ],
-    };
-  };
-
   const summarizeDailyReport = (rows /* , range */) => {
     const safeRows = Array.isArray(rows) ? rows : [];
     const total = safeRows.length;
@@ -1139,45 +997,6 @@ const AdminReports = () => {
     };
   };
 
-  const summarizeHourly = (rows, range) => {
-    const safeRows = Array.isArray(rows) ? rows : [];
-    const totalHours = safeRows.reduce(
-      (sum, record) => sum + (Number(record?.actualHours) || 0),
-      0
-    );
-    const hoursByDay = new Map();
-    const punchDays = new Set();
-    safeRows.forEach(record => {
-      const key = toPdfDayKey(record?.date);
-      if (!key) return;
-      hoursByDay.set(key, (hoursByDay.get(key) || 0) + (Number(record?.actualHours) || 0));
-      if (record?.checkInTime) punchDays.add(key);
-    });
-    const maxInDay = hoursByDay.size ? Math.max(...hoursByDay.values()) : 0;
-
-    let daysWithNoPunch = 0;
-    if (range?.startDate && range?.endDate) {
-      const start = new Date(`${range.startDate}T00:00:00`);
-      const end = new Date(`${range.endDate}T00:00:00`);
-      if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && start <= end) {
-        const cursor = new Date(start);
-        while (cursor <= end) {
-          const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
-          if (!punchDays.has(key)) daysWithNoPunch += 1;
-          cursor.setDate(cursor.getDate() + 1);
-        }
-      }
-    }
-
-    return {
-      cards: [
-        { label: 'Total Hours', value: formatHoursDecimal(totalHours) },
-        { label: 'Max Hours in a Day', value: formatHoursDecimal(maxInDay) },
-        { label: 'Days With No Punch', value: daysWithNoPunch },
-      ],
-    };
-  };
-
   // Per-tab knobs consumed by the rebuilt PDF branch. The `summary` slot points
   // at the matching calculator function (NOT the result of calling it).
   const TAB_PDF_CONFIG = {
@@ -1188,26 +1007,12 @@ const AdminReports = () => {
       columns: ATTENDANCE_PDF_COLUMNS,
       summary: summarizeAttendance,
     },
-    'daily-punch': {
-      title: 'Daily Punch Report',
-      filenameTab: 'daily-punch',
-      orientation: 'landscape',
-      columns: PUNCH_PDF_COLUMNS,
-      summary: summarizePunch,
-    },
     'daily-report': {
       title: 'Daily Work Report',
       filenameTab: 'daily-work',
       orientation: 'portrait',
       columns: REPORT_PDF_COLUMNS,
       summary: summarizeDailyReport,
-    },
-    hourly: {
-      title: 'Hourly Report',
-      filenameTab: 'hourly',
-      orientation: 'landscape',
-      columns: HOURLY_PDF_COLUMNS,
-      summary: summarizeHourly,
     },
   };
 
@@ -1962,7 +1767,7 @@ const AdminReports = () => {
                       onChange={e => setSelectedYear(Number(e.target.value))}
                       className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
                     >
-                      {[2024, 2025, 2026].map(year => (
+                      {REPORT_YEARS.map(year => (
                         <option key={year} value={year}>
                           {year}
                         </option>
@@ -2249,304 +2054,6 @@ const AdminReports = () => {
     );
   };
 
-  const _renderPunchTab = () => {
-    const completePunches = filteredPunchData.filter(
-      record => record.checkInTime && record.checkOutTime
-    ).length;
-    const missedCheckout = filteredPunchData.filter(
-      record => record.checkInTime && !record.checkOutTime
-    ).length;
-    const avgNetHours = filteredPunchData.length
-      ? (
-          filteredPunchData.reduce((sum, record) => sum + Number(record.actualHours || 0), 0) /
-          filteredPunchData.length
-        ).toFixed(2)
-      : '0.00';
-
-    return (
-      <div className="space-y-6 p-6">
-        <div className="rounded-2xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4 space-y-4">
-          {/* Filters */}
-          <div>
-            <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
-              <div>
-                <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
-                  Date Type
-                </label>
-                <select
-                  value={dateFilterType}
-                  onChange={e => setDateFilterType(e.target.value)}
-                  className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
-                >
-                  <option value="monthly">Monthly</option>
-                  <option value="particular">Particular Date</option>
-                  <option value="custom">Custom Range</option>
-                </select>
-              </div>
-              {dateFilterType === 'monthly' && (
-                <>
-                  <div>
-                    <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
-                      Month
-                    </label>
-                    <select
-                      value={selectedMonth}
-                      onChange={e => setSelectedMonth(Number(e.target.value))}
-                      className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
-                    >
-                      {[...Array(12)].map((_, i) => (
-                        <option key={i + 1} value={i + 1}>
-                          {new Date(2024, i, 1).toLocaleDateString('default', { month: 'short' })}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
-                      Year
-                    </label>
-                    <select
-                      value={selectedYear}
-                      onChange={e => setSelectedYear(Number(e.target.value))}
-                      className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
-                    >
-                      {[2024, 2025, 2026].map(year => (
-                        <option key={year} value={year}>
-                          {year}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </>
-              )}
-              {dateFilterType === 'particular' && (
-                <div>
-                  <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
-                    Date
-                  </label>
-                  <input
-                    type="date"
-                    value={particularDate}
-                    onChange={e => setParticularDate(e.target.value)}
-                    className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
-                  />
-                </div>
-              )}
-              {dateFilterType === 'custom' && (
-                <>
-                  <div>
-                    <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
-                      Start Date
-                    </label>
-                    <input
-                      type="date"
-                      value={customStartDate}
-                      onChange={e => setCustomStartDate(e.target.value)}
-                      className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
-                      End Date
-                    </label>
-                    <input
-                      type="date"
-                      value={customEndDate}
-                      onChange={e => setCustomEndDate(e.target.value)}
-                      className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
-                    />
-                  </div>
-                </>
-              )}
-              <div>
-                <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
-                  Employee
-                </label>
-                <select
-                  value={filterEmployee}
-                  onChange={e => setFilterEmployee(e.target.value)}
-                  className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
-                >
-                  <option value="all">All Employees</option>
-                  {employees.map(emp => (
-                    <option key={emp._id} value={emp._id}>
-                      {`${emp.name} (${emp.employeeCode || emp._id})`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="md:col-span-2">
-                <div className="flex flex-wrap justify-end gap-2">
-                  <button
-                    onClick={() => downloadReport('csv', filteredPunchData, 'punch-report')}
-                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors text-sm font-medium whitespace-nowrap"
-                  >
-                    Export CSV
-                  </button>
-                  <button
-                    onClick={() => downloadReport('pdf', filteredPunchData, 'punch-report')}
-                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors text-sm font-medium whitespace-nowrap"
-                  >
-                    Export PDF
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            {[
-              { label: 'Punch Entries', value: filteredPunchData.length, color: 'text-info' },
-              { label: 'Complete Punches', value: completePunches, color: 'text-success' },
-              { label: 'Missed Checkout', value: missedCheckout, color: 'text-warning' },
-              { label: 'Average Net Hours', value: `${avgNetHours}h`, color: 'text-primary' },
-            ].map((stat, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4 space-y-2"
-              >
-                <p className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60">
-                  {stat.label}
-                </p>
-                <p className={`text-2xl font-bold ${stat.color}`}>{stat.value}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="rounded-2xl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4">
-            <p className="text-xs text-light-text/70 dark:text-dark-text/70">
-              Punch report format mirrors attendance muster with clear punch timeline and net time.
-            </p>
-          </div>
-        </div>
-
-        {/* Punch Table */}
-        <div>
-          <div className="overflow-x-auto rounded-xl border border-light-border dark:border-dark-border">
-            {loading ? (
-              <div className="p-8 text-center">
-                <p className="text-light-text/60 dark:text-dark-text/60 text-sm">
-                  Loading punch records...
-                </p>
-              </div>
-            ) : filteredPunchData.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="admin-sticky-columns min-w-full text-sm">
-                  <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
-                    <tr>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Employee
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Date & Day
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Check-In
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Check-Out
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Break
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Duration
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Punch Status
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pagedPunchData.map((record, idx) => (
-                      <tr
-                        key={idx}
-                        className="border-t border-light-border dark:border-dark-border hover:bg-light-bg/70 dark:hover:bg-dark-bg/70 transition-colors"
-                      >
-                        <td className="px-4 py-3">
-                          <EmployeeDetails
-                            employee={record}
-                            fallback={
-                              getEmployeeMeta(record.employee?._id || record.employeeId) || {}
-                            }
-                          />
-                        </td>
-                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          <DateDay value={record.date} />
-                        </td>
-                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          {formatTime(record.checkInTime)}
-                        </td>
-                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          {formatTime(record.checkOutTime)}
-                        </td>
-                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          {formatDurationFromMilliseconds(record.totalRecessDuration)}
-                        </td>
-                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          {formatHoursDecimal(record.actualHours)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`px-2 py-1 rounded-full text-xs font-medium ${
-                              record.checkInTime && record.checkOutTime
-                                ? 'bg-green-100 text-green-700'
-                                : AMBER_STATUS_CLASS
-                            }`}
-                          >
-                            {record.checkInTime && record.checkOutTime ? 'Complete' : 'Pending'}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="p-8 text-center">
-                <p className="text-light-text/60 dark:text-dark-text/60 text-sm">
-                  No punch records found
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-6 px-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-light-text/70 dark:text-dark-text/70">
-            <div>
-              {filteredPunchData.length > 0
-                ? `Showing ${startIndex + 1}-${Math.min(
-                    startIndex + RECORDS_PER_PAGE,
-                    filteredPunchData.length
-                  )} of ${filteredPunchData.length}`
-                : SHOWING_NO_RESULTS}
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                disabled={currentPage === 1}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Previous
-              </button>
-              <span className="px-2">
-                Page {currentPage} of {totalPages}
-              </span>
-              <button
-                type="button"
-                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                disabled={currentPage === totalPages}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Next
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
   const renderDailyReportTab = () => {
     const submittedReports = filteredReportData.filter(
       record => record.status !== 'draft' && record.reportText && record.reportText !== 'N/A'
@@ -2603,7 +2110,7 @@ const AdminReports = () => {
                       onChange={e => setSelectedYear(Number(e.target.value))}
                       className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
                     >
-                      {[2024, 2025, 2026].map(year => (
+                      {REPORT_YEARS.map(year => (
                         <option key={year} value={year}>
                           {year}
                         </option>
@@ -2813,351 +2320,6 @@ const AdminReports = () => {
                     startIndex + RECORDS_PER_PAGE,
                     filteredReportData.length
                   )} of ${filteredReportData.length}`
-                : SHOWING_NO_RESULTS}
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                disabled={currentPage === 1}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Previous
-              </button>
-              <span className="px-2">
-                Page {currentPage} of {totalPages}
-              </span>
-              <button
-                type="button"
-                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                disabled={currentPage === totalPages}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Next
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  const _renderHourlyTab = () => {
-    const completeDays = filteredHourlyData.filter(
-      record => record.checkInTime && record.checkOutTime
-    ).length;
-    const incompleteDays = filteredHourlyData.filter(
-      record => record.checkInTime && !record.checkOutTime
-    ).length;
-    const avgNetHours = filteredHourlyData.length
-      ? (
-          filteredHourlyData.reduce((sum, record) => sum + Number(record.actualHours || 0), 0) /
-          filteredHourlyData.length
-        ).toFixed(2)
-      : '0.00';
-
-    const totalBreakHours = (
-      filteredHourlyData.reduce((sum, record) => sum + Number(record.totalRecessDuration || 0), 0) /
-      3600000
-    ).toFixed(2);
-
-    const hourlyDistribution = [
-      'Before 09:00',
-      '09:00 - 10:00',
-      '10:00 - 11:00',
-      '11:00 - 12:00',
-      'After 12:00',
-      'No Check-In',
-    ].map(label => ({
-      label,
-      count: filteredHourlyData.filter(record => getCheckInHourBucket(record.checkInTime) === label)
-        .length,
-    }));
-
-    return (
-      <div className="space-y-6 p-6">
-        <div className="rounded-2xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4 space-y-4">
-          <div>
-            <div className="mt-3 grid grid-cols-1 md:grid-cols-6 gap-4">
-              <div>
-                <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
-                  Date Type
-                </label>
-                <select
-                  value={dateFilterType}
-                  onChange={e => setDateFilterType(e.target.value)}
-                  className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
-                >
-                  <option value="monthly">Monthly</option>
-                  <option value="particular">Particular Date</option>
-                  <option value="custom">Custom Range</option>
-                </select>
-              </div>
-              {dateFilterType === 'monthly' && (
-                <>
-                  <div>
-                    <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
-                      Month
-                    </label>
-                    <select
-                      value={selectedMonth}
-                      onChange={e => setSelectedMonth(Number(e.target.value))}
-                      className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
-                    >
-                      {[...Array(12)].map((_, i) => (
-                        <option key={i + 1} value={i + 1}>
-                          {new Date(2024, i, 1).toLocaleDateString('default', { month: 'short' })}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
-                      Year
-                    </label>
-                    <select
-                      value={selectedYear}
-                      onChange={e => setSelectedYear(Number(e.target.value))}
-                      className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
-                    >
-                      {[2024, 2025, 2026].map(year => (
-                        <option key={year} value={year}>
-                          {year}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </>
-              )}
-              {dateFilterType === 'particular' && (
-                <div>
-                  <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
-                    Date
-                  </label>
-                  <input
-                    type="date"
-                    value={particularDate}
-                    onChange={e => setParticularDate(e.target.value)}
-                    className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
-                  />
-                </div>
-              )}
-              {dateFilterType === 'custom' && (
-                <>
-                  <div>
-                    <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
-                      Start Date
-                    </label>
-                    <input
-                      type="date"
-                      value={customStartDate}
-                      onChange={e => setCustomStartDate(e.target.value)}
-                      className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
-                      End Date
-                    </label>
-                    <input
-                      type="date"
-                      value={customEndDate}
-                      onChange={e => setCustomEndDate(e.target.value)}
-                      className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
-                    />
-                  </div>
-                </>
-              )}
-              <div>
-                <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
-                  Employee
-                </label>
-                <select
-                  value={filterEmployee}
-                  onChange={e => setFilterEmployee(e.target.value)}
-                  className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
-                >
-                  <option value="all">All Employees</option>
-                  {employees.map(emp => (
-                    <option key={emp._id} value={emp._id}>
-                      {`${emp.name} (${emp.employeeCode || emp._id})`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="md:col-span-2">
-                <div className="flex flex-wrap justify-end gap-2">
-                  <button
-                    onClick={() =>
-                      downloadReport('csv', filteredHourlyData, 'hourly-working-report')
-                    }
-                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors text-sm font-medium whitespace-nowrap"
-                  >
-                    Export CSV
-                  </button>
-                  <button
-                    onClick={() =>
-                      downloadReport('pdf', filteredHourlyData, 'hourly-working-report')
-                    }
-                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors text-sm font-medium whitespace-nowrap"
-                  >
-                    Export PDF
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            {[
-              { label: 'Hourly Entries', value: filteredHourlyData.length, color: 'text-info' },
-              { label: 'Complete Days', value: completeDays, color: 'text-success' },
-              { label: 'Incomplete Days', value: incompleteDays, color: 'text-warning' },
-              { label: 'Avg Net Hours', value: `${avgNetHours}h`, color: 'text-primary' },
-            ].map((stat, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4 space-y-2"
-              >
-                <p className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60">
-                  {stat.label}
-                </p>
-                <p className={`text-2xl font-bold ${stat.color}`}>{stat.value}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="rounded-xl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4">
-              <h4 className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-3">
-                Check-In Hour Distribution
-              </h4>
-              <div className="space-y-2">
-                {hourlyDistribution.map(slot => (
-                  <div key={slot.label} className="flex items-center justify-between text-sm">
-                    <span className="text-light-text/70 dark:text-dark-text/70">{slot.label}</span>
-                    <span className="font-semibold text-light-text dark:text-dark-text">
-                      {slot.count}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="rounded-xl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4">
-              <p className="text-xs text-light-text/70 dark:text-dark-text/70 mb-2">
-                Hourly working report highlights start-time patterns and day completeness.
-              </p>
-              <p className="text-sm text-light-text dark:text-dark-text">
-                Total break time this month:{' '}
-                <span className="font-semibold">{totalBreakHours}h</span>
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div className="overflow-x-auto rounded-xl border border-light-border dark:border-dark-border">
-            {loading ? (
-              <div className="p-8 text-center">
-                <p className="text-light-text/60 dark:text-dark-text/60 text-sm">
-                  Loading hourly report...
-                </p>
-              </div>
-            ) : filteredHourlyData.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="admin-sticky-columns min-w-full text-sm">
-                  <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
-                    <tr>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Employee
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Date & Day
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Check-In Hour
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Check-In
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Check-Out
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Break
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Net Hours
-                      </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
-                        Status
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pagedHourlyData.map((record, idx) => (
-                      <tr
-                        key={idx}
-                        className="border-t border-light-border dark:border-dark-border hover:bg-light-bg/70 dark:hover:bg-dark-bg/70 transition-colors"
-                      >
-                        <td className="px-4 py-3">
-                          <EmployeeDetails
-                            employee={record}
-                            fallback={
-                              getEmployeeMeta(record.employee?._id || record.employeeId) || {}
-                            }
-                          />
-                        </td>
-                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          <DateDay value={record.date} />
-                        </td>
-                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          {getCheckInHourBucket(record.checkInTime)}
-                        </td>
-                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          {formatTime(record.checkInTime)}
-                        </td>
-                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          {formatTime(record.checkOutTime)}
-                        </td>
-                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          {formatDurationFromMilliseconds(record.totalRecessDuration)}
-                        </td>
-                        <td className="px-4 py-3 text-light-text dark:text-dark-text">
-                          {formatHoursDecimal(record.actualHours)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`px-2 py-1 rounded-full text-xs font-medium ${
-                              record.checkInTime && record.checkOutTime
-                                ? 'bg-green-100 text-green-700'
-                                : AMBER_STATUS_CLASS
-                            }`}
-                          >
-                            {record.checkInTime && record.checkOutTime ? 'Complete' : 'Incomplete'}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="p-8 text-center">
-                <p className="text-light-text/60 dark:text-dark-text/60 text-sm">
-                  No hourly records found
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-6 px-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-light-text/70 dark:text-dark-text/70">
-            <div>
-              {filteredHourlyData.length > 0
-                ? `Showing ${startIndex + 1}-${Math.min(
-                    startIndex + RECORDS_PER_PAGE,
-                    filteredHourlyData.length
-                  )} of ${filteredHourlyData.length}`
                 : SHOWING_NO_RESULTS}
             </div>
             <div className="flex items-center gap-2">

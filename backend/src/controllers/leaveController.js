@@ -299,6 +299,19 @@ export const getAllLeaves = async (req, res) => {
 
     const totalLeaves = await Leave.countDocuments(filters);
 
+    // Status breakdown for the same filtered set, so the dashboard KPI row is
+    // computed from every matching record instead of the current page only.
+    const statusAggregation = await Leave.aggregate([
+      { $match: filters },
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]);
+    const statusCounts = { approved: 0, pending: 0, rejected: 0, cancelled: 0 };
+    for (const row of statusAggregation) {
+      if (row._id && Object.hasOwn(statusCounts, row._id)) {
+        statusCounts[row._id] = row.count;
+      }
+    }
+
     res.status(200).json({
       message: 'Leaves fetched successfully',
       leaves,
@@ -306,6 +319,7 @@ export const getAllLeaves = async (req, res) => {
       currentPage: Number(page),
       total: totalLeaves,
       totalLeaves,
+      statusCounts,
     });
   } catch (err) {
     res.status(500).json({ message: 'Error fetching leaves', error: err.message });
