@@ -1,4 +1,3 @@
-/* eslint-disable import/order -- simple-import-sort owns the grouping of these imports. */
 import './landing.css';
 
 import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';

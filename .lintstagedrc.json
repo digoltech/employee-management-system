@@ -1,0 +1,3 @@
+{
+  "*.{js,jsx,cjs,mjs,ts,tsx,mts,cts}": "node scripts/check-files.cjs"
+}

@@ -1,4 +1,3 @@
-/* eslint-disable import/order */
 import { addDays, format, parseISO, subDays } from 'date-fns';
 import { Calendar, ChevronLeft, ChevronRight, Clock, Loader2 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
@@ -11,6 +10,7 @@ import AttendanceSummaryCells from '../../../../components/attendanceSummaryCell
 import LocationMap from '../../../../components/locationMap';
 import Header from '../../../../components/pageHeader';
 import useEnsureUrlDefaults from '../../../../hooks/useEnsureUrlDefaults';
+import { useEventCallback } from '../../../../hooks/useEventCallback';
 import useUrlState from '../../../../hooks/useUrlState';
 import useVisibleInterval from '../../../../hooks/useVisibleInterval';
 import fetchDeduplicated from '../../../../utils/fetchDeduplicated';
@@ -117,14 +117,17 @@ const AdminAttendance = () => {
   }, [dateString]);
 
   // Listen for global attendance updates (dispatched after quick actions elsewhere)
+  const fetchAttendanceSummaryEvent = useEventCallback((...args) =>
+    fetchAttendanceSummary(...args)
+  );
   useEffect(() => {
     const handler = () => {
       // Always refresh the current view when an attendance update occurs elsewhere
-      fetchAttendanceSummary(selectedDate);
+      fetchAttendanceSummaryEvent(selectedDate);
     };
     window.addEventListener('attendanceUpdated', handler);
     return () => window.removeEventListener('attendanceUpdated', handler);
-  }, [selectedDate]);
+  }, [selectedDate, fetchAttendanceSummaryEvent]);
 
   const getLocationLabel = type => {
     const labels = {
@@ -180,13 +183,35 @@ const AdminAttendance = () => {
           description="Manage and view attendance records."
           icon={<Calendar className="w-8 h-8 text-primary" />}
         />
-        <StatCard data={summary} error={summaryError} date={dateString} />
-        <div className="admin-paper">
-          <div className="admin-register-heading">
-            <h2>Employee records</h2>
-            <span>
-              {format(selectedDate, 'EEEE')} · <LiveClock />
-            </span>
+        <div className="bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-xl shadow-xl backdrop-blur-sm">
+          {/* Header Section */}
+          <div className="p-6 border-b border-light-border dark:border-dark-border">
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="p-3 bg-primary/10 rounded-lg">
+                    <Calendar className="w-6 h-6 text-primary" />
+                  </div>
+                  <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">
+                    Attendance Stats
+                  </h1>
+                </div>
+                <div className="text-right text-light-text dark:text-dark-text">
+                  <p className="text-sm font-semibold">{format(selectedDate, 'dd/MM/yyyy')}</p>
+                  <p className="mt-1 flex items-center justify-end gap-2 text-xs text-light-text/70 dark:text-dark-text/70">
+                    <span>{format(selectedDate, 'EEEE')}</span>
+                    <span aria-hidden="true">·</span>
+                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="font-mono">
+                      <LiveClock />
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              {/* StatCard Component */}
+              <StatCard />
+            </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-border p-4 dark:border-dark-border">
             <div className="flex items-center gap-2">

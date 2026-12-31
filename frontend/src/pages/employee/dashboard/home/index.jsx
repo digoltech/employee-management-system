@@ -178,7 +178,7 @@ const DashboardHome = () => {
   };
 
   // Profile completion wizard states
-  const [profileLoading, setProfileLoading] = useState(true);
+  const [, setProfileLoading] = useState(true);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
   const [profileForm, setProfileForm] = useState({
     bankName: '',

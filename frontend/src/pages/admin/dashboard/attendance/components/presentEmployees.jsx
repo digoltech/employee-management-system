@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { toast, ToastContainer } from 'react-toastify';
 
 import EmployeeDetails from '../../../../../components/employeeDetails';
+import { useEventCallback } from '../../../../../hooks/useEventCallback';
 const PresentEmployees = ({ startDate, endDate }) => {
   const [presentList, setPresentList] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -47,11 +48,12 @@ const PresentEmployees = ({ startDate, endDate }) => {
     }
   };
 
+  const fetchPresentListEvent = useEventCallback((...args) => fetchPresentList(...args));
   useEffect(() => {
     if (startDate && endDate) {
-      fetchPresentList();
+      fetchPresentListEvent();
     }
-  }, [startDate, endDate]);
+  }, [startDate, endDate, fetchPresentListEvent]);
 
   return (
     <div className="bg-light-card dark:bg-dark-card rounded-lg p-6 border border-light-border dark:border-dark-border shadow-lg">
