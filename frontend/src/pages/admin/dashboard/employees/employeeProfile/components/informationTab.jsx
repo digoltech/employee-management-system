@@ -584,11 +584,11 @@ const InformationTab = () => {
   };
 
   return (
-    <div className="space-y-8 p-6 bg-light-bg dark:bg-dark-bg">
+    <div className="admin-employee-information space-y-8">
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">
+        <h2 className="text-2xl font-bold text-light-text dark:text-dark-text">
           Employee Information
-        </h1>
+        </h2>
         {new URLSearchParams(window.location.search).get('past') === '1' ? null : editing ? (
           <button
             onClick={updateEmployeeData}
@@ -657,7 +657,7 @@ const InformationTab = () => {
       </div>
 
       {showManagerModal && (
-        <div className="fixed inset-0 z-50">
+        <div className="admin-overlay fixed inset-0 z-50">
           <button
             type="button"
             onClick={() => setShowManagerModal(false)}

@@ -497,9 +497,9 @@ export const computePayroll = async ({
 
   const { fixedDates, floatingDates, all: holidayDays } = holidayData;
 
-  const workingDays = Math.max(0, nonSundayDays - [...holidayDays].filter(date =>
-    getIstDayOfWeek(new Date(`${date}T00:00:00+05:30`)) !== 0
-  ).length);
+  // Contract salary and all per-day rates use the month's non-Sunday days.
+  // Holidays and approved leave affect attendance classification, not the divisor.
+  const workingDays = nonSundayDays;
   const requiredWorkingMinutes = Number(
     adminAttendanceSettings?.totalWorkingHours || HOURS_PER_DAY * 60
   );

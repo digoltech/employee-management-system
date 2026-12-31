@@ -520,7 +520,7 @@ const Holidays = () => {
 
       {/* Redemption modal */}
       {redeemModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 px-4">
+        <div className="admin-overlay fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 px-4">
           <div className="bg-light-card dark:bg-dark-card rounded-2xl p-6 w-full max-w-md ring-1 ring-light-border dark:ring-dark-border shadow-card">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">

@@ -610,7 +610,7 @@ const TemplateDrawer = ({ mode, template, visible, onClose, onSaved }) => {
   return (
     <>
       <div
-        className={`fixed inset-0 bg-black/40 z-40 transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        className={`admin-overlay fixed inset-0 bg-black/40 z-40 transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         onClick={onClose}
         aria-hidden="true"
       />
@@ -618,7 +618,7 @@ const TemplateDrawer = ({ mode, template, visible, onClose, onSaved }) => {
         role="dialog"
         aria-modal="true"
         aria-label={isEdit ? 'Edit holiday template' : 'Create holiday template'}
-        className={`fixed inset-y-0 right-0 w-full max-w-lg bg-light-card dark:bg-dark-card shadow-2xl z-50 flex flex-col border-l border-light-border dark:border-dark-border transform-gpu transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${visible ? 'translate-x-0' : 'translate-x-full'}`}
+        className={`admin-drawer fixed inset-y-0 right-0 w-full max-w-lg bg-light-card dark:bg-dark-card shadow-2xl z-50 flex flex-col border-l border-light-border dark:border-dark-border transform-gpu transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${visible ? 'translate-x-0' : 'translate-x-full'}`}
       >
         <header className="flex items-center justify-between px-6 py-4 border-b border-light-border dark:border-dark-border">
           <div>
@@ -826,7 +826,7 @@ const AddHolidayModal = ({ year, onCancel, onAdd }) => {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 px-4"
+      className="admin-overlay fixed inset-0 z-[60] flex items-center justify-center bg-black/50 px-4"
       role="dialog"
       aria-modal="true"
       aria-label="Add holiday"
@@ -1015,7 +1015,7 @@ const AssignTemplateModal = ({ template, onClose, onAssigned }) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+      className="admin-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Assign template ${template.name}`}
@@ -1220,7 +1220,7 @@ const AssigneesModal = ({ template, onClose, onUnassigned }) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+      className="admin-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Employees assigned to ${template.name}`}
@@ -1330,7 +1330,7 @@ const AssigneesModal = ({ template, onClose, onUnassigned }) => {
 
 const DeleteConfirmDialog = ({ title, message, deleting, onCancel, onConfirm }) => (
   <div
-    className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 px-4"
+    className="admin-overlay fixed inset-0 z-[60] flex items-center justify-center bg-black/50 px-4"
     role="dialog"
     aria-modal="true"
     aria-label={title}

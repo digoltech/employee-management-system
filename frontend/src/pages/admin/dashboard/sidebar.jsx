@@ -1,13 +1,15 @@
+import './workspace.css';
+
 import {
   BadgeDollarSign,
   BarChart2,
   CalendarFold,
+  ChartNoAxesColumnIncreasing,
   ChevronDown,
   ClipboardList,
   FileText,
   Home as HomeIcon,
   LogOut,
-  Menu,
   Settings,
   Users,
   X,
@@ -120,38 +122,26 @@ const AdminSidebar = () => {
           aria-hidden="true"
         />
       )}
-      {/* Sidebar */}
-      <div
-        className={`group fixed top-0 left-0 z-50 h-screen glass-sidebar text-light-text dark:text-dark-text rounded-r-3xl rounded-l-none transition-all duration-300 ease-in-out flex flex-col overflow-hidden
-          ${isSidebarOpen ? 'translate-x-0 w-72' : '-translate-x-[120%] w-72'} lg:translate-x-0 lg:w-16 lg:hover:w-72`}
+      <aside
+        className={`admin-rail ${isSidebarOpen ? 'is-open' : ''}`}
+        aria-label="Admin workspace"
       >
-        {/* Sidebar Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-light-border/70 dark:border-dark-border lg:px-2">
-          <div className="flex items-center gap-3 lg:w-full lg:justify">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-primary to-primary-dark text-white flex items-center justify-center font-bold lg:mx-auto lg:group-hover:mx-0">
-              EMS
-            </div>
-            <div className="lg:opacity-0 lg:w-0 lg:overflow-hidden lg:group-hover:w-auto lg:group-hover:overflow-visible lg:group-hover:opacity-100 lg:transition-all lg:duration-200">
-              <p className="text-xs uppercase tracking-[0.24em] text-light-text/60 dark:text-dark-text/60">
-                Console
-              </p>
-              <h2 className="font-semibold text-lg">Admin Hub</h2>
-            </div>
-          </div>
+        <div className="admin-brand">
+          <span className="admin-brand-mark">
+            <ChartNoAxesColumnIncreasing aria-hidden="true" />
+          </span>
+          EMS
           <button
+            type="button"
             onClick={toggleSidebar}
-            className="p-2 rounded-xl hover:bg-light-bg dark:hover:bg-dark-bg transition-colors lg:hidden"
+            className="ml-auto lg:hidden"
+            aria-label="Close sidebar"
           >
-            {isSidebarOpen ? (
-              <X className="w-5 h-5 text-light-text dark:text-dark-text" />
-            ) : (
-              <Menu className="w-5 h-5 text-light-text dark:text-dark-text" />
-            )}
+            <X />
           </button>
         </div>
-
-        {/* Sidebar Navigation */}
-        <nav className="flex-1 px-4 pt-4 pb-6 space-y-2 overflow-y-auto overflow-x-hidden no-scrollbar lg:px-2">
+        <p className="admin-rail-label">Admin workspace</p>
+        <nav className="admin-nav" aria-label="Administration">
           {menuItems.map((item, index) => {
             const hasChildren = Boolean(item.children?.length);
             const isSectionOpen = item.key ? openSections[item.key] : false;
@@ -161,7 +151,7 @@ const AdminSidebar = () => {
             const isItemActive =
               hasChildren && item.key === 'reports'
                 ? isReportsRoute
-                : location.pathname === item.path;
+                : location.pathname === item.path || location.pathname.startsWith(item.path + '/');
             const isLastItem = index === menuItems.length - 1;
 
             return (
@@ -188,29 +178,17 @@ const AdminSidebar = () => {
                     onClick={() => {
                       setIsSidebarOpen(false);
                     }}
-                    className={() =>
-                      `relative flex items-center w-full px-4 py-3 rounded-2xl transition-all duration-200
-                      lg:w-12 lg:h-12 lg:justify-center lg:px-0 lg:mx-auto lg:self-center
-                      lg:group-hover:w-full lg:group-hover:justify-start lg:group-hover:px-4 lg:group-hover:mx-0
-                      ${
-                        isItemActive
-                          ? 'bg-primary text-white shadow-md shadow-primary/20'
-                          : 'text-light-text dark:text-dark-text opacity-70 hover:bg-white/60 dark:hover:bg-dark-card/60 hover:text-primary'
-                      }`
-                    }
+                    className={`admin-nav-link ${isItemActive ? 'is-active' : ''}`}
                   >
-                    <div className="w-6 h-6 shrink-0 flex items-center justify-center transition-colors duration-100">
-                      {item.icon}
-                    </div>
-                    <span className="ml-3 font-medium text-sm lg:opacity-0 lg:w-0 lg:overflow-hidden lg:ml-0 lg:group-hover:w-auto lg:group-hover:overflow-visible lg:group-hover:ml-3 lg:group-hover:opacity-100 lg:transition-all lg:duration-200">
-                      {item.name}
-                    </span>
+                    {item.icon}
+                    <span>{item.name}</span>
                   </NavLink>
                   {hasChildren && (
                     <button
                       type="button"
                       onClick={() => toggleSection(item.key, shouldShowSubmenu)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-md text-light-text/70 dark:text-dark-text/70 hover:text-primary lg:opacity-0 lg:group-hover:opacity-100"
+                      className="admin-submenu-toggle"
+                      aria-expanded={shouldShowSubmenu}
                       aria-label={`Toggle ${item.name}`}
                     >
                       <ChevronDown
@@ -238,14 +216,7 @@ const AdminSidebar = () => {
                           key={child.name}
                           to={child.path}
                           onClick={() => setIsSidebarOpen(false)}
-                          className={() =>
-                            `flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-colors
-                            ${
-                              isChildActive
-                                ? 'bg-primary/10 text-primary'
-                                : 'text-light-text/60 dark:text-dark-text/60 hover:text-primary'
-                            }`
-                          }
+                          className={`admin-nav-child ${isChildActive ? 'is-active' : ''}`}
                         >
                           <span className="h-1.5 w-1.5 rounded-full bg-current" />
                           {child.name}
@@ -259,19 +230,10 @@ const AdminSidebar = () => {
           })}
         </nav>
 
-        {/* Logout Button */}
-        <div className="p-5 border-t border-light-border/70 dark:border-dark-border lg:px-2">
-          <button
-            onClick={handleLogout}
-            className="flex items-center w-full px-4 py-3 text-sm font-medium text-light-text dark:text-dark-text rounded-2xl transition-all hover:bg-danger hover:text-white lg:w-12 lg:h-12 lg:justify-center lg:px-0 lg:mx-auto lg:self-center lg:group-hover:w-full lg:group-hover:justify-start lg:group-hover:px-4 lg:group-hover:mx-0"
-          >
-            <LogOut className="w-5 h-5 shrink-0" />
-            <span className="ml-3 lg:opacity-0 lg:w-0 lg:overflow-hidden lg:ml-0 lg:group-hover:w-auto lg:group-hover:overflow-visible lg:group-hover:ml-3 lg:group-hover:opacity-100 lg:transition-all lg:duration-200">
-              Logout
-            </span>
-          </button>
-        </div>
-      </div>
+        <button type="button" onClick={handleLogout} className="admin-logout">
+          <LogOut size={19} /> Logout
+        </button>
+      </aside>
     </>
   );
 };

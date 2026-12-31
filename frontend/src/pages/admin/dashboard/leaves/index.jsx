@@ -721,7 +721,14 @@ const AdminLeaveManagement = () => {
               ) : templates.length > 0 ? (
                 templates.map(template => (
                   <tr key={template._id} className="text-light-text dark:text-dark-text">
-                    <td className="px-4 py-3 font-medium">{template.name}</td>
+                    <td className="px-4 py-3 font-medium">
+                      <span>{template.name}</span>
+                      {template.policyType && template.policyType !== 'custom' && (
+                        <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-primary">
+                          {template.policyType.replaceAll('_', ' ')}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-3">
                       <DateDay value={template.effectiveDate || template.createdAt} />
                     </td>
@@ -1011,7 +1018,7 @@ const AdminLeaveManagement = () => {
       </div>
 
       {isCreateRequestOpen ? (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-3 sm:p-6">
+        <div className="admin-overlay fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-3 sm:p-6">
           <div role="dialog" aria-modal="true" aria-labelledby="create-leave-title"
             className="flex max-h-[94vh] min-h-[82vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-light-border bg-light-card text-light-text shadow-2xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
             <div className="flex-1 overflow-y-auto p-5 sm:p-7">
@@ -1051,6 +1058,7 @@ const AdminLeaveManagement = () => {
                   className="mt-1 min-h-11 w-full rounded-lg border border-light-border bg-light-bg px-3 dark:border-dark-border dark:bg-dark-bg">
                   <option value="other">Other</option>
                   <option value="casual_leave">Casual leave</option>
+                  <option value="paid_leave">Paid leave</option>
                   <option value="sick_leave">Sick leave</option>
                   <option value="medical_leave">Medical leave</option>
                   <option value="emergency_leave">Emergency leave</option>
@@ -1087,7 +1095,7 @@ const AdminLeaveManagement = () => {
       ) : null}
 
       {isSlideOverOpen && currentLeave && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+        <div className="admin-overlay fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
           <div className="bg-light-card dark:bg-dark-card rounded-xl shadow-2xl border border-light-border dark:border-dark-border max-w-md w-full flex flex-col max-h-[90vh]">
             <div className="flex items-center gap-3 p-6 border-b border-light-border dark:border-dark-border shrink-0">
               <div className="p-2 bg-primary/10 rounded-lg">
@@ -1317,7 +1325,7 @@ const AdminLeaveManagement = () => {
       )}
 
       {deleteConfirmOpen && leaveToDelete && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+        <div className="admin-overlay fixed inset-0 bg-black/60 flex items-center justify-center z-50">
           <div className="bg-light-card dark:bg-dark-card p-6 rounded-lg shadow-xl border border-light-border dark:border-dark-border max-w-md w-full mx-4">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-2 bg-danger/10 rounded-lg">
@@ -1367,7 +1375,7 @@ const AdminLeaveManagement = () => {
       )}
 
       {isDocumentPreviewOpen && currentLeave?.documentData?.startsWith('data:') && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="admin-overlay fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="relative w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-2xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card shadow-2xl">
             <div className="flex items-center justify-between gap-4 border-b border-light-border dark:border-dark-border px-5 py-4">
               <div>
@@ -1425,6 +1433,24 @@ const AdminLeaveManagement = () => {
   );
 };
 
+const STANDARD_POLICY_FORM_VALUES = {
+  casual: {
+    name: 'Casual Leave', autoAllocationCount: 4, autoAllocationPeriod: 'yearly',
+    carryForwardCount: 0, carryForwardPeriod: 'yearly', countAsPaidLeave: true,
+    encashmentAllowed: false,
+  },
+  paid: {
+    name: 'Paid Leave', autoAllocationCount: 1, autoAllocationPeriod: 'monthly',
+    carryForwardCount: 2, carryForwardPeriod: 'monthly', countAsPaidLeave: true,
+    encashmentAllowed: false,
+  },
+  ['medical_emergency']: {
+    name: 'Medical / Emergency Leave', autoAllocationCount: 4, autoAllocationPeriod: 'yearly',
+    carryForwardCount: 0, carryForwardPeriod: 'yearly', countAsPaidLeave: true,
+    encashmentAllowed: false,
+  },
+};
+
 const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }) => {
   const [isSaving, setIsSaving] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -1433,6 +1459,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
   const [formData, setFormData] = useState({
     name: '',
     description: '',
+    policyType: 'custom',
     autoAllocationCount: '',
     autoAllocationPeriod: 'monthly',
     carryForwardCount: '',
@@ -1451,6 +1478,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
       setFormData({
         name: initialData.name || '',
         description: initialData.description || '',
+        policyType: initialData.policyType || 'custom',
         autoAllocationCount: initialData.autoAllocationCount ?? '',
         autoAllocationPeriod: initialData.autoAllocationPeriod || 'monthly',
         carryForwardCount: initialData.carryForwardCount ?? '',
@@ -1469,6 +1497,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
       setFormData({
         name: '',
         description: '',
+        policyType: 'custom',
         autoAllocationCount: '',
         autoAllocationPeriod: 'monthly',
         carryForwardCount: '',
@@ -1485,6 +1514,15 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
   const updateForm = (key, value) => {
     setFormData(prev => ({ ...prev, [key]: value }));
   };
+  const updatePolicyType = policyType => {
+    const preset = STANDARD_POLICY_FORM_VALUES[policyType];
+    setFormData(previous => ({
+      ...previous,
+      policyType,
+      ...(preset || {}),
+    }));
+  };
+  const isStandardPolicy = formData.policyType !== 'custom';
 
   // Mount-with-animation pattern (mirrors the payroll snapshot panel in
   // admin/salaries/index.jsx). On open we mount with `visible=false` so the
@@ -1562,7 +1600,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
 
   return (
     <div
-      className={`fixed inset-0 z-50 bg-black/40 transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+      className={`admin-overlay fixed inset-0 z-50 bg-black/40 transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
       onClick={onClose}
       role="presentation"
     >
@@ -1585,6 +1623,26 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
           </button>
         </div>
         <div className="p-6 space-y-4 overflow-y-auto">
+          <div>
+            <label className="block text-sm text-light-text dark:text-dark-text mb-2">
+              Policy Type
+            </label>
+            <select
+              value={formData.policyType}
+              onChange={event => updatePolicyType(event.target.value)}
+              className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
+            >
+              <option value="custom">Custom leave template</option>
+              <option value="casual">Casual Leave — 4 paid days / calendar year</option>
+              <option value="paid">Paid Leave — 1 monthly credit, 3-month validity, max 3</option>
+              <option value="medical_emergency">Medical/Emergency — shared 4 paid days / calendar year</option>
+            </select>
+            {isStandardPolicy && (
+              <p className="mt-2 text-xs text-light-text/70 dark:text-dark-text/70">
+                Standard policy allocation and paid status are enforced by the server. Assign this template only to eligible employees.
+              </p>
+            )}
+          </div>
           <div>
             <label className="block text-sm text-light-text dark:text-dark-text mb-2">
               Leave Name *
@@ -1629,6 +1687,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
               placeholder="Enter number of leaves"
               value={formData.autoAllocationCount}
               onChange={event => updateForm('autoAllocationCount', event.target.value)}
+              disabled={isStandardPolicy}
               className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
             />
           </div>
@@ -1641,6 +1700,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
                 <input
                   type="radio"
                   name="allocation"
+                  disabled={isStandardPolicy}
                   checked={formData.autoAllocationPeriod === 'monthly'}
                   onChange={() => updateForm('autoAllocationPeriod', 'monthly')}
                 />
@@ -1650,6 +1710,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
                 <input
                   type="radio"
                   name="allocation"
+                  disabled={isStandardPolicy}
                   checked={formData.autoAllocationPeriod === 'yearly'}
                   onChange={() => updateForm('autoAllocationPeriod', 'yearly')}
                 />
@@ -1666,6 +1727,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
               placeholder="Enter number of leaves"
               value={formData.carryForwardCount}
               onChange={event => updateForm('carryForwardCount', event.target.value)}
+              disabled={isStandardPolicy}
               className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
             />
           </div>
@@ -1675,6 +1737,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
                 <input
                   type="radio"
                   name="carryForward"
+                  disabled={isStandardPolicy}
                   checked={formData.carryForwardPeriod === 'monthly'}
                   onChange={() => updateForm('carryForwardPeriod', 'monthly')}
                 />
@@ -1684,6 +1747,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
                 <input
                   type="radio"
                   name="carryForward"
+                  disabled={isStandardPolicy}
                   checked={formData.carryForwardPeriod === 'yearly'}
                   onChange={() => updateForm('carryForwardPeriod', 'yearly')}
                 />
@@ -1696,6 +1760,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
               type="checkbox"
               checked={formData.encashmentAllowed}
               onChange={event => updateForm('encashmentAllowed', event.target.checked)}
+              disabled={isStandardPolicy}
             />
             Convert extra available leaves into cash if they exceed the carry-forward limit.
           </label>
@@ -1712,6 +1777,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
               type="checkbox"
               checked={formData.countAsPaidLeave}
               onChange={event => updateForm('countAsPaidLeave', event.target.checked)}
+              disabled={isStandardPolicy}
             />
             Count approved leave from this template as paid leave.
           </label>

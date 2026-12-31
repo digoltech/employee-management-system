@@ -1,0 +1,179 @@
+.employee-content .max-w-7xl {
+  max-width: 1440px;
+}
+.employee-home-metrics,
+.employee-history-metrics,
+.employee-shift-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 24px;
+  border: 1px solid var(--admin-line);
+  border-radius: 15px;
+  overflow: hidden;
+  background: var(--admin-paper);
+}
+.employee-home-metrics > div {
+  background: var(--admin-paper) !important;
+  color: var(--admin-ink) !important;
+  border: 0;
+  border-right: 1px solid var(--admin-line);
+  border-radius: 0;
+  transform: none !important;
+  padding: 24px;
+}
+.employee-home-metrics h3 {
+  font-size: 14px;
+  font-weight: 500;
+}
+.employee-home-metrics p {
+  font-size: 36px;
+  letter-spacing: -1px;
+  margin-top: 12px;
+}
+.employee-home-metrics svg {
+  color: #61795c;
+  width: 21px;
+  height: 21px;
+  margin-bottom: 12px;
+}
+.employee-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.employee-charts > div {
+  min-width: 0;
+  background: var(--admin-paper);
+}
+.employee-charts canvas {
+  max-width: 100%;
+}
+.employee-shift-banner {
+  background: #344d3b !important;
+  color: white;
+  box-shadow: none;
+  border-radius: 15px;
+  border: 0;
+}
+.employee-shift-banner :is(h2, p) {
+  color: white;
+}
+.employee-shift-banner h2 {
+  font-size: 15px;
+  font-weight: 500;
+}
+.employee-shift-metrics,
+.employee-history-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+}
+.employee-shift-stat,
+.employee-history-metrics > div {
+  background: var(--admin-paper);
+  padding: 22px;
+  box-shadow: none;
+  border: 0;
+  border-right: 1px solid var(--admin-line);
+  border-radius: 0;
+  --tw-ring-shadow: 0 0 #0000;
+}
+.employee-shift-stat h3 {
+  font-size: 15px;
+  font-weight: 500;
+}
+.employee-shift-stat > div:last-child p {
+  font-size: 20px;
+  font-weight: 600;
+}
+.employee-shift-stat button {
+  min-width: 44px;
+  transform: none !important;
+}
+.employee-history-metrics > div > div {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.employee-content .bg-success {
+  background-color: #426b50;
+}
+.employee-content .text-success {
+  color: #426b50;
+}
+.employee-content .text-danger {
+  color: #a74440;
+}
+.employee-content .bg-danger {
+  background-color: #a74440;
+}
+.employee-content :is(.ring-1, .shadow-card) {
+  box-shadow: none;
+  border: 1px solid var(--admin-line);
+}
+.employee-shift-metrics .employee-shift-stat {
+  border: 0;
+  border-right: 1px solid var(--admin-line);
+}
+.employee-content .bg-gradient-to-r {
+  background-image: none;
+}
+.employee-content .rounded-2xl {
+  border-radius: 14px;
+}
+.employee-content .employee-home-metrics > div,
+.employee-content .employee-shift-metrics > div,
+.employee-content .employee-history-metrics > div {
+  border-radius: 0;
+}
+.dark .employee-content .text-success {
+  color: #9de4bd;
+}
+.dark .employee-content .text-danger {
+  color: #ffa5ac;
+}
+@media (max-width: 1100px) {
+  .employee-shift-metrics,
+  .employee-history-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .employee-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .employee-home-metrics > div {
+    padding: 16px 12px;
+  }
+  .employee-home-metrics h3 {
+    font-size: 12px;
+  }
+  .employee-home-metrics p {
+    font-size: 25px;
+  }
+  .employee-shift-stat {
+    padding: 16px;
+  }
+}
+@media (max-width: 420px) {
+  .employee-shift-metrics,
+  .employee-history-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.employee-shift-banner > div:last-child > div:first-child {
+  background: #eef2eb;
+  color: #263a33;
+}
+.employee-shift-banner[data-status='Checked In'] > div:last-child > div:first-child {
+  background: #e6f5ed;
+  color: #18654a;
+}
+.employee-shift-banner[data-status='In Recess'] > div:last-child > div:first-child {
+  background: #fff1dd;
+  color: #8c4912;
+}
+.employee-content .admin-overlay .bg-white\/95 {
+  background: var(--admin-paper);
+}

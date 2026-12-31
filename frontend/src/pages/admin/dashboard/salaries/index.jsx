@@ -2463,7 +2463,7 @@ const AdminSalaryManagement = () => {
 
       {isPanelMounted && selectedEmployee && (
         <div
-          className={`fixed inset-0 z-50 bg-black/40 transition-opacity duration-300 ${isPanelVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+          className={`admin-overlay fixed inset-0 z-50 bg-black/40 transition-opacity duration-300 ${isPanelVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
           onClick={closePanel}
           role="presentation"
         >
@@ -2483,7 +2483,7 @@ const AdminSalaryManagement = () => {
 
       {pendingPayrollAction && selectedEmployee && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4"
+          className="admin-overlay fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4"
           role="presentation"
           onClick={() => setPendingPayrollAction(null)}
         >
@@ -2537,7 +2537,7 @@ const AdminSalaryManagement = () => {
 
       {isSettingsPanelMounted && settingsPanel && (
         <div
-          className="fixed inset-0 z-50 bg-black/40"
+          className="admin-overlay fixed inset-0 z-50 bg-black/40"
           style={{
             opacity: isSettingsPanelVisible ? 1 : 0,
             pointerEvents: isSettingsPanelVisible ? 'auto' : 'none',

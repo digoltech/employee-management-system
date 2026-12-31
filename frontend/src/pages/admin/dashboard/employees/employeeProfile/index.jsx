@@ -180,7 +180,7 @@ const AdminEmployeeProfile = () => {
 
         {/* Delete Confirmation Modal */}
         {showDeleteModal && (
-          <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+          <div className="admin-overlay fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
             <div className="bg-light-bg dark:bg-dark-bg rounded-lg p-6 max-w-md w-full border border-light-border dark:border-dark-border shadow-xl">
               <div className="flex items-center gap-3 mb-4">
                 <AlertTriangle className="w-6 h-6 text-danger" />

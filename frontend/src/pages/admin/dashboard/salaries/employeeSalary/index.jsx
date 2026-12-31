@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 
+import Modal from '../../../../../components/Modal';
 import { useTheme } from '../../../../../context/themeContext';
 
 const EMPTY_SALARY_FORM = {
@@ -194,7 +195,7 @@ const AdminEmployeeSalaryProfile = () => {
               <h1 className="text-3xl font-bold text-light-text dark:text-dark-text">
                 {employeeData.name}
               </h1>
-              <div className="flex items-center gap-4 text-light-text dark:text-dark-text">
+              <div className="flex flex-wrap items-center gap-4 text-light-text dark:text-dark-text">
                 <div className="flex items-center gap-2">
                   <Mail className="w-4 h-4" />
                   <span>{employeeData.email}</span>
@@ -205,15 +206,7 @@ const AdminEmployeeSalaryProfile = () => {
                 </div>
               </div>
             </div>
-            {!latestSalary && (
-              <button
-                onClick={() => setShowAddSalaryModal(true)}
-                className="px-4 py-2 bg-success text-white rounded-lg hover:bg-success/80 inline-flex items-center gap-2"
-                aria-label="Add salary"
-              >
-                <PlusCircle className="w-4 h-4" /> Add Salary
-              </button>
-            )}
+
           </div>
         </div>
 
@@ -309,9 +302,7 @@ const Stat = ({ label, value }) => (
 );
 
 const SalaryFormModal = ({ title, form, setForm, onClose, onSubmit, submitLabel, submitIcon }) => (
-  <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-    <div className="bg-light-bg dark:bg-dark-bg rounded-lg p-6 w-full max-w-lg">
-      <h2 className="text-xl font-bold mb-4 text-light-text dark:text-dark-text">{title}</h2>
+  <Modal isOpen onClose={onClose} title={title} size="lg">
       <div className="space-y-4">
         <FormInput
           label="Base Salary"
@@ -359,20 +350,19 @@ const SalaryFormModal = ({ title, form, setForm, onClose, onSubmit, submitLabel,
           {submitIcon || <Save className="w-4 h-4" />} {submitLabel}
         </button>
       </div>
-    </div>
-  </div>
+  </Modal>
 );
 
 const FormInput = ({ label, value, onChange, type = 'text' }) => (
-  <div>
-    <label className="text-light-text dark:text-dark-text block mb-1">{label}</label>
+  <label className="block">
+    <span className="text-light-text dark:text-dark-text block mb-1">{label}</span>
     <input
       type={type}
       value={value}
       onChange={e => onChange(e.target.value)}
       className="w-full px-4 py-2 bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text rounded-lg border border-light-border dark:border-dark-border"
     />
-  </div>
+  </label>
 );
 
 export default AdminEmployeeSalaryProfile;

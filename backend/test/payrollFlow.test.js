@@ -7,6 +7,8 @@ import Attendance from '../src/models/attendanceSchema.js';
 import LateCheckIn from '../src/models/lateCheckInSchema.js';
 import LeaveTemplate from '../src/models/leaveTemplateSchema.js';
 import LeaveTemplateAssignment from '../src/models/leaveTemplateAssignmentSchema.js';
+import HolidayTemplate from '../src/models/holidayTemplateSchema.js';
+import TemplateAssignment from '../src/models/templateAssignmentSchema.js';
 import PayrollSettings from '../src/models/payrollSettingsSchema.js';
 import PayrollMonthSetting from '../src/models/payrollMonthSettingSchema.js';
 import PayrollLeaveUse from '../src/models/payrollLeaveUseSchema.js';
@@ -107,4 +109,40 @@ test('leave offset saves once, reduces carry balance, and overtime is month gate
   expect(selectedBalance.maximumSelectableDays).toBe(4);
   const paid = await upsertPayroll({ ...options, ...use, status: 'paid' });
   expect(paid.status).toBe('paid');
+}, 30000);
+
+test('scheduled holidays do not reduce the daily-wage divisor or inflate late penalties', async () => {
+  const employee = await Employee.create({
+    name: 'Holiday Payroll Example', email: 'holiday-payroll@example.test', employeeCode: 'PAY-2',
+    phoneNumber: '2222222222', password: 'unused',
+  });
+  await Salary.create({
+    employee: employee._id, employeeName: employee.name, employeeEmail: employee.email,
+    baseSalary: 26000, contractBaseSalary: 26000, totalSalary: 26000,
+    effectiveFrom: new Date('2026-04-01T00:00:00+05:30'),
+  });
+  const holidayTemplate = await HolidayTemplate.create({
+    name: 'April holidays', year: 2026, type: 'fixed',
+    holidays: [6, 13, 20].map(day => ({
+      name: `Holiday ${day}`,
+      date: new Date(`2026-04-${String(day).padStart(2, '0')}T00:00:00+05:30`),
+    })),
+  });
+  await TemplateAssignment.create({ employee: employee._id, template: holidayTemplate._id });
+  const payrollSettings = await PayrollSettings.create({
+    penalties: { enabled: true, chargeMode: 'per_block', blockSize: 3, blockDayFraction: 1 },
+  });
+  for (const day of [1, 2, 3]) {
+    const date = new Date(`2026-04-0${day}T10:00:00+05:30`);
+    await LateCheckIn.create({
+      employee: employee._id, employeeEmail: employee.email, date,
+      lateByMinutes: 30, predefinedCheckInTime: '09:30', actualCheckInTime: date,
+    });
+  }
+
+  const payroll = await computePayroll({ employee, month: 4, year: 2026, payrollSettings });
+
+  expect(payroll.workingDays).toBe(26);
+  expect(payroll.dailyWage).toBe(1000);
+  expect(payroll.grossLatePenalty).toBe(1000);
 }, 30000);

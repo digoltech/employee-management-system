@@ -1,7 +1,24 @@
 import LeaveTemplate from '../models/leaveTemplateSchema.js';
 import LeaveTemplateAssignment from '../models/leaveTemplateAssignmentSchema.js';
 import Employee from '../models/employeeSchema.js';
+import Leave from '../models/leaveSchema.js';
 import { getTemplateBalance } from '../utils/leaveTemplateUtils.js';
+import { LEAVE_POLICY_TYPES, STANDARD_LEAVE_POLICY_CONFIG } from '../utils/leavePolicyRules.js';
+
+const normalizeTemplatePolicy = (payload, current = {}) => {
+  const policyType = payload.policyType ?? current.policyType ?? LEAVE_POLICY_TYPES.CUSTOM;
+  if (!Object.values(LEAVE_POLICY_TYPES).includes(policyType)) {
+    throw Object.assign(new Error('Invalid leave policy type.'), { statusCode: 400 });
+  }
+  const standard = STANDARD_LEAVE_POLICY_CONFIG[policyType];
+  return {
+    ...payload,
+    policyType,
+    ...(standard || {}),
+    name: payload.name ?? current.name ?? standard?.name,
+    description: payload.description || current.description || standard?.description || '',
+  };
+};
 
 const parseTemplateDate = (value, fallback = null) => {
   if (value === undefined || value === null || value === '') {
@@ -18,46 +35,40 @@ const parseTemplateDate = (value, fallback = null) => {
 
 export const createLeaveTemplate = async (req, res) => {
   try {
-    const {
-      name,
-      description,
-      autoAllocationCount,
-      autoAllocationPeriod,
-      carryForwardCount,
-      carryForwardPeriod,
-      effectiveDate,
-      encashmentAllowed,
-      requiresDocument,
-      autoApprove,
-      countAsPaidLeave,
-    } = req.body;
-
-    if (!name) {
+    const normalized = normalizeTemplatePolicy(req.body);
+    if (!normalized.name) {
       return res.status(400).json({ message: 'Template name is required.' });
     }
+    if (
+      normalized.policyType !== LEAVE_POLICY_TYPES.CUSTOM &&
+      (await LeaveTemplate.exists({ policyType: normalized.policyType }))
+    ) {
+      return res
+        .status(409)
+        .json({ message: 'A template already exists for this standard leave policy.' });
+    }
 
-    const parsedEffectiveDate = parseTemplateDate(effectiveDate, new Date());
+    const parsedEffectiveDate = parseTemplateDate(normalized.effectiveDate, new Date());
     if (!parsedEffectiveDate) {
       return res.status(400).json({ message: 'Effective date is invalid.' });
     }
 
     const template = await LeaveTemplate.create({
-      name,
-      description: description || '',
-      autoAllocationCount: Number(autoAllocationCount || 0),
-      autoAllocationPeriod: autoAllocationPeriod || 'monthly',
-      carryForwardCount: Number(carryForwardCount || 0),
-      carryForwardPeriod: carryForwardPeriod || 'monthly',
+      ...normalized,
+      autoAllocationCount: Number(normalized.autoAllocationCount || 0),
+      carryForwardCount: Number(normalized.carryForwardCount || 0),
       effectiveDate: parsedEffectiveDate,
-      encashmentAllowed: Boolean(encashmentAllowed),
-      requiresDocument: Boolean(requiresDocument),
-      autoApprove: autoApprove === undefined ? true : Boolean(autoApprove),
-      countAsPaidLeave: countAsPaidLeave === undefined ? true : Boolean(countAsPaidLeave),
+      autoApprove: normalized.autoApprove === undefined ? true : Boolean(normalized.autoApprove),
+      requiresDocument: Boolean(normalized.requiresDocument),
     });
 
     return res.status(201).json({ message: 'Leave template created', template });
   } catch (error) {
-    return res.status(500).json({ message: 'Error creating leave template', error: error.message });
+    const status = error.statusCode || (error.code === 11000 ? 409 : 500);
+    return res.status(status).json({
+      message: status === 500 ? 'Error creating leave template' : error.message,
+      error: status === 500 ? error.message : undefined,
+    });
   }
 };
 
@@ -75,7 +86,28 @@ export const getLeaveTemplates = async (req, res) => {
 export const updateLeaveTemplate = async (req, res) => {
   try {
     const { templateId } = req.params;
-    const updates = req.body;
+    const existing = await LeaveTemplate.findById(templateId);
+    if (!existing) return res.status(404).json({ message: 'Leave template not found' });
+
+    const updates = normalizeTemplatePolicy(req.body, existing.toObject());
+    if (
+      updates.policyType !== existing.policyType &&
+      (await Leave.exists({
+        $or: [{ template: templateId }, { 'additionalTemplates.template': templateId }],
+      }))
+    ) {
+      return res
+        .status(409)
+        .json({ message: 'A leave template with existing requests cannot change policy type.' });
+    }
+    if (
+      updates.policyType !== LEAVE_POLICY_TYPES.CUSTOM &&
+      (await LeaveTemplate.exists({ _id: { $ne: templateId }, policyType: updates.policyType }))
+    ) {
+      return res
+        .status(409)
+        .json({ message: 'A template already exists for this standard leave policy.' });
+    }
 
     if (updates.effectiveDate !== undefined) {
       const parsedEffectiveDate = parseTemplateDate(updates.effectiveDate, null);
@@ -90,13 +122,13 @@ export const updateLeaveTemplate = async (req, res) => {
       runValidators: true,
     });
 
-    if (!template) {
-      return res.status(404).json({ message: 'Leave template not found' });
-    }
-
     return res.status(200).json({ message: 'Leave template updated', template });
   } catch (error) {
-    return res.status(500).json({ message: 'Error updating leave template', error: error.message });
+    const status = error.statusCode || (error.code === 11000 ? 409 : 500);
+    return res.status(status).json({
+      message: status === 500 ? 'Error updating leave template' : error.message,
+      error: status === 500 ? error.message : undefined,
+    });
   }
 };
 

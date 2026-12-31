@@ -4,6 +4,11 @@ const leaveTemplateSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     description: { type: String, default: '' },
+    policyType: {
+      type: String,
+      enum: ['custom', 'casual', 'paid', 'medical_emergency'],
+      default: 'custom',
+    },
     autoAllocationCount: { type: Number, default: 0 },
     autoAllocationPeriod: {
       type: String,
@@ -23,6 +28,16 @@ const leaveTemplateSchema = new mongoose.Schema(
     countAsPaidLeave: { type: Boolean, default: true },
   },
   { timestamps: true }
+);
+
+leaveTemplateSchema.index(
+  { policyType: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      policyType: { $in: ['casual', 'paid', 'medical_emergency'] },
+    },
+  }
 );
 
 const LeaveTemplate = mongoose.model('LeaveTemplate', leaveTemplateSchema);

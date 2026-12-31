@@ -440,7 +440,7 @@ const Attendance = () => {
     <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg transition-colors duration-300">
       <div className="max-w-7xl mx-auto space-y-6">
         <Header
-          title="Attendance"
+          title="Your attendance"
           description="Manage your attendance status and location."
           icon={<Clock className="w-8 h-8 text-light-text dark:text-dark-text" />}
         />
@@ -463,7 +463,7 @@ const Attendance = () => {
           />
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="employee-shift-metrics">
           <StatsCard
             icon={LogIn}
             title="Check-in"
@@ -575,7 +575,7 @@ const Attendance = () => {
         />
         {showReportWarning && (
           <div
-            className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+            className="admin-overlay fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             aria-label="Daily report required"

@@ -29,6 +29,7 @@ const TAB_DAILY_PUNCH = 'daily-punch';
 const TAB_DAILY_REPORT = 'daily-report';
 const TAB_HOURLY = 'hourly';
 const TAB_ATTENDANCE_MASTER = 'attendance-master';
+const AMBER_STATUS_CLASS = 'bg-amber-100 text-amber-700';
 
 // Common UI strings.
 const SHOWING_NO_RESULTS = 'Showing 0 results';
@@ -198,10 +199,21 @@ const AdminReports = () => {
   const adminEmail = auth?.email ?? 'Unknown';
   const [loading, setLoading] = useState(false);
   const [attendanceReport, setAttendanceReport] = useState([]);
-  const [selectedMonth, setSelectedMonth] = useUrlState('month', new Date().getMonth() + 1, { parse: Number, validate: value => Number.isInteger(value) && value >= 1 && value <= 12 });
-  const [selectedYear, setSelectedYear] = useUrlState('year', new Date().getFullYear(), { parse: Number, validate: value => Number.isInteger(value) && value >= 2000 && value <= 2100 });
-  const [dateFilterType, setDateFilterType] = useUrlState('dateMode', 'monthly', { validate: value => ['monthly', 'particular', 'custom'].includes(value) });
-  const [particularDate, setParticularDate] = useUrlState('date', new Date().toISOString().split('T')[0]);
+  const [selectedMonth, setSelectedMonth] = useUrlState('month', new Date().getMonth() + 1, {
+    parse: Number,
+    validate: value => Number.isInteger(value) && value >= 1 && value <= 12,
+  });
+  const [selectedYear, setSelectedYear] = useUrlState('year', new Date().getFullYear(), {
+    parse: Number,
+    validate: value => Number.isInteger(value) && value >= 2000 && value <= 2100,
+  });
+  const [dateFilterType, setDateFilterType] = useUrlState('dateMode', 'monthly', {
+    validate: value => ['monthly', 'particular', 'custom'].includes(value),
+  });
+  const [particularDate, setParticularDate] = useUrlState(
+    'date',
+    new Date().toISOString().split('T')[0]
+  );
   const [customStartDate, setCustomStartDate] = useUrlState('from', '');
   const [customEndDate, setCustomEndDate] = useUrlState('to', '');
   const [filterEmployee, setFilterEmployee] = useUrlState('employee', 'all');
@@ -216,15 +228,39 @@ const AdminReports = () => {
   const [selectedLogEntryKey, setSelectedLogEntryKey] = useState('');
   const [statusFilterOpen, setStatusFilterOpen] = useState(false);
   const [hiddenStatuses, setHiddenStatuses] = useUrlState('hideStatus', '');
-  const statusFilters = useMemo(() => Object.fromEntries(['full-day', 'half-day', 'leave', 'absent', 'holiday'].map(status => [status, !hiddenStatuses.split(',').includes(status)])), [hiddenStatuses]);
-  const setStatusFilters = updater => setHiddenStatuses(previous => {
-    const current = Object.fromEntries(['full-day', 'half-day', 'leave', 'absent', 'holiday'].map(status => [status, !previous.split(',').includes(status)]));
-    const updated = typeof updater === 'function' ? updater(current) : updater;
-    return Object.entries(updated).filter(([, shown]) => !shown).map(([status]) => status).join(',');
-  });
+  const statusFilters = useMemo(
+    () =>
+      Object.fromEntries(
+        ['full-day', 'half-day', 'leave', 'absent', 'holiday'].map(status => [
+          status,
+          !hiddenStatuses.split(',').includes(status),
+        ])
+      ),
+    [hiddenStatuses]
+  );
+  const setStatusFilters = updater =>
+    setHiddenStatuses(previous => {
+      const current = Object.fromEntries(
+        ['full-day', 'half-day', 'leave', 'absent', 'holiday'].map(status => [
+          status,
+          !previous.split(',').includes(status),
+        ])
+      );
+      const updated = typeof updater === 'function' ? updater(current) : updater;
+      return Object.entries(updated)
+        .filter(([, shown]) => !shown)
+        .map(([status]) => status)
+        .join(',');
+    });
   const [isLogPanelVisible, setIsLogPanelVisible] = useState(false);
-  const [attendanceMasterFromDate, setAttendanceMasterFromDate] = useUrlState('attendanceFrom', new Date().toISOString().split('T')[0]);
-  const [attendanceMasterToDate, setAttendanceMasterToDate] = useUrlState('attendanceTo', new Date().toISOString().split('T')[0]);
+  const [attendanceMasterFromDate, setAttendanceMasterFromDate] = useUrlState(
+    'attendanceFrom',
+    new Date().toISOString().split('T')[0]
+  );
+  const [attendanceMasterToDate, setAttendanceMasterToDate] = useUrlState(
+    'attendanceTo',
+    new Date().toISOString().split('T')[0]
+  );
   const attendanceMasterTableScrollRef = useRef(null);
   const attendanceMasterScrollIntervalRef = useRef(null);
   const attendanceTableScrollRef = useRef(null);
@@ -1834,7 +1870,7 @@ const AdminReports = () => {
 
   const getStatusVariant = status => {
     if (status === 'present') return 'bg-green-100 text-green-700';
-    if (status === 'half-day') return 'bg-amber-100 text-amber-700';
+    if (status === 'half-day') return AMBER_STATUS_CLASS;
     if (status === 'checkout-pending') return 'bg-slate-100 text-slate-700';
     if (status === 'absent-early-checkout') return 'bg-orange-100 text-orange-700';
     if (status === 'absent') return 'bg-red-100 text-red-700';
@@ -2455,7 +2491,7 @@ const AdminReports = () => {
                             className={`px-2 py-1 rounded-full text-xs font-medium ${
                               record.checkInTime && record.checkOutTime
                                 ? 'bg-green-100 text-green-700'
-                                : 'bg-amber-100 text-amber-700'
+                                : AMBER_STATUS_CLASS
                             }`}
                           >
                             {record.checkInTime && record.checkOutTime ? 'Complete' : 'Pending'}
@@ -2743,10 +2779,10 @@ const AdminReports = () => {
                           <span
                             className={`px-2 py-1 rounded-full text-xs font-medium ${
                               record.status === 'draft'
-                                ? 'bg-amber-100 text-amber-700'
+                                ? AMBER_STATUS_CLASS
                                 : record.reportText && record.reportText !== 'N/A'
                                   ? 'bg-green-100 text-green-700'
-                                  : 'bg-amber-100 text-amber-700'
+                                  : AMBER_STATUS_CLASS
                             }`}
                           >
                             {record.status === 'draft'
@@ -3095,7 +3131,7 @@ const AdminReports = () => {
                             className={`px-2 py-1 rounded-full text-xs font-medium ${
                               record.checkInTime && record.checkOutTime
                                 ? 'bg-green-100 text-green-700'
-                                : 'bg-amber-100 text-amber-700'
+                                : AMBER_STATUS_CLASS
                             }`}
                           >
                             {record.checkInTime && record.checkOutTime ? 'Complete' : 'Incomplete'}
@@ -3406,7 +3442,7 @@ const AdminReports = () => {
             </div>
             {attendanceLogPanel ? (
               <div
-                className={`fixed inset-0 z-50 flex justify-end transition-colors duration-300 ${isLogPanelVisible ? 'bg-black/30' : 'bg-black/0'}`}
+                className={`admin-overlay fixed inset-0 z-50 flex justify-end transition-colors duration-300 ${isLogPanelVisible ? 'bg-black/30' : 'bg-black/0'}`}
                 onClick={() => setAttendanceLogPanel(null)}
               >
                 <div

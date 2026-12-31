@@ -478,8 +478,8 @@ const DashboardHome = () => {
             {
               label: 'Daily Working Hours',
               data: stats.dailyHoursThisWeek,
-              borderColor: '#1565c0',
-              backgroundColor: 'rgba(21, 101, 192, 0.3)',
+              borderColor: '#426b50',
+              backgroundColor: 'rgba(66, 107, 80, 0.3)',
               tension: 0.4,
             },
           ],
@@ -508,7 +508,7 @@ const DashboardHome = () => {
             {
               label: 'Hours Worked',
               data: stats.weeklyHours,
-              backgroundColor: '#22C55E',
+              backgroundColor: '#89a778',
             },
           ],
         },
@@ -543,13 +543,13 @@ const DashboardHome = () => {
     <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg text-light-text dark:bg-dark-bg dark:text-dark-text transition-colors duration-300">
       <div className="max-w-7xl mx-auto">
         <Header
-          title="Dashboard Home"
+          title="Your work overview"
           description="Daily working, weekly hours worked, and attendance metrics."
           icon={<FileText className="w-8 h-8" />}
         />
 
         {/* Metrics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+        <div className="employee-home-metrics">
           <div className="bg-emerald-500/10 text-emerald-800 dark:text-white dark:bg-dark-card rounded-xl p-6 border border-light-border dark:border-dark-border hover:scale-105 transform transition-all duration-300">
             <CheckCircle className="w-8 h-8 text-emerald-800 dark:text-white mb-4" />
             <h3 className="text-lg font-semibold">Total Hours Worked This Week</h3>
@@ -587,12 +587,8 @@ const DashboardHome = () => {
           </div>
         </div>
 
-        <div className="mb-8">
-          <HolidayTimeline />
-        </div>
-
         {/* Charts */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="employee-charts">
           <div className="bg-light-card dark:bg-dark-card rounded-xl p-6 border border-light-border dark:border-dark-border">
             <h3 className="text-lg font-semibold mb-4">Daily Working Hours</h3>
             <canvas ref={lineChartRef}></canvas>
@@ -604,15 +600,19 @@ const DashboardHome = () => {
           </div>
         </div>
 
+        <div className="mb-8">
+          <HolidayTimeline />
+        </div>
+
         {error && !loading ? <p className="mt-4 text-sm text-danger">{error}</p> : null}
       </div>
 
       {showCompletionModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div className="admin-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
           <div className="relative w-full max-w-2xl bg-white/95 dark:bg-dark-card/95 backdrop-blur-md rounded-2xl shadow-2xl border border-light-border dark:border-dark-border p-6 md:p-8 max-h-[90vh] overflow-y-auto transform transition-all duration-300">
             <div className="text-center mb-6">
               <h2 className="text-2xl font-bold text-light-text dark:text-dark-text flex items-center justify-center gap-2">
-                <span className="p-2 rounded-lg bg-primary/10 text-primary">💼</span>
+                <FileText className="h-6 w-6 text-primary" aria-hidden="true" />
                 Complete Your Profile
               </h2>
               <p className="text-sm text-light-text/60 dark:text-dark-text/60 mt-2">

@@ -38,7 +38,7 @@ const StatsCard = ({ totalDays, averageWorkHours, onTimeCheckins, totalLateCheck
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div className="employee-history-metrics">
       {stats.map((stat, index) => (
         <div
           key={index}
