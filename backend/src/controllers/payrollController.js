@@ -122,12 +122,10 @@ export const processPayrollForEmployee = async (req, res) => {
     if (
       ['fullDays', 'halfDays', 'paidLeaves', 'unpaidDays'].some((field) => req.body[field] != null)
     )
-      return res
-        .status(400)
-        .json({
-          message:
-            'Correct attendance and leave in their source records; payroll day counts cannot be overridden.',
-        });
+      return res.status(400).json({
+        message:
+          'Correct attendance and leave in their source records; payroll day counts cannot be overridden.',
+      });
 
     if (!hasPayrollMonthStarted(month, year)) {
       return res
@@ -311,12 +309,10 @@ export const processPayrollForAll = async (req, res) => {
       skipped,
     });
   } catch (error) {
-    return res
-      .status(error.statusCode || 500)
-      .json({
-        message: error.statusCode ? error.message : 'Error processing payroll',
-        code: error.statusCode ? error.code : undefined,
-      });
+    return res.status(error.statusCode || 500).json({
+      message: error.statusCode ? error.message : 'Error processing payroll',
+      code: error.statusCode ? error.code : undefined,
+    });
   }
 };
 
@@ -377,12 +373,10 @@ export const getPayrollBreakdown = async (req, res) => {
       breakdown: withPayrollAdjustment(breakdown, saved && !currentCalculation ? saved : null),
     });
   } catch (error) {
-    return res
-      .status(error.statusCode || 500)
-      .json({
-        message: error.statusCode ? error.message : 'Unable to load payroll breakdown',
-        error: error.message,
-      });
+    return res.status(error.statusCode || 500).json({
+      message: error.statusCode ? error.message : 'Unable to load payroll breakdown',
+      error: error.message,
+    });
   }
 };
 
@@ -753,12 +747,10 @@ export const previewPayrollPayslipHtml = async (req, res) => {
     if (
       ['fullDays', 'halfDays', 'paidLeaves', 'unpaidDays'].some((field) => req.body[field] != null)
     )
-      return res
-        .status(400)
-        .json({
-          message:
-            'Correct attendance and leave in their source records; payroll day counts cannot be overridden.',
-        });
+      return res.status(400).json({
+        message:
+          'Correct attendance and leave in their source records; payroll day counts cannot be overridden.',
+      });
 
     const employee = await Employee.findById(employeeId);
     if (!employee) return res.status(404).json({ message: 'Employee not found' });
