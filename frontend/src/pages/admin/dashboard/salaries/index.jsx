@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import DateDay from '../../../../components/dateDay';
 import EmployeeDetails from '../../../../components/employeeDetails';
@@ -1788,7 +1788,7 @@ const AdminSalaryManagement = () => {
       <div className="space-y-6">
         <div className="sticky -top-6 bg-light-bg dark:bg-dark-bg z-10 pt-6 pb-4 -mx-6 px-6 border-b border-light-border dark:border-dark-border flex items-start justify-between">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] font-medium text-light-text/55 dark:text-dark-text/55 mb-1">
+            <p className="text-xs uppercase tracking-[0.2em] font-medium text-gray-500 dark:text-gray-400 mb-1">
               Payroll Snapshot
             </p>
             <h2
@@ -1797,11 +1797,11 @@ const AdminSalaryManagement = () => {
             >
               {selectedEmployee?.name || 'Select Employee'}
             </h2>
-            <div className="flex flex-wrap items-center gap-2 mt-1.5 text-sm text-light-text/60 dark:text-dark-text/60">
+            <div className="flex flex-wrap items-center gap-2 mt-1.5 text-sm text-gray-500 dark:text-gray-400">
               <span>{selectedEmployee?.email}</span>
               {selectedEmployee?.employeeCode && (
                 <>
-                  <span className="text-light-text/30 dark:text-dark-text/30">•</span>
+                  <span className="text-gray-500 dark:text-gray-400">•</span>
                   <span className="font-mono text-xs px-2 py-0.5 rounded bg-light-bg dark:bg-dark-bg border border-light-border/60 dark:border-dark-border/60">
                     {selectedEmployee.employeeCode}
                   </span>
@@ -1811,7 +1811,7 @@ const AdminSalaryManagement = () => {
 
             {/* Status Select Badge */}
             <div className="flex items-center gap-2.5 mt-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-light-text/50 dark:text-dark-text/50">
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
                 Status:
               </span>
               <select
@@ -1833,7 +1833,7 @@ const AdminSalaryManagement = () => {
           {showClose ? (
             <button
               onClick={closePanel}
-              className="min-h-11 min-w-11 p-1.5 rounded-lg hover:bg-light-bg dark:hover:bg-dark-bg text-light-text/60 dark:text-dark-text/60 hover:text-light-text dark:hover:text-dark-text transition-colors border border-transparent hover:border-light-border dark:hover:border-dark-border"
+              className="min-h-11 min-w-11 p-1.5 rounded-ctl hover:bg-light-bg dark:hover:bg-dark-bg text-gray-500 dark:text-gray-400 hover:text-light-text dark:hover:text-dark-text transition-colors border border-transparent hover:border-light-border dark:hover:border-dark-border"
               aria-label="Close payroll panel"
             >
               <X className="w-5 h-5" />
@@ -1842,7 +1842,7 @@ const AdminSalaryManagement = () => {
         </div>
 
         {payroll?.status !== 'paid' && !payroll?.isPreview ? (
-          <div className="rounded-lg border border-amber-300 p-4 text-sm space-y-3">
+          <div className="rounded-ctl border border-amber-300 p-4 text-sm space-y-3">
             <p>
               These are saved amounts. If attendance, penalties, loans, or advances have changed,
               load the latest calculation and review it before processing.
@@ -1857,7 +1857,7 @@ const AdminSalaryManagement = () => {
           </div>
         ) : null}
         {payroll?.recalculateFromSource ? (
-          <p role="status" className="rounded-lg border border-amber-300 p-4 text-sm">
+          <p role="status" className="rounded-ctl border border-amber-300 p-4 text-sm">
             <strong className="block">Recalculated preview · not saved</strong>
             The table still shows the saved payroll. This review uses current attendance and
             adjustments; saving payroll will replace the saved figures with this calculation.
@@ -1872,7 +1872,7 @@ const AdminSalaryManagement = () => {
         ) : null}
         <nav
           aria-label="Payroll review sections"
-          className="grid grid-cols-3 gap-2 rounded-xl border border-light-border dark:border-dark-border p-1"
+          className="grid grid-cols-3 gap-2 rounded-card border border-light-border dark:border-dark-border p-1"
         >
           {[
             ['overview', 'Overview'],
@@ -1884,7 +1884,7 @@ const AdminSalaryManagement = () => {
               type="button"
               onClick={() => setSnapshotTab(key)}
               aria-current={snapshotTab === key ? 'page' : undefined}
-              className={`min-h-11 rounded-lg px-2 text-sm font-medium ${snapshotTab === key ? 'bg-primary text-white' : 'hover:bg-primary/10'}`}
+              className={`min-h-11 rounded-ctl px-2 text-sm font-medium ${snapshotTab === key ? 'bg-primary text-white' : 'hover:bg-primary/10'}`}
             >
               {label}
             </button>
@@ -1898,7 +1898,7 @@ const AdminSalaryManagement = () => {
         ) : null}
         {snapshotTab === 'attendance' ? (
           <section className="space-y-3" aria-label="Attendance and leave days">
-            <p className="text-sm text-light-text/70 dark:text-dark-text/70">
+            <p className="text-sm text-gray-600 dark:text-gray-300">
               Select a count to see dated evidence. Only missed check-ins and admin-marked absences
               appear under Absent.
             </p>
@@ -1920,7 +1920,7 @@ const AdminSalaryManagement = () => {
                   disabled={
                     field === 'absentDays' && payroll?.absentDays == null && !payroll?.unpaidDays
                   }
-                  className="rounded-xl border border-light-border dark:border-dark-border p-4 text-left hover:border-primary"
+                  className="rounded-card border border-light-border dark:border-dark-border p-4 text-left hover:border-primary"
                   onClick={() =>
                     openSnapshotBreakdown(
                       {
@@ -1933,9 +1933,7 @@ const AdminSalaryManagement = () => {
                     )
                   }
                 >
-                  <span className="block text-xs text-light-text/65 dark:text-dark-text/65">
-                    {label}
-                  </span>
+                  <span className="block text-xs text-gray-500 dark:text-gray-400">{label}</span>
                   <strong className="mt-1 block text-xl tabular-nums">
                     {field === 'absentDays' && payroll?.absentDays == null
                       ? 'See evidence'
@@ -1968,7 +1966,7 @@ const AdminSalaryManagement = () => {
         {snapshotTab === 'adjustments' ? (
           <div className="space-y-5">
             <section
-              className="rounded-xl border border-light-border dark:border-dark-border p-4 space-y-4"
+              className="rounded-card border border-light-border dark:border-dark-border p-4 space-y-4"
               aria-label="Payroll month settings"
             >
               {isPayrollPaidLocked ? (
@@ -1989,14 +1987,14 @@ const AdminSalaryManagement = () => {
                 </label>
               )}
               {!isPayrollPaidLocked ? (
-                <p className="text-xs text-light-text/65 dark:text-dark-text/65">
+                <p className="text-xs text-gray-500 dark:text-gray-400">
                   Off means zero overtime hours and pay. Turning it on loads a fresh calculation
                   using the configured rate and buffer.
                 </p>
               ) : null}
             </section>
             <section
-              className="rounded-xl border border-light-border dark:border-dark-border p-4 space-y-3"
+              className="rounded-card border border-light-border dark:border-dark-border p-4 space-y-3"
               aria-label="Late check-in leave offset"
             >
               <h3 className="font-semibold">Late check-in deduction</h3>
@@ -2018,7 +2016,7 @@ const AdminSalaryManagement = () => {
                     onChange={event =>
                       setFormState(prev => ({ ...prev, leaveOffsetTemplate: event.target.value }))
                     }
-                    className="mt-1 w-full rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-2"
+                    className="mt-1 w-full rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-2"
                   >
                     <option value="">Choose a leave balance</option>
                     {(payroll.leaveOffsetOptions || []).map(option => (
@@ -2063,7 +2061,7 @@ const AdminSalaryManagement = () => {
                       leaveOffsetDays: Number(prev.leaveOffsetDays || 0) + 1,
                     }))
                   }
-                  className="min-h-11 rounded-lg border border-primary px-3 text-sm font-medium text-primary disabled:opacity-50"
+                  className="min-h-11 rounded-ctl border border-primary px-3 text-sm font-medium text-primary disabled:opacity-50"
                 >
                   Use 1 paid-leave day against late penalty
                 </button>
@@ -2077,7 +2075,7 @@ const AdminSalaryManagement = () => {
                         leaveOffsetDays: Number(prev.leaveOffsetDays || 0) - 1,
                       }))
                     }
-                    className="min-h-11 rounded-lg border px-3 text-sm"
+                    className="min-h-11 rounded-ctl border px-3 text-sm"
                   >
                     Remove 1 day
                   </button>
@@ -2086,25 +2084,25 @@ const AdminSalaryManagement = () => {
             </section>
 
             {/* 5. Payslip Branding Accordion */}
-            <details className="group border border-light-border dark:border-dark-border rounded-xl bg-light-card/40 dark:bg-dark-card/40 transition-all duration-300">
-              <summary className="flex items-center justify-between p-3.5 cursor-pointer select-none font-semibold text-sm text-light-text/80 dark:text-dark-text/80 hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 rounded-xl focus:outline-none">
+            <details className="group border border-light-border dark:border-dark-border rounded-card bg-light-card/40 dark:bg-dark-card/40 transition-all duration-300">
+              <summary className="flex items-center justify-between p-3.5 cursor-pointer select-none font-semibold text-sm text-gray-700 dark:text-gray-200 hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 rounded-card focus:outline-none">
                 <div className="flex items-center gap-2.5">
                   <Calculator className="w-4 h-4 text-primary" />
                   <span>Payslip Branding Assets</span>
                 </div>
-                <ChevronDown className="w-4.5 h-4.5 text-light-text/55 dark:text-dark-text/55 transition-transform duration-200 group-open:rotate-180" />
+                <ChevronDown className="w-4.5 h-4.5 text-gray-500 dark:text-gray-400 transition-transform duration-200 group-open:rotate-180" />
               </summary>
               <div className="p-4 border-t border-light-border dark:border-dark-border space-y-4 bg-light-card/10 dark:bg-dark-card/10 rounded-b-xl">
-                <p className="text-xs text-light-text/60 dark:text-dark-text/60 leading-relaxed">
+                <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
                   These assets apply globally to all generated payslips.
                 </p>
 
                 <div className="space-y-2.5">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-light-text/60 dark:text-dark-text/60">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                     Company Logo
                   </label>
                   {payslipSettings.logoData ? (
-                    <div className="flex items-center justify-between gap-3 p-2 border border-light-border dark:border-dark-border rounded-lg bg-white/50 dark:bg-black/10">
+                    <div className="flex items-center justify-between gap-3 p-2 border border-light-border dark:border-dark-border rounded-ctl bg-white/50 dark:bg-black/10">
                       <img
                         src={payslipSettings.logoData}
                         alt="Company logo preview"
@@ -2123,16 +2121,16 @@ const AdminSalaryManagement = () => {
                     type="file"
                     accept="image/*"
                     onChange={handleLogoChange}
-                    className="w-full text-xs text-light-text/60 dark:text-dark-text/60 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 file:cursor-pointer"
+                    className="w-full text-xs text-gray-500 dark:text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-ctl file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 file:cursor-pointer"
                   />
                 </div>
 
                 <div className="space-y-2.5">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-light-text/60 dark:text-dark-text/60">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                     Authorized Signature
                   </label>
                   {payslipSettings.signatureData ? (
-                    <div className="flex items-center justify-between gap-3 p-2 border border-light-border dark:border-dark-border rounded-lg bg-white/50 dark:bg-black/10">
+                    <div className="flex items-center justify-between gap-3 p-2 border border-light-border dark:border-dark-border rounded-ctl bg-white/50 dark:bg-black/10">
                       <img
                         src={payslipSettings.signatureData}
                         alt="Signature preview"
@@ -2151,14 +2149,14 @@ const AdminSalaryManagement = () => {
                     type="file"
                     accept="image/*"
                     onChange={handleSignatureChange}
-                    className="w-full text-xs text-light-text/60 dark:text-dark-text/60 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 file:cursor-pointer"
+                    className="w-full text-xs text-gray-500 dark:text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-ctl file:border-0 file:text-xs file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 file:cursor-pointer"
                   />
                 </div>
 
                 <button
                   type="button"
                   onClick={savePayslipSettings}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-white dark:bg-dark-card border border-light-border dark:border-dark-border text-sm font-semibold hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors shadow-sm"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-ctl bg-white dark:bg-dark-card border border-light-border dark:border-dark-border text-sm font-semibold hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors shadow-sm"
                   disabled={isSavingPayslipSettings}
                 >
                   {isSavingPayslipSettings ? 'Saving...' : 'Save Payslip Branding'}
@@ -2167,14 +2165,12 @@ const AdminSalaryManagement = () => {
             </details>
 
             {/* Manual overrides are optional; source amounts remain the default. */}
-            <details className="space-y-2.5 rounded-xl border border-light-border dark:border-dark-border p-4">
+            <details className="space-y-2.5 rounded-card border border-light-border dark:border-dark-border p-4">
               <summary className="min-h-7 cursor-pointer text-sm font-semibold">
                 Manual adjustments{' '}
-                <span className="font-normal text-light-text/60 dark:text-dark-text/60">
-                  · optional
-                </span>
+                <span className="font-normal text-gray-500 dark:text-gray-400">· optional</span>
               </summary>
-              <div className="grid grid-cols-1 gap-3 rounded-xl border border-light-border/80 dark:border-dark-border/80 p-4 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 rounded-card border border-light-border/80 dark:border-dark-border/80 p-4 md:grid-cols-3">
                 {[
                   ['overtimeHours', 'Overtime Hours', '0.01'],
                   ['penalties', 'Gross Late Penalty', '0.01'],
@@ -2201,16 +2197,16 @@ const AdminSalaryManagement = () => {
                           editPayrollForm(prev, field, event.target.value, payroll)
                         )
                       }
-                      className="mt-2 w-full rounded-lg border border-light-border bg-light-card px-3 py-2 dark:border-dark-border dark:bg-dark-card disabled:cursor-not-allowed disabled:opacity-60"
+                      className="mt-2 w-full rounded-ctl border border-light-border bg-light-card px-3 py-2 dark:border-dark-border dark:bg-dark-card disabled:cursor-not-allowed disabled:opacity-60"
                     />
                   </label>
                 ))}
               </div>
-              <p className="text-xs text-light-text/60 dark:text-dark-text/60">
+              <p className="text-xs text-gray-500 dark:text-gray-400">
                 These financial adjustments stay unsaved until payroll is saved. Correct attendance
                 in Attendance Master. Leave Net Pay Override empty to use the calculated result.
               </p>
-              <div className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
+              <div className="rounded-ctl border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
                 <div className="mb-3 space-y-2 border-b border-primary/15 pb-3 font-mono text-xs">
                   <div className="flex items-center justify-between gap-4">
                     <span>Full days</span>
@@ -2248,7 +2244,7 @@ const AdminSalaryManagement = () => {
                       <span>+ ₹{leaveEncashmentAmount.toFixed(2)}</span>
                     </div>
                   ) : null}
-                  <div className="flex items-center justify-between gap-4 text-light-text/60 dark:text-dark-text/60">
+                  <div className="flex items-center justify-between gap-4 text-gray-500 dark:text-gray-400">
                     <span>Absent / unpaid leave / short / upcoming / before joining</span>
                     <span>
                       {absentDays} / {unpaidLeaveDays} / {shortDays} / {pendingDays} /{' '}
@@ -2280,7 +2276,7 @@ const AdminSalaryManagement = () => {
                   <span>Calculated take-home pay</span>
                   <span className="text-primary">₹{calculatedNetSalary.toFixed(2)}</span>
                 </div>
-                <div className="mt-1 flex items-center justify-between text-xs text-light-text/60 dark:text-dark-text/60">
+                <div className="mt-1 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
                   <span>Take-home pay after manual adjustment</span>
                   <span>₹{totalSalary.toFixed(2)}</span>
                 </div>
@@ -2294,7 +2290,7 @@ const AdminSalaryManagement = () => {
           <button
             onClick={() => requestPayrollAction('process')}
             disabled={isSelectedMonthFuture || isPayrollPaidLocked || isPayrollActionPending}
-            className="w-full inline-flex items-center justify-center gap-2.5 px-4 py-3 rounded-lg bg-primary hover:bg-primary-hover text-white text-sm font-bold transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full inline-flex items-center justify-center gap-2.5 px-4 py-3 rounded-ctl bg-primary hover:bg-primary-hover text-white text-sm font-bold transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Calculator className="w-4 h-4" />
             {isPayrollActionPending
@@ -2304,16 +2300,16 @@ const AdminSalaryManagement = () => {
                 : 'Save payroll as unpaid'}
           </button>
           {isPayrollPaidLocked ? (
-            <p className="text-xs text-center font-medium text-light-text/50 dark:text-dark-text/50">
+            <p className="text-xs text-center font-medium text-gray-400 dark:text-gray-500">
               Payroll is locked for this month because the status is paid.
             </p>
           ) : null}
           {isSelectedMonthFuture ? (
-            <p className="text-xs text-center font-medium text-light-text/50 dark:text-dark-text/50">
+            <p className="text-xs text-center font-medium text-gray-400 dark:text-gray-500">
               Payroll cannot be processed before {selectedMonthLabel} {snapshotYear} starts.
             </p>
           ) : !isSelectedMonthClosed ? (
-            <p className="text-xs text-center font-medium text-light-text/50 dark:text-dark-text/50">
+            <p className="text-xs text-center font-medium text-gray-400 dark:text-gray-500">
               Early payroll uses the attendance and adjustments currently recorded. Review the
               amounts before confirming.
             </p>
@@ -2322,7 +2318,7 @@ const AdminSalaryManagement = () => {
             <button
               onClick={() => requestPayrollAction('compact')}
               disabled={isSelectedMonthFuture || isPayrollActionPending}
-              className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-white dark:bg-dark-card border border-light-border dark:border-dark-border text-sm font-semibold hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors shadow-sm"
+              className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-ctl bg-white dark:bg-dark-card border border-light-border dark:border-dark-border text-sm font-semibold hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors shadow-sm"
             >
               <FileSpreadsheet className="w-4 h-4" />
               Compact preview
@@ -2330,7 +2326,7 @@ const AdminSalaryManagement = () => {
             <button
               onClick={() => requestPayrollAction('full')}
               disabled={isSelectedMonthFuture || isPayrollActionPending}
-              className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-white dark:bg-dark-card border border-light-border dark:border-dark-border text-sm font-semibold hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors shadow-sm"
+              className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-ctl bg-white dark:bg-dark-card border border-light-border dark:border-dark-border text-sm font-semibold hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors shadow-sm"
             >
               <FileSpreadsheet className="w-4 h-4" />
               Full preview
@@ -2338,7 +2334,7 @@ const AdminSalaryManagement = () => {
             <button
               onClick={() => requestPayrollAction('print')}
               disabled={isSelectedMonthFuture || isPayrollActionPending}
-              className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-white dark:bg-dark-card border border-light-border dark:border-dark-border text-sm font-semibold hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors shadow-sm"
+              className="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-ctl bg-white dark:bg-dark-card border border-light-border dark:border-dark-border text-sm font-semibold hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors shadow-sm"
             >
               <Download className="w-4 h-4" />
               Print / Save PDF
@@ -2353,22 +2349,12 @@ const AdminSalaryManagement = () => {
     return (
       <>
         <SalaryDashboardSkeleton />
-        <ToastContainer
-          theme={theme}
-          position="top-right"
-          pauseOnHover={false}
-          limit={1}
-          autoClose={2000}
-        />
       </>
     );
   }
 
   return (
-    <div
-      className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text"
-      style={headerFont}
-    >
+    <div className="min-h-screen" style={headerFont}>
       <div className="max-w-7xl mx-auto">
         <Header
           title="Payroll"
@@ -2376,7 +2362,7 @@ const AdminSalaryManagement = () => {
           icon={<Calculator className="w-8 h-8 text-primary" />}
         />
 
-        <div className="rounded-2xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4 mb-6 relative z-30">
+        <div className="rounded-card border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4 mb-6 relative z-30">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="flex flex-wrap items-end gap-3">
@@ -2398,7 +2384,7 @@ const AdminSalaryManagement = () => {
                         return next;
                       });
                     }}
-                    className="min-h-11 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card px-3"
+                    className="min-h-11 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card px-3"
                   >
                     <option value="month">Month</option>
                     <option value="range">Month range</option>
@@ -2427,7 +2413,7 @@ const AdminSalaryManagement = () => {
                         setSelectedEmployee(null);
                         setIsPanelOpen(false);
                       }}
-                      className="min-h-11 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card px-3"
+                      className="min-h-11 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card px-3"
                     />
                   </label>
                 ) : (
@@ -2439,7 +2425,7 @@ const AdminSalaryManagement = () => {
                         aria-label="From Month"
                         value={fromDate}
                         onChange={event => setFromDate(event.target.value)}
-                        className="min-h-11 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card px-3"
+                        className="min-h-11 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card px-3"
                       />
                     </label>
                     <label className="flex flex-col gap-1 text-sm">
@@ -2449,7 +2435,7 @@ const AdminSalaryManagement = () => {
                         aria-label="To Month"
                         value={toDate}
                         onChange={event => setToDate(event.target.value)}
-                        className="min-h-11 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card px-3"
+                        className="min-h-11 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card px-3"
                       />
                     </label>
                   </>
@@ -2461,7 +2447,7 @@ const AdminSalaryManagement = () => {
                 ) : null}
               </div>
               <div className="flex flex-col relative" ref={employeeDropdownRef}>
-                <label className="text-xs uppercase tracking-[0.2em] text-light-text/60 dark:text-dark-text/60">
+                <label className="text-xs uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">
                   Employees
                 </label>
                 <button
@@ -2469,7 +2455,7 @@ const AdminSalaryManagement = () => {
                   onClick={() => setIsEmployeeDropdownOpen(prev => !prev)}
                   aria-expanded={isEmployeeDropdownOpen}
                   aria-controls="salary-employee-filter-options"
-                  className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card flex items-center justify-between gap-2 min-w-[180px]"
+                  className="px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card flex items-center justify-between gap-2 min-w-[180px]"
                 >
                   <span className="text-sm">
                     {selectedExportEmployees.length === 0
@@ -2483,9 +2469,9 @@ const AdminSalaryManagement = () => {
                 {isEmployeeDropdownOpen && (
                   <div
                     id="salary-employee-filter-options"
-                    className="absolute top-full left-0 mt-2 w-64 max-h-60 overflow-y-auto rounded-lg border border-light-border dark:border-dark-border bg-white dark:bg-dark-card shadow-lg z-50 p-2 space-y-1"
+                    className="absolute top-full left-0 mt-2 w-64 max-h-60 overflow-y-auto rounded-ctl border border-light-border dark:border-dark-border bg-white dark:bg-dark-card shadow-pop z-50 p-2 space-y-1"
                   >
-                    <label className="flex items-center gap-2 px-2 py-1.5 hover:bg-light-bg/70 dark:hover:bg-dark-bg/70 rounded-md cursor-pointer text-sm">
+                    <label className="flex items-center gap-2 px-2 py-1.5 hover:bg-light-bg/70 dark:hover:bg-dark-bg/70 rounded-ctl cursor-pointer text-sm">
                       <input
                         type="checkbox"
                         checked={
@@ -2503,11 +2489,11 @@ const AdminSalaryManagement = () => {
                       />
                       <span>Select All</span>
                     </label>
-                    <hr className="border-light-border/70 dark:border-dark-border/70 my-1" />
+                    <hr className="border-light-border dark:border-dark-border my-1" />
                     {employees.map(emp => (
                       <label
                         key={emp._id}
-                        className="flex items-center gap-2 px-2 py-1.5 hover:bg-light-bg/70 dark:hover:bg-dark-bg/70 rounded-md cursor-pointer text-sm"
+                        className="flex items-center gap-2 px-2 py-1.5 hover:bg-light-bg/70 dark:hover:bg-dark-bg/70 rounded-ctl cursor-pointer text-sm"
                       >
                         <input
                           type="checkbox"
@@ -2533,13 +2519,13 @@ const AdminSalaryManagement = () => {
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={exportPayrollCsv}
-                className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card"
+                className="px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card"
               >
                 Export CSV
               </button>
               <button
                 onClick={exportPayrollPdf}
-                className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card"
+                className="px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card"
               >
                 Export PDF
               </button>
@@ -2551,7 +2537,7 @@ const AdminSalaryManagement = () => {
               <input
                 type="text"
                 placeholder="Search by name, email, ID, or role..."
-                className="w-full pl-12 pr-4 py-2.5 bg-light-bg dark:bg-dark-bg rounded-lg border border-light-border dark:border-dark-border focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-light-text/50 dark:placeholder:text-dark-text/50 text-light-text dark:text-dark-text"
+                className="w-full pl-12 pr-4 py-2.5 bg-light-bg dark:bg-dark-bg rounded-ctl border border-light-border dark:border-dark-border focus:border-primary/50 focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-gray-400 dark:text-gray-500 dark:placeholder:text-dark-text/50 text-light-text dark:text-dark-text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 aria-label="Search employees"
@@ -2561,7 +2547,7 @@ const AdminSalaryManagement = () => {
               <select
                 value={statusFilter}
                 onChange={e => setStatusFilter(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card"
+                className="px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card"
                 aria-label="Filter by payroll status"
               >
                 <option value="all">All Status</option>
@@ -2573,7 +2559,7 @@ const AdminSalaryManagement = () => {
                 <button
                   type="button"
                   onClick={() => setIsFilterOpen(prev => !prev)}
-                  className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card flex items-center gap-2"
+                  className="px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card flex items-center gap-2"
                   aria-label="Open filters"
                 >
                   <Filter className="w-4 h-4" />
@@ -2583,7 +2569,7 @@ const AdminSalaryManagement = () => {
                   />
                 </button>
                 {isFilterOpen && (
-                  <div className="absolute right-0 mt-2 w-56 rounded-lg border border-light-border dark:border-dark-border bg-white dark:bg-dark-card shadow-lg z-50">
+                  <div className="absolute right-0 mt-2 w-56 rounded-ctl border border-light-border dark:border-dark-border bg-white dark:bg-dark-card shadow-pop z-50">
                     <button
                       type="button"
                       onClick={() => {
@@ -2615,7 +2601,7 @@ const AdminSalaryManagement = () => {
         </div>
 
         {appliedRange && (
-          <div className="mb-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
+          <div className="mb-3 rounded-ctl border border-primary/20 bg-primary/5 px-4 py-3 text-sm">
             Showing saved payroll and calculated previews from {appliedRange.from} to{' '}
             {appliedRange.to}. Each row opens its own payroll month.
           </div>
@@ -2636,19 +2622,19 @@ const AdminSalaryManagement = () => {
         />
         <section
           aria-label="Payroll workspace"
-          className="mb-4 rounded-xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4"
+          className="mb-4 rounded-card border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="font-semibold">Employee payroll</h2>
-              <p className="mt-1 text-sm text-light-text/65 dark:text-dark-text/65">
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                 Select an amount for its explanation. Review payroll before saving.
               </p>
             </div>
             <div
               role="group"
               aria-label="Payroll table view"
-              className="inline-flex rounded-lg border border-light-border dark:border-dark-border p-1"
+              className="inline-flex rounded-ctl border border-light-border dark:border-dark-border p-1"
             >
               {['summary', 'detailed'].map(view => (
                 <button
@@ -2656,7 +2642,7 @@ const AdminSalaryManagement = () => {
                   type="button"
                   aria-pressed={payrollView === view}
                   onClick={() => setPayrollView(view)}
-                  className={`min-h-11 rounded-md px-4 text-sm font-medium cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${payrollView === view ? 'bg-primary text-white' : 'hover:bg-light-bg dark:hover:bg-dark-bg'}`}
+                  className={`min-h-11 rounded-ctl px-4 text-sm font-medium cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${payrollView === view ? 'bg-primary text-white' : 'hover:bg-light-bg dark:hover:bg-dark-bg'}`}
                 >
                   {view === 'summary' ? 'Summary' : 'All components'}
                 </button>
@@ -2664,7 +2650,7 @@ const AdminSalaryManagement = () => {
             </div>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-light-border dark:border-dark-border pt-3 text-sm">
-            <span className="mr-1 text-light-text/60 dark:text-dark-text/60">Manage:</span>
+            <span className="mr-1 text-gray-500 dark:text-gray-400">Manage:</span>
             {[
               ['penalties', 'Late check-in rules'],
               ['overtime', 'Overtime rules'],
@@ -2676,7 +2662,7 @@ const AdminSalaryManagement = () => {
                 key={key}
                 type="button"
                 onClick={() => setSettingsPanel(key)}
-                className="min-h-11 cursor-pointer rounded-lg border border-light-border dark:border-dark-border px-3 hover:text-primary"
+                className="min-h-11 cursor-pointer rounded-ctl border border-light-border dark:border-dark-border px-3 hover:text-primary"
               >
                 {label}
               </button>
@@ -2686,7 +2672,7 @@ const AdminSalaryManagement = () => {
         <div className="relative group/table">
           <div
             ref={salaryTableScrollRef}
-            className="overflow-x-auto rounded-xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+            className="overflow-x-auto rounded-card border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
           >
             <PayrollTable
               view={payrollView}
@@ -2709,7 +2695,7 @@ const AdminSalaryManagement = () => {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-light-text/70 dark:text-dark-text/70">
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-gray-600 dark:text-gray-300">
           <div>
             {isRangeLoading
               ? 'Loading payroll range...'
@@ -2725,7 +2711,7 @@ const AdminSalaryManagement = () => {
               type="button"
               onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               disabled={currentPage === 1}
-              className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+              className="px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
             >
               Previous
             </button>
@@ -2736,7 +2722,7 @@ const AdminSalaryManagement = () => {
               type="button"
               onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               disabled={currentPage === totalPages}
-              className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+              className="px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
             >
               Next
             </button>
@@ -2774,7 +2760,7 @@ const AdminSalaryManagement = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="early-payroll-confirmation-title"
-            className="w-full max-w-md rounded-2xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-6 shadow-2xl"
+            className="w-full max-w-md rounded-card border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-6 shadow-2xl"
             onClick={event => event.stopPropagation()}
           >
             <h2 id="early-payroll-confirmation-title" className="text-lg font-bold">
@@ -2784,10 +2770,10 @@ const AdminSalaryManagement = () => {
                   ? 'Generate payslip before month end?'
                   : 'Generate payslip before processing?'}
             </h2>
-            <p className="mt-3 text-sm text-light-text/70 dark:text-dark-text/70">
+            <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">
               {selectedEmployee.name} · {selectedMonthLabel} {snapshotYear}
             </p>
-            <p className="mt-3 text-sm text-light-text/70 dark:text-dark-text/70">
+            <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">
               {pendingPayrollAction === 'process'
                 ? 'This saves payroll using attendance, leave, and adjustments recorded so far. Remaining working days may appear as unpaid. If the status is Paid, it will be locked and the payslip may be emailed. Review the salary before continuing.'
                 : selectedEmployee.payroll?._id
@@ -2798,14 +2784,14 @@ const AdminSalaryManagement = () => {
               <button
                 type="button"
                 onClick={() => setPendingPayrollAction(null)}
-                className="rounded-lg border border-light-border dark:border-dark-border px-4 py-2 text-sm"
+                className="rounded-ctl border border-light-border dark:border-dark-border px-4 py-2 text-sm"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={confirmPayrollAction}
-                className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white"
+                className="rounded-ctl bg-primary px-4 py-2 text-sm font-semibold text-white"
               >
                 {pendingPayrollAction === 'process'
                   ? 'Confirm Processing'
@@ -2852,7 +2838,7 @@ const AdminSalaryManagement = () => {
             >
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-light-text/60 dark:text-dark-text/60">
+                  <p className="text-xs uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">
                     Payroll Settings
                   </p>
                   <h2 className="text-xl font-semibold">
@@ -2924,9 +2910,9 @@ const AdminSalaryManagement = () => {
                           }
                           onFocus={e => e.target.select()}
                           onWheel={e => e.currentTarget.blur()}
-                          className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                          className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                         />
-                        <p className="text-xs text-light-text/60 dark:text-dark-text/60 mt-2">
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
                           Used when overtime basis is set to Fixed Per Hour.
                         </p>
                       </div>
@@ -2949,9 +2935,9 @@ const AdminSalaryManagement = () => {
                           }
                           onFocus={e => e.target.select()}
                           onWheel={e => e.currentTarget.blur()}
-                          className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                          className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                         />
-                        <p className="text-xs text-light-text/60 dark:text-dark-text/60 mt-2">
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
                           Overtime rate per hour = (Daily wage / {HOURS_PER_DAY}) x multiplier.
                         </p>
                       </div>
@@ -2971,9 +2957,9 @@ const AdminSalaryManagement = () => {
                             bufferMinutes: formatBufferMinutes(e.target.value),
                           }))
                         }
-                        className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                        className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                       />
-                      <p className="text-xs text-light-text/60 dark:text-dark-text/60 mt-2">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
                         Grace minutes before overtime starts
                       </p>
                     </div>
@@ -3011,7 +2997,7 @@ const AdminSalaryManagement = () => {
                           }))
                         }
                         disabled={!penaltySettings.enabled}
-                        className="mt-2 block w-full rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-3"
+                        className="mt-2 block w-full rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-3"
                       >
                         <option value="per_block">Every completed group of late check-ins</option>
                         <option value="per_occurrence">
@@ -3036,7 +3022,7 @@ const AdminSalaryManagement = () => {
                                 blockSize: Number(event.target.value),
                               }))
                             }
-                            className="mt-2 block w-full rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-3"
+                            className="mt-2 block w-full rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-3"
                           />
                         </label>
                         <label className="block">
@@ -3054,7 +3040,7 @@ const AdminSalaryManagement = () => {
                                 blockDayFraction: Number(event.target.value),
                               }))
                             }
-                            className="mt-2 block w-full rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-3"
+                            className="mt-2 block w-full rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-3"
                           />
                         </label>
                         <p>
@@ -3082,7 +3068,7 @@ const AdminSalaryManagement = () => {
                             disabled={!penaltySettings.enabled}
                             onFocus={e => e.target.select()}
                             onWheel={e => e.currentTarget.blur()}
-                            className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card disabled:opacity-60 disabled:cursor-not-allowed"
+                            className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card disabled:opacity-60 disabled:cursor-not-allowed"
                           />
                         </div>
 
@@ -3138,7 +3124,7 @@ const AdminSalaryManagement = () => {
                               disabled={!penaltySettings.enabled}
                               onFocus={e => e.target.select()}
                               onWheel={e => e.currentTarget.blur()}
-                              className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card disabled:opacity-60 disabled:cursor-not-allowed"
+                              className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card disabled:opacity-60 disabled:cursor-not-allowed"
                             />
                           </div>
                         ) : (
@@ -3159,7 +3145,7 @@ const AdminSalaryManagement = () => {
                               disabled={!penaltySettings.enabled}
                               onFocus={e => e.target.select()}
                               onWheel={e => e.currentTarget.blur()}
-                              className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card disabled:opacity-60 disabled:cursor-not-allowed"
+                              className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card disabled:opacity-60 disabled:cursor-not-allowed"
                             />
                           </div>
                         )}
@@ -3183,9 +3169,9 @@ const AdminSalaryManagement = () => {
                         disabled={!penaltySettings.enabled}
                         onFocus={e => e.target.select()}
                         onWheel={e => e.currentTarget.blur()}
-                        className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card disabled:opacity-60 disabled:cursor-not-allowed"
+                        className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card disabled:opacity-60 disabled:cursor-not-allowed"
                       />
-                      <p className="text-xs text-light-text/60 dark:text-dark-text/60 mt-2">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
                         Minutes after each employee&apos;s predefined check-in time before they are
                         considered late
                       </p>
@@ -3204,7 +3190,7 @@ const AdminSalaryManagement = () => {
                         onChange={e =>
                           setLoanForm(prev => ({ ...prev, employeeId: e.target.value }))
                         }
-                        className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                        className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                       >
                         <option value="">Select employee</option>
                         {employees.map(employee => (
@@ -3227,7 +3213,7 @@ const AdminSalaryManagement = () => {
                           setLoanForm(prev => ({ ...prev, reference: e.target.value }))
                         }
                         placeholder="Medical"
-                        className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                        className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                       />
                     </div>
 
@@ -3243,7 +3229,7 @@ const AdminSalaryManagement = () => {
                         placeholder="Enter Amount"
                         onFocus={e => e.target.select()}
                         onWheel={e => e.currentTarget.blur()}
-                        className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                        className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                       />
                     </div>
 
@@ -3335,7 +3321,7 @@ const AdminSalaryManagement = () => {
                               placeholder="Enter Amount"
                               onFocus={e => e.target.select()}
                               onWheel={e => e.currentTarget.blur()}
-                              className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                              className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                             />
                           </div>
                         ) : (
@@ -3353,7 +3339,7 @@ const AdminSalaryManagement = () => {
                               placeholder="Enter months"
                               onFocus={e => e.target.select()}
                               onWheel={e => e.currentTarget.blur()}
-                              className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                              className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                             />
                           </div>
                         )}
@@ -3370,7 +3356,7 @@ const AdminSalaryManagement = () => {
                         onChange={e =>
                           setLoanForm(prev => ({ ...prev, transactionDate: e.target.value }))
                         }
-                        className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                        className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                       />
                     </div>
 
@@ -3383,14 +3369,14 @@ const AdminSalaryManagement = () => {
                         onChange={e => setLoanForm(prev => ({ ...prev, comment: e.target.value }))}
                         placeholder=""
                         rows={3}
-                        className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                        className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                       />
                     </div>
 
-                    <div className="rounded-2xl border border-light-border/70 dark:border-dark-border/70 p-4 space-y-4">
+                    <div className="rounded-card border border-light-border dark:border-dark-border p-4 space-y-4">
                       <div className="flex flex-wrap items-center gap-3">
                         <div className="flex flex-col">
-                          <label className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60">
+                          <label className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
                             Filter
                           </label>
                           <select
@@ -3409,7 +3395,7 @@ const AdminSalaryManagement = () => {
                                 return next;
                               })
                             }
-                            className="mt-2 w-full px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                            className="mt-2 w-full px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                           >
                             <option value="all">All Months</option>
                             <option value="month">Specific Month</option>
@@ -3418,13 +3404,13 @@ const AdminSalaryManagement = () => {
                         {loanFilterMode === 'month' ? (
                           <>
                             <div className="flex flex-col">
-                              <label className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60">
+                              <label className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
                                 Month
                               </label>
                               <select
                                 value={loanFilterMonth}
                                 onChange={e => setLoanFilterMonth(Number(e.target.value))}
-                                className="mt-2 w-full px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                                className="mt-2 w-full px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                               >
                                 {Array.from({ length: 12 }, (_, index) => (
                                   <option key={index + 1} value={index + 1}>
@@ -3436,13 +3422,13 @@ const AdminSalaryManagement = () => {
                               </select>
                             </div>
                             <div className="flex flex-col">
-                              <label className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60">
+                              <label className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
                                 Year
                               </label>
                               <select
                                 value={loanFilterYear}
                                 onChange={e => setLoanFilterYear(Number(e.target.value))}
-                                className="mt-2 w-full px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                                className="mt-2 w-full px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                               >
                                 {Array.from(
                                   { length: 6 },
@@ -3459,36 +3445,36 @@ const AdminSalaryManagement = () => {
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-light-border/70 dark:border-dark-border/70 p-4 space-y-3">
+                    <div className="rounded-card border border-light-border dark:border-dark-border p-4 space-y-3">
                       <div className="flex items-start justify-between gap-4">
                         <div>
                           <h3 className="text-base font-semibold">
                             {loanDetails?.employee?.name || 'Loans & Advances'}
                           </h3>
-                          <p className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60">
+                          <p className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
                             Loan & Advance
                           </p>
-                          <p className="text-sm text-light-text/60 dark:text-dark-text/60">
+                          <p className="text-sm text-gray-500 dark:text-gray-400">
                             {loanDetails?.employee?.employeeCode || 'N/A'}
                             {loanDetails?.employee?.email ? ` · ${loanDetails.employee.email}` : ''}
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60">
+                          <p className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
                             Total Amount
                           </p>
                           <p className="text-lg font-semibold">
                             ₹{(loanDetails?.total || 0).toFixed(2)}
                           </p>
-                          <p className="text-xs text-light-text/60 dark:text-dark-text/60">
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
                             {loanDetails?.count || 0} items
                           </p>
                         </div>
                       </div>
 
-                      <div className="overflow-x-auto rounded-xl border border-light-border dark:border-dark-border">
+                      <div className="overflow-x-auto rounded-card border border-light-border dark:border-dark-border">
                         <table className=" min-w-full text-sm">
-                          <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
+                          <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                             <tr>
                               <th className="px-4 py-3 text-left font-semibold">Employee</th>
                               <th className="px-4 py-3 text-left font-semibold">Date & Day</th>
@@ -3506,7 +3492,7 @@ const AdminSalaryManagement = () => {
                               <tr>
                                 <td
                                   colSpan={9}
-                                  className="px-4 py-6 text-center text-light-text/60 dark:text-dark-text/60"
+                                  className="px-4 py-6 text-center text-gray-500 dark:text-gray-400"
                                 >
                                   Select an employee to view loan history.
                                 </td>
@@ -3515,7 +3501,7 @@ const AdminSalaryManagement = () => {
                               <tr>
                                 <td
                                   colSpan={9}
-                                  className="px-4 py-6 text-center text-light-text/60 dark:text-dark-text/60"
+                                  className="px-4 py-6 text-center text-gray-500 dark:text-gray-400"
                                 >
                                   No loan or advance records for this period.
                                 </td>
@@ -3524,7 +3510,7 @@ const AdminSalaryManagement = () => {
                               loanDetails.records.map(record => (
                                 <tr
                                   key={record._id}
-                                  className="border-t border-light-border/70 dark:border-dark-border/70"
+                                  className="border-t border-light-border dark:border-dark-border"
                                 >
                                   <td className="px-4 py-3">
                                     <EmployeeDetails employee={loanDetails?.employee || {}} />
@@ -3598,16 +3584,16 @@ const AdminSalaryManagement = () => {
 
                 {settingsPanel === 'paidLeaves' && (
                   <div className="space-y-4">
-                    <div className="rounded-2xl border border-light-border/70 dark:border-dark-border/70 p-4 space-y-3">
+                    <div className="rounded-card border border-light-border dark:border-dark-border p-4 space-y-3">
                       <div className="flex items-start justify-between gap-4">
                         <div>
                           <h3 className="text-base font-semibold">
                             {paidLeaveDetails?.employee?.name || 'Paid Leaves'}
                           </h3>
-                          <p className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60">
+                          <p className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
                             Paid Leave Summary
                           </p>
-                          <p className="text-sm text-light-text/60 dark:text-dark-text/60">
+                          <p className="text-sm text-gray-500 dark:text-gray-400">
                             {paidLeaveDetails?.employee?.employeeCode || 'N/A'}
                             {paidLeaveDetails?.employee?.email
                               ? ` · ${paidLeaveDetails.employee.email}`
@@ -3615,7 +3601,7 @@ const AdminSalaryManagement = () => {
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60">
+                          <p className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
                             Paid Leaves
                           </p>
                           <p className="text-lg font-semibold">
@@ -3625,27 +3611,27 @@ const AdminSalaryManagement = () => {
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div className="rounded-xl border border-light-border/70 dark:border-dark-border/70 bg-white/70 dark:bg-dark-card/70 px-4 py-3 space-y-1">
+                        <div className="rounded-card border border-light-border dark:border-dark-border bg-white/70 dark:bg-dark-card/70 px-4 py-3 space-y-1">
                           <p className="text-xs uppercase tracking-[0.12em] text-info/70">
                             Paid Leaves Gross
                           </p>
                           <p className="text-lg font-semibold text-info">
                             ₹{Number(paidLeaveDetails?.paidLeavesGross || 0).toFixed(2)}
                           </p>
-                          <p className="text-xs text-light-text/60 dark:text-dark-text/60">
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
                             {Number(paidLeaveDetails?.paidLeaves || 0)} day(s) × ₹
                             {Number(paidLeaveDetails?.dailyWage || 0).toFixed(2)}
                           </p>
                         </div>
 
-                        <div className="rounded-xl border border-light-border/70 dark:border-dark-border/70 bg-white/70 dark:bg-dark-card/70 px-4 py-3 space-y-1">
+                        <div className="rounded-card border border-light-border dark:border-dark-border bg-white/70 dark:bg-dark-card/70 px-4 py-3 space-y-1">
                           <p className="text-xs uppercase tracking-[0.12em] text-warning/70">
                             Leave Encashment
                           </p>
                           <p className="text-lg font-semibold text-warning">
                             ₹{Number(paidLeaveDetails?.encashmentSummary?.amount || 0).toFixed(2)}
                           </p>
-                          <p className="text-xs text-light-text/60 dark:text-dark-text/60">
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
                             {Number(paidLeaveDetails?.encashmentSummary?.count || 0)} record(s)
                             {paidLeaveDetails?.encashmentSummary?.days
                               ? ` · ${Number(paidLeaveDetails.encashmentSummary.days)} day(s)`
@@ -3655,21 +3641,21 @@ const AdminSalaryManagement = () => {
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-light-border/70 dark:border-dark-border/70 p-4 space-y-3">
+                    <div className="rounded-card border border-light-border dark:border-dark-border p-4 space-y-3">
                       <div className="flex items-center justify-between gap-4">
                         <div>
-                          <p className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60">
+                          <p className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
                             Approved Paid Leave Requests
                           </p>
-                          <p className="text-sm text-light-text/60 dark:text-dark-text/60">
+                          <p className="text-sm text-gray-500 dark:text-gray-400">
                             These are the approved leave requests counted as paid leave in payroll.
                           </p>
                         </div>
                       </div>
 
-                      <div className="overflow-x-auto rounded-xl border border-light-border dark:border-dark-border">
+                      <div className="overflow-x-auto rounded-card border border-light-border dark:border-dark-border">
                         <table className="min-w-full text-sm">
-                          <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
+                          <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                             <tr>
                               <th className="px-4 py-3 text-left font-semibold">Employee</th>
                               <th className="px-4 py-3 text-left font-semibold">Date & Day</th>
@@ -3687,7 +3673,7 @@ const AdminSalaryManagement = () => {
                               <tr>
                                 <td
                                   colSpan={7}
-                                  className="px-4 py-6 text-center text-light-text/60 dark:text-dark-text/60"
+                                  className="px-4 py-6 text-center text-gray-500 dark:text-gray-400"
                                 >
                                   Select an employee to view paid leave details.
                                 </td>
@@ -3696,7 +3682,7 @@ const AdminSalaryManagement = () => {
                               <tr>
                                 <td
                                   colSpan={7}
-                                  className="px-4 py-6 text-center text-light-text/60 dark:text-dark-text/60"
+                                  className="px-4 py-6 text-center text-gray-500 dark:text-gray-400"
                                 >
                                   No approved paid leave requests for this period.
                                 </td>
@@ -3710,7 +3696,7 @@ const AdminSalaryManagement = () => {
                                 return (
                                   <tr
                                     key={record._id}
-                                    className="border-t border-light-border/70 dark:border-dark-border/70"
+                                    className="border-t border-light-border dark:border-dark-border"
                                   >
                                     <td className="px-4 py-3">
                                       <EmployeeDetails
@@ -3734,9 +3720,9 @@ const AdminSalaryManagement = () => {
                       </div>
                     </div>
 
-                    <div className="overflow-x-auto rounded-xl border border-light-border dark:border-dark-border">
+                    <div className="overflow-x-auto rounded-card border border-light-border dark:border-dark-border">
                       <table className="min-w-full text-sm">
-                        <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
+                        <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                           <tr>
                             <th className="px-4 py-3 text-left font-semibold">Employee</th>
                             <th className="px-4 py-3 text-left font-semibold">Date & Day</th>
@@ -3752,7 +3738,7 @@ const AdminSalaryManagement = () => {
                             <tr>
                               <td
                                 colSpan={7}
-                                className="px-4 py-6 text-center text-light-text/60 dark:text-dark-text/60"
+                                className="px-4 py-6 text-center text-gray-500 dark:text-gray-400"
                               >
                                 No leave encashment records for this period.
                               </td>
@@ -3761,7 +3747,7 @@ const AdminSalaryManagement = () => {
                             paidLeaveDetails.encashmentRecords.map(record => (
                               <tr
                                 key={record._id}
-                                className="border-t border-light-border/70 dark:border-dark-border/70"
+                                className="border-t border-light-border dark:border-dark-border"
                               >
                                 <td className="px-4 py-3">
                                   <EmployeeDetails employee={paidLeaveDetails?.employee || {}} />
@@ -3819,7 +3805,7 @@ const AdminSalaryManagement = () => {
                         onChange={e =>
                           setExtraForm(prev => ({ ...prev, employeeId: e.target.value }))
                         }
-                        className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                        className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                       >
                         <option value="">Select employee</option>
                         {employees.map(employee => (
@@ -3842,7 +3828,7 @@ const AdminSalaryManagement = () => {
                           setExtraForm(prev => ({ ...prev, reference: e.target.value }))
                         }
                         placeholder="Bonus"
-                        className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                        className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                       />
                     </div>
 
@@ -3858,7 +3844,7 @@ const AdminSalaryManagement = () => {
                         placeholder="Enter Amount"
                         onFocus={e => e.target.select()}
                         onWheel={e => e.currentTarget.blur()}
-                        className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                        className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                       />
                     </div>
 
@@ -3872,7 +3858,7 @@ const AdminSalaryManagement = () => {
                         onChange={e =>
                           setExtraForm(prev => ({ ...prev, transactionDate: e.target.value }))
                         }
-                        className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                        className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                       />
                     </div>
 
@@ -3884,20 +3870,20 @@ const AdminSalaryManagement = () => {
                         value={extraForm.comment}
                         onChange={e => setExtraForm(prev => ({ ...prev, comment: e.target.value }))}
                         rows={3}
-                        className="mt-2 w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
+                        className="mt-2 w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card"
                       />
                     </div>
 
-                    <div className="rounded-2xl border border-light-border/70 dark:border-dark-border/70 p-4 space-y-3">
+                    <div className="rounded-card border border-light-border dark:border-dark-border p-4 space-y-3">
                       <div className="flex items-start justify-between gap-4">
                         <div>
                           <h3 className="text-base font-semibold">
                             {extraDetails?.employee?.name || 'Extras'}
                           </h3>
-                          <p className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60">
+                          <p className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
                             Extras
                           </p>
-                          <p className="text-sm text-light-text/60 dark:text-dark-text/60">
+                          <p className="text-sm text-gray-500 dark:text-gray-400">
                             {extraDetails?.employee?.employeeCode || 'N/A'}
                             {extraDetails?.employee?.email
                               ? ` · ${extraDetails.employee.email}`
@@ -3905,25 +3891,25 @@ const AdminSalaryManagement = () => {
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60">
+                          <p className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
                             Total Extras
                           </p>
                           <p className="text-lg font-semibold">
                             ₹{(extraDetails?.total || 0).toFixed(2)}
                           </p>
-                          <p className="text-xs text-light-text/60 dark:text-dark-text/60">
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
                             {extraDetails?.count || 0} items
                           </p>
                         </div>
                       </div>
 
-                      <div className="rounded-xl border border-info/20 bg-info/5 p-4 space-y-3">
+                      <div className="rounded-card border border-info/20 bg-info/5 p-4 space-y-3">
                         <div className="flex items-center justify-between gap-4">
                           <div>
                             <p className="text-xs uppercase tracking-[0.12em] text-info/70">
                               Extras Source Summary
                             </p>
-                            <p className="text-sm text-light-text/60 dark:text-dark-text/60">
+                            <p className="text-sm text-gray-500 dark:text-gray-400">
                               Clear source-wise breakdown of the extras shown here. Leave encashment
                               is shown in Paid Leaves.
                             </p>
@@ -3947,7 +3933,7 @@ const AdminSalaryManagement = () => {
 
                           if (!hasAnySources) {
                             return (
-                              <div className="rounded-lg border border-dashed border-info/30 bg-white/50 dark:bg-dark-card/50 px-4 py-3 text-sm text-light-text/60 dark:text-dark-text/60">
+                              <div className="rounded-ctl border border-dashed border-info/30 bg-white/50 dark:bg-dark-card/50 px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
                                 No extra sources are linked to this month yet.
                               </div>
                             );
@@ -3956,20 +3942,20 @@ const AdminSalaryManagement = () => {
                           return (
                             <div className="space-y-3">
                               {sourceSummary.sundayCompensation.count > 0 ? (
-                                <div className="rounded-lg border border-light-border/70 dark:border-dark-border/70 bg-white/70 dark:bg-dark-card/70 px-4 py-3 flex items-start justify-between gap-4">
+                                <div className="rounded-ctl border border-light-border dark:border-dark-border bg-white/70 dark:bg-dark-card/70 px-4 py-3 flex items-start justify-between gap-4">
                                   <div>
                                     <p className="text-sm font-semibold text-light-text dark:text-dark-text">
                                       Sunday Compensation
                                     </p>
-                                    <p className="text-xs text-light-text/60 dark:text-dark-text/60">
+                                    <p className="text-xs text-gray-500 dark:text-gray-400">
                                       Auto-added for Sunday attendance with check-in and check-out.
                                     </p>
-                                    <p className="text-xs text-light-text/60 dark:text-dark-text/60 mt-1">
+                                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                       {getRecordMonthLabel(
                                         sourceSummary.sundayCompensation.records[0]
                                       )}
                                     </p>
-                                    <p className="text-xs text-light-text/60 dark:text-dark-text/60 mt-1">
+                                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                       {sourceSummary.sundayCompensation.count} record(s)
                                     </p>
                                   </div>
@@ -3980,16 +3966,16 @@ const AdminSalaryManagement = () => {
                               ) : null}
 
                               {sourceSummary.manual.count > 0 ? (
-                                <div className="rounded-lg border border-light-border/70 dark:border-dark-border/70 bg-white/70 dark:bg-dark-card/70 px-4 py-3 space-y-2">
+                                <div className="rounded-ctl border border-light-border dark:border-dark-border bg-white/70 dark:bg-dark-card/70 px-4 py-3 space-y-2">
                                   <div className="flex items-start justify-between gap-4">
                                     <div>
                                       <p className="text-sm font-semibold text-light-text dark:text-dark-text">
                                         Manual Extras
                                       </p>
-                                      <p className="text-xs text-light-text/60 dark:text-dark-text/60">
+                                      <p className="text-xs text-gray-500 dark:text-gray-400">
                                         Added manually by payroll/admin.
                                       </p>
-                                      <p className="text-xs text-light-text/60 dark:text-dark-text/60 mt-1">
+                                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                         {manualTypes.map(([label, item]) => (
                                           <span key={label} className="mr-3 inline-block">
                                             {label}: {getRecordMonthLabel(item.records[0])}
@@ -4001,7 +3987,7 @@ const AdminSalaryManagement = () => {
                                       ₹{sourceSummary.manual.amount.toFixed(2)}
                                     </p>
                                   </div>
-                                  <div className="space-y-1 text-xs text-light-text/70 dark:text-dark-text/70">
+                                  <div className="space-y-1 text-xs text-gray-600 dark:text-gray-300">
                                     {manualTypes.map(([label, item]) => (
                                       <div
                                         key={label}
@@ -4022,9 +4008,9 @@ const AdminSalaryManagement = () => {
                         })()}
                       </div>
 
-                      <div className="overflow-x-auto rounded-xl border border-light-border dark:border-dark-border">
+                      <div className="overflow-x-auto rounded-card border border-light-border dark:border-dark-border">
                         <table className="min-w-full text-sm">
-                          <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
+                          <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                             <tr>
                               <th className="px-4 py-3 text-left font-semibold">Employee</th>
                               <th className="px-4 py-3 text-left font-semibold">Date & Day</th>
@@ -4038,7 +4024,7 @@ const AdminSalaryManagement = () => {
                               <tr>
                                 <td
                                   colSpan={5}
-                                  className="px-4 py-6 text-center text-light-text/60 dark:text-dark-text/60"
+                                  className="px-4 py-6 text-center text-gray-500 dark:text-gray-400"
                                 >
                                   Select an employee to view extras.
                                 </td>
@@ -4047,7 +4033,7 @@ const AdminSalaryManagement = () => {
                               <tr>
                                 <td
                                   colSpan={5}
-                                  className="px-4 py-6 text-center text-light-text/60 dark:text-dark-text/60"
+                                  className="px-4 py-6 text-center text-gray-500 dark:text-gray-400"
                                 >
                                   No extras recorded for this period.
                                 </td>
@@ -4056,7 +4042,7 @@ const AdminSalaryManagement = () => {
                               extraDetails.records.map(record => (
                                 <tr
                                   key={record._id}
-                                  className="border-t border-light-border/70 dark:border-dark-border/70"
+                                  className="border-t border-light-border dark:border-dark-border"
                                 >
                                   <td className="px-4 py-3">
                                     <EmployeeDetails employee={extraDetails?.employee || {}} />
@@ -4067,7 +4053,7 @@ const AdminSalaryManagement = () => {
                                   <td className="px-4 py-3">
                                     <div className="flex flex-col">
                                       <span>{getExtraSourceLabel(record)}</span>
-                                      <span className="text-[11px] text-light-text/50 dark:text-dark-text/50">
+                                      <span className="text-[11px] text-gray-400 dark:text-gray-500">
                                         {getExtraSourcePeriodLabel(record)}
                                       </span>
                                     </div>
@@ -4096,13 +4082,13 @@ const AdminSalaryManagement = () => {
                   <>
                     <button
                       onClick={() => setSettingsPanel(null)}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-light-border dark:border-dark-border"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 rounded-ctl border border-light-border dark:border-dark-border"
                     >
                       Close
                     </button>
                     <button
                       onClick={saveSettingsPanel}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-primary text-white"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 rounded-ctl bg-primary text-white"
                     >
                       Save Details
                     </button>
@@ -4110,14 +4096,14 @@ const AdminSalaryManagement = () => {
                 ) : settingsPanel === 'paidLeaves' ? (
                   <button
                     onClick={() => setSettingsPanel(null)}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-light-border dark:border-dark-border"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 rounded-ctl border border-light-border dark:border-dark-border"
                   >
                     Close
                   </button>
                 ) : (
                   <button
                     onClick={saveSettingsPanel}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-primary text-white"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-ctl bg-primary text-white"
                   >
                     Save
                   </button>
@@ -4134,46 +4120,34 @@ const AdminSalaryManagement = () => {
         onSelect={component => setDetailTarget(current => ({ ...current, component }))}
         onClose={() => setDetailTarget(null)}
       />
-      <ToastContainer
-        position="top-right"
-        autoClose={2000}
-        hideProgressBar={false}
-        newestOnTop
-        closeOnClick
-        rtl={false}
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-      />
     </div>
   );
 };
 
 const SalaryDashboardSkeleton = () => (
-  <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text">
+  <div className="min-h-screen">
     <div className="max-w-7xl mx-auto space-y-6 animate-pulse">
-      <div className="rounded-2xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-6 space-y-4">
+      <div className="rounded-card border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-6 space-y-4">
         <div className="h-5 w-32 rounded bg-light-bg dark:bg-dark-bg" />
         <div className="h-8 w-72 rounded bg-light-bg dark:bg-dark-bg" />
         <div className="h-4 w-96 max-w-full rounded bg-light-bg dark:bg-dark-bg" />
       </div>
 
-      <div className="rounded-2xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4 space-y-4">
+      <div className="rounded-card border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4 space-y-4">
         <div className="grid gap-3 lg:grid-cols-3">
-          <div className="h-10 rounded-lg bg-light-bg dark:bg-dark-bg" />
-          <div className="h-10 rounded-lg bg-light-bg dark:bg-dark-bg" />
-          <div className="h-10 rounded-lg bg-light-bg dark:bg-dark-bg" />
+          <div className="h-10 rounded-ctl bg-light-bg dark:bg-dark-bg" />
+          <div className="h-10 rounded-ctl bg-light-bg dark:bg-dark-bg" />
+          <div className="h-10 rounded-ctl bg-light-bg dark:bg-dark-bg" />
         </div>
         <div className="grid gap-3 lg:grid-cols-4">
-          <div className="h-11 rounded-lg bg-light-bg dark:bg-dark-bg" />
-          <div className="h-11 rounded-lg bg-light-bg dark:bg-dark-bg" />
-          <div className="h-11 rounded-lg bg-light-bg dark:bg-dark-bg" />
-          <div className="h-11 rounded-lg bg-light-bg dark:bg-dark-bg" />
+          <div className="h-11 rounded-ctl bg-light-bg dark:bg-dark-bg" />
+          <div className="h-11 rounded-ctl bg-light-bg dark:bg-dark-bg" />
+          <div className="h-11 rounded-ctl bg-light-bg dark:bg-dark-bg" />
+          <div className="h-11 rounded-ctl bg-light-bg dark:bg-dark-bg" />
         </div>
       </div>
 
-      <div className="rounded-xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card overflow-hidden">
+      <div className="rounded-card border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="admin-sticky-columns min-w-full text-sm">
             <thead className="bg-light-bg/70 dark:bg-dark-bg/70">
@@ -4187,10 +4161,7 @@ const SalaryDashboardSkeleton = () => (
             </thead>
             <tbody>
               {[...Array(7)].map((_, rowIndex) => (
-                <tr
-                  key={rowIndex}
-                  className="border-t border-light-border/70 dark:border-dark-border/70"
-                >
+                <tr key={rowIndex} className="border-t border-light-border dark:border-dark-border">
                   {[...Array(16)].map((__, colIndex) => (
                     <td key={colIndex} className="px-4 py-4">
                       <div className="h-4 rounded bg-light-bg dark:bg-dark-bg" />
@@ -4221,12 +4192,12 @@ const PanelSkeleton = ({ showClose = false }) => (
       {['Overtime', 'Penalties', 'Loan', 'Extras'].map(label => (
         <div
           key={label}
-          className="rounded-2xl border border-light-border/70 dark:border-dark-border/70 p-4 space-y-3 bg-light-card/40 dark:bg-dark-card/40"
+          className="rounded-card border border-light-border dark:border-dark-border p-4 space-y-3 bg-light-card/40 dark:bg-dark-card/40"
         >
           <div className="h-3 w-20 rounded bg-light-card dark:bg-dark-card" />
           <div className="space-y-2">
             <div className="h-2.5 w-3/4 rounded bg-light-card dark:bg-dark-card" />
-            <div className="h-10 rounded-lg bg-light-card dark:bg-dark-card" />
+            <div className="h-10 rounded-ctl bg-light-card dark:bg-dark-card" />
           </div>
           <div className="flex items-center justify-between">
             <div className="h-3 w-14 rounded bg-light-card dark:bg-dark-card" />
@@ -4239,7 +4210,7 @@ const PanelSkeleton = ({ showClose = false }) => (
     {[...Array(4)].map((_, index) => (
       <div
         key={index}
-        className="rounded-2xl border border-light-border/70 dark:border-dark-border/70 p-4 space-y-3"
+        className="rounded-card border border-light-border dark:border-dark-border p-4 space-y-3"
       >
         <div className="h-3 w-28 rounded bg-light-card dark:bg-dark-card" />
         {[...Array(4)].map((__, rowIndex) => (

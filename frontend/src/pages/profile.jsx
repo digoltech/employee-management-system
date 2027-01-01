@@ -1,8 +1,9 @@
-import { ArrowUpRight, Loader2, UserRound } from 'lucide-react';
+import { ArrowUpRight, UserRound } from 'lucide-react';
 import React from 'react';
 import { Link } from 'react-router-dom';
 
 import Header from '../components/pageHeader';
+import { Button, Card, ErrorState, LoadingState } from '../components/ui';
 import { useAuth } from '../context/authContext';
 
 const sections = [
@@ -93,94 +94,84 @@ export default function Profile() {
     userRole,
   } = useAuth();
   return (
-    <div className="min-h-screen bg-light-bg dark:bg-dark-bg px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 text-light-text dark:text-dark-text">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-7xl space-y-5">
         <Header
           title="My profile"
           description="Your account and personal information."
-          icon={<UserRound className="h-8 w-8 text-primary" />}
+          icon={<UserRound className="h-8 w-8 text-primary dark:text-primary-light" />}
         />
-        <div className="max-w-4xl mx-auto">
+        <div className="mx-auto max-w-4xl">
           {profileLoading ? (
-            <div role="status" className="flex items-center justify-center gap-3 py-24">
-              <Loader2 className="h-5 w-5 animate-spin" />
-              Loading your profile…
-            </div>
+            <Card>
+              <LoadingState label="Loading your profile…" />
+            </Card>
           ) : profileError || !profile ? (
-            <div
-              role="alert"
-              className="rounded-xl border border-light-border dark:border-dark-border p-8 text-center"
-            >
-              <p>{profileError || 'Your profile is unavailable.'}</p>
-              <button
-                type="button"
-                onClick={() => checkProfile(localStorage.getItem('token'), userRole)}
-                className="mt-4 rounded-lg border border-light-border dark:border-dark-border px-4 py-3"
-              >
-                Try again
-              </button>
-            </div>
+            <Card>
+              <ErrorState
+                title="Profile unavailable"
+                description={profileError || 'Your profile is unavailable.'}
+                action={
+                  <Button onClick={() => checkProfile(localStorage.getItem('token'), userRole)}>
+                    Try again
+                  </Button>
+                }
+              />
+            </Card>
           ) : (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-4 rounded-xl border border-light-border bg-light-card p-5 dark:border-dark-border dark:bg-dark-card sm:p-7">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:text-blue-300">
-                  <UserRound className="h-7 w-7" aria-hidden="true" />
+              <Card className="p-5 sm:p-7">
+                <div className="flex flex-wrap items-center gap-4">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-card bg-primary/10 text-primary dark:text-primary-light">
+                    <UserRound className="h-7 w-7" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="break-words text-xl font-semibold tracking-[-0.01em]">
+                      {profile.name || profile.username || 'My profile'}
+                    </h2>
+                    <p className="mt-1 break-all text-sm text-gray-600 dark:text-gray-300">
+                      {profile.email}
+                    </p>
+                  </div>
+                  {userRole === 'admin' ? (
+                    <Link
+                      to="/admin/dashboard/settings?tab=profile"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-ctl border border-light-border bg-white px-4 py-2 text-sm font-medium text-gray-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:border-dark-border dark:bg-dark-card dark:text-gray-300 dark:hover:bg-white/5"
+                    >
+                      Edit account <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  ) : null}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-xl font-semibold break-words">
-                    {profile.name || profile.username || 'My profile'}
-                  </h2>
-                  <p className="mt-1 text-sm break-all text-light-text/70 dark:text-dark-text/70">
-                    {profile.email}
-                  </p>
-                </div>
-                {userRole === 'admin' ? (
-                  <Link
-                    to="/admin/dashboard/settings?tab=profile"
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-light-border px-4 py-2 text-sm font-medium hover:bg-light-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary dark:border-dark-border dark:hover:bg-dark-bg"
-                  >
-                    Edit account <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                ) : null}
-              </div>
+              </Card>
               {sections.map(([title, fields]) => {
                 const visible = fields.filter(([key]) => hasValue(profile[key]));
                 if (!visible.length) return null;
                 return (
-                  <section
-                    key={title}
-                    className="rounded-xl border border-light-border bg-light-card p-5 dark:border-dark-border dark:bg-dark-card sm:p-7"
-                  >
-                    <h3 className="mb-5 border-b border-light-border pb-4 text-lg font-semibold dark:border-dark-border">
-                      {title}
-                    </h3>
+                  <Card key={title}>
+                    <Card.Header title={title} />
                     <dl className="grid grid-cols-1 gap-x-10 gap-y-5 sm:grid-cols-2">
                       {visible.map(([key, label]) => (
                         <div key={key} className="min-w-0">
-                          <dt className="text-xs text-light-text/60 dark:text-dark-text/60">
-                            {label}
-                          </dt>
-                          <dd className="mt-1 break-words whitespace-pre-line text-sm">
+                          <dt className="text-xs text-gray-500 dark:text-gray-400">{label}</dt>
+                          <dd className="mt-1 whitespace-pre-line break-words text-sm">
                             {formatValue(key, profile[key])}
                           </dd>
                         </div>
                       ))}
                     </dl>
-                  </section>
+                  </Card>
                 );
               })}
               {profile.documents?.length > 0 ? (
-                <section className="rounded-xl border border-light-border bg-light-card p-5 dark:border-dark-border dark:bg-dark-card sm:p-7">
-                  <h3 className="mb-5 border-b border-light-border pb-4 text-lg font-semibold dark:border-dark-border">
-                    Documents
-                  </h3>
+                <Card>
+                  <Card.Header title="Documents" />
                   <ul className="space-y-4">
                     {profile.documents.map((document, index) => (
                       <li key={document._id || index}>
                         <p className="text-sm font-medium">
                           {document.title || document.fileName || 'Document'}
                         </p>
-                        <p className="text-xs text-light-text/60 dark:text-dark-text/60 break-words">
+                        <p className="break-words text-xs text-gray-500 dark:text-gray-400">
                           {[document.fileName, document.type?.replaceAll('-', ' ')]
                             .filter(Boolean)
                             .join(' · ')}
@@ -188,7 +179,7 @@ export default function Profile() {
                       </li>
                     ))}
                   </ul>
-                </section>
+                </Card>
               ) : null}
             </div>
           )}

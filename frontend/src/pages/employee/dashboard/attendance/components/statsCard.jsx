@@ -16,10 +16,10 @@ const StatsCard = ({
       onClick={onClick}
       disabled={disabled}
       type="button"
-      className={`p-3 rounded-xl transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-primary/40 border border-transparent shadow-sm ${colorClass} ${
+      className={`p-3 rounded-card transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-primary/40 border border-transparent shadow-sm ${colorClass} ${
         disabled
           ? 'opacity-30 cursor-not-allowed shadow-none'
-          : 'hover:scale-105 hover:shadow-md active:scale-95 cursor-pointer hover:border-current'
+          : 'hover:scale-105 hover:shadow-card active:scale-95 cursor-pointer hover:border-current'
       }`}
       aria-label={
         title === 'Break Time'
@@ -37,13 +37,13 @@ const StatsCard = ({
       <Icon className="w-6 h-6" />
     </button>
   ) : (
-    <div className={`p-2.5 rounded-xl border border-transparent ${colorClass}`}>
+    <div className={`p-2.5 rounded-card border border-transparent ${colorClass}`}>
       <Icon className="w-5.5 h-5.5" />
     </div>
   );
 
   return (
-    <div className="employee-shift-stat bg-light-card dark:bg-dark-card rounded-2xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border flex flex-col justify-between min-h-[145px] transition-all duration-300 hover:shadow-md">
+    <div className="employee-shift-stat bg-light-card dark:bg-dark-card rounded-card p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border flex flex-col justify-between min-h-[145px] transition-all duration-300 hover:shadow-card">
       <div>
         <div className="flex items-start justify-between gap-4 mb-2">
           <h3 className="text-lg font-semibold text-light-text dark:text-dark-text tracking-tight">

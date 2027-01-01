@@ -1,5 +1,3 @@
-import 'react-toastify/dist/ReactToastify.css';
-
 import {
   AlertCircle,
   Calendar,
@@ -10,7 +8,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 const LeaveRequestsTab = ({ employeeId }) => {
   const [leaveRequests, setLeaveRequests] = useState([]);
@@ -82,7 +80,7 @@ const LeaveRequestsTab = ({ employeeId }) => {
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-[300px]">
-        <div className="flex items-center space-x-3 px-4 py-2 bg-light-card dark:bg-dark-card border border-light-border/50 dark:border-dark-border/50 rounded-lg">
+        <div className="flex items-center space-x-3 px-4 py-2 bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-ctl">
           <Loader2 className="w-5 h-5 animate-spin text-primary" />
           <span className="text-sm font-medium text-light-text dark:text-dark-text">
             Loading leave requests...
@@ -96,14 +94,14 @@ const LeaveRequestsTab = ({ employeeId }) => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <div className="p-2 bg-primary/10 rounded-lg">
+          <div className="p-2 bg-primary/10 rounded-ctl">
             <Calendar className="w-5 h-5 text-primary" />
           </div>
           <h3 className="text-lg font-semibold text-light-text dark:text-dark-text">
             Leave Requests
           </h3>
         </div>
-        <span className="text-sm text-light-text/60 dark:text-dark-text/60">
+        <span className="text-sm text-gray-500 dark:text-gray-400">
           {leaveRequests.length} total requests
         </span>
       </div>
@@ -117,7 +115,7 @@ const LeaveRequestsTab = ({ employeeId }) => {
             return (
               <div
                 key={request._id}
-                className={`p-5 rounded-xl bg-light-card dark:bg-dark-card/40 border ${statusDetails.borderColor} hover:bg-light-card/80 dark:hover:bg-dark-card/60 transition-all duration-200`}
+                className={`p-5 rounded-card bg-light-card dark:bg-dark-card/40 border ${statusDetails.borderColor} hover:bg-light-card/80 dark:hover:bg-dark-card/60 transition-all duration-200`}
               >
                 <div className="space-y-4">
                   <div className="flex items-start justify-between">
@@ -125,7 +123,7 @@ const LeaveRequestsTab = ({ employeeId }) => {
                       <h4 className="font-medium text-light-text dark:text-dark-text mb-1">
                         {request.reason}
                       </h4>
-                      <div className="flex items-center space-x-2 text-light-text/60 dark:text-dark-text/60">
+                      <div className="flex items-center space-x-2 text-gray-500 dark:text-gray-400">
                         <CalendarIcon className="w-4 h-4 text-primary" />
                         <span className="text-sm">
                           {formatDate(request.startDate)} - {formatDate(request.endDate)}
@@ -133,7 +131,7 @@ const LeaveRequestsTab = ({ employeeId }) => {
                       </div>
                     </div>
                     <div
-                      className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg ${statusDetails.bgColor}`}
+                      className={`flex items-center space-x-2 px-3 py-1.5 rounded-ctl ${statusDetails.bgColor}`}
                     >
                       <StatusIcon className={`w-4 h-4 ${statusDetails.color}`} />
                       <span className={`text-sm font-medium ${statusDetails.color} capitalize`}>
@@ -147,23 +145,14 @@ const LeaveRequestsTab = ({ employeeId }) => {
           })}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center py-12 bg-light-card dark:bg-dark-card/30 rounded-xl border border-light-border/50 dark:border-dark-border/50">
-          <AlertCircle className="w-8 h-8 text-light-text/50 dark:text-dark-text/50 mb-3" />
+        <div className="flex flex-col items-center justify-center py-12 bg-light-card dark:bg-dark-card/30 rounded-card border border-light-border dark:border-dark-border">
+          <AlertCircle className="w-8 h-8 text-gray-400 dark:text-gray-500 mb-3" />
           <p className="text-light-text dark:text-dark-text font-medium">No leave requests found</p>
-          <p className="text-light-text/60 dark:text-dark-text/60 text-sm mt-1">
+          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
             Your leave requests will appear here
           </p>
         </div>
       )}
-
-      <ToastContainer
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        closeOnClick={true}
-        autoClose={1000}
-      />
     </div>
   );
 };

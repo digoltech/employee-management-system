@@ -1,9 +1,7 @@
-import 'react-toastify/dist/ReactToastify.css';
-
 import { ArrowLeft, CheckSquare, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import EmployeeDetails from '../../../../components/employeeDetails';
 import Header from '../../../../components/pageHeader';
@@ -138,13 +136,13 @@ const AdminAssignLeaveTemplate = () => {
   };
 
   return (
-    <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg transition-colors duration-300">
+    <div className="min-h-screen">
       <div className="max-w-7xl mx-auto">
         <div className="flex items-center gap-3 mb-4">
           <button
             type="button"
             onClick={() => navigate('/admin/dashboard/leaves?tab=create')}
-            className="p-2 rounded-lg border border-light-border dark:border-dark-border hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
+            className="p-2 rounded-ctl border border-light-border dark:border-dark-border hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
             aria-label="Back"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -156,14 +154,14 @@ const AdminAssignLeaveTemplate = () => {
           />
         </div>
 
-        <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-card">
+        <div className="bg-light-card dark:bg-dark-card rounded-card border border-light-border dark:border-dark-border shadow-card">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 px-6 py-4 border-b border-light-border dark:border-dark-border">
             <div className="flex items-center gap-3">
               <label className="text-sm text-light-text dark:text-dark-text">Select Template</label>
               <select
                 value={selectedTemplate}
                 onChange={e => setSelectedTemplate(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
+                className="px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
               >
                 {templates.map(template => (
                   <option key={template._id} value={template._id}>
@@ -176,14 +174,14 @@ const AdminAssignLeaveTemplate = () => {
               type="button"
               onClick={assignTemplate}
               disabled={assigning || !selectedTemplate || selected.size === 0}
-              className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary-dark transition-colors"
+              className="px-4 py-2 rounded-ctl bg-primary text-white text-sm font-medium hover:bg-primary-dark transition-colors"
             >
               {assigning ? 'Assigning...' : 'Assign Template'}
             </button>
           </div>
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
+              <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                 <tr>
                   <th className="px-4 py-3 text-left font-semibold">Employee</th>
                   <th className="px-4 py-3 text-left font-semibold">
@@ -203,7 +201,7 @@ const AdminAssignLeaveTemplate = () => {
                   <tr>
                     <td
                       colSpan={3}
-                      className="px-4 py-6 text-center text-sm text-light-text/70 dark:text-dark-text/70"
+                      className="px-4 py-6 text-center text-sm text-gray-600 dark:text-gray-300"
                     >
                       Loading employees...
                     </td>
@@ -246,7 +244,7 @@ const AdminAssignLeaveTemplate = () => {
                               ))}
                             </div>
                           ) : (
-                            <span className="text-light-text/40 dark:text-dark-text/40">—</span>
+                            <span className="text-gray-400 dark:text-gray-500">—</span>
                           )}
                         </td>
                       </tr>
@@ -256,7 +254,7 @@ const AdminAssignLeaveTemplate = () => {
                   <tr>
                     <td
                       colSpan={3}
-                      className="px-4 py-6 text-center text-sm text-light-text/70 dark:text-dark-text/70"
+                      className="px-4 py-6 text-center text-sm text-gray-600 dark:text-gray-300"
                     >
                       No employees found.
                     </td>
@@ -267,18 +265,6 @@ const AdminAssignLeaveTemplate = () => {
           </div>
         </div>
       </div>
-      <ToastContainer
-        position="top-right"
-        autoClose={2000}
-        hideProgressBar={false}
-        newestOnTop
-        closeOnClick
-        rtl={false}
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-      />
     </div>
   );
 };

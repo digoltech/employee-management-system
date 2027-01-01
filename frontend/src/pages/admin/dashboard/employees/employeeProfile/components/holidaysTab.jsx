@@ -1,8 +1,6 @@
-import 'react-toastify/dist/ReactToastify.css';
-
 import { AlertCircle, Calendar, CalendarDays, Clock, Loader2, Star } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import { useEventCallback } from '../../../../../../hooks/useEventCallback';
 
@@ -135,7 +133,7 @@ const HolidaysTab = ({ employeeId }) => {
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-[300px]">
-        <div className="flex items-center space-x-3 px-4 py-2 bg-light-card dark:bg-dark-card border border-light-border/50 dark:border-dark-border/50 rounded-lg">
+        <div className="flex items-center space-x-3 px-4 py-2 bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-ctl">
           <Loader2 className="w-5 h-5 animate-spin text-primary" />
           <span className="text-sm font-medium text-light-text dark:text-dark-text">
             Loading holiday details...
@@ -152,7 +150,7 @@ const HolidaysTab = ({ employeeId }) => {
     return (
       <div
         key={template._id}
-        className="bg-light-card dark:bg-dark-card rounded-xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border"
+        className="bg-light-card dark:bg-dark-card rounded-card p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border"
       >
         <div className="flex items-start justify-between gap-4 mb-4">
           <div>
@@ -187,7 +185,7 @@ const HolidaysTab = ({ employeeId }) => {
                   <span className="text-sm text-light-text dark:text-dark-text">
                     {formatHolidayDate(holiday.date)}
                   </span>
-                  <span className="text-xs text-light-text/60 dark:text-dark-text/60">
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
                     {dayOfWeek(holiday.date)}
                   </span>
                 </div>
@@ -195,9 +193,7 @@ const HolidaysTab = ({ employeeId }) => {
             ))}
           </ul>
         ) : (
-          <p className="text-xs text-light-text/70 dark:text-dark-text/70">
-            No holidays in this template.
-          </p>
+          <p className="text-xs text-gray-600 dark:text-gray-300">No holidays in this template.</p>
         )}
       </div>
     );
@@ -211,7 +207,7 @@ const HolidaysTab = ({ employeeId }) => {
     return (
       <div
         key={template._id}
-        className="bg-light-card dark:bg-dark-card rounded-xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border"
+        className="bg-light-card dark:bg-dark-card rounded-card p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border"
       >
         <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
           <div>
@@ -260,7 +256,7 @@ const HolidaysTab = ({ employeeId }) => {
                     <p className="text-light-text dark:text-dark-text font-medium truncate text-sm">
                       {holiday.name || 'Floating credit'}
                     </p>
-                    <p className="text-xs text-light-text/60 dark:text-dark-text/60">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
                       Original date: {formatHolidayDate(holiday.date)}
                     </p>
                   </div>
@@ -306,21 +302,21 @@ const HolidaysTab = ({ employeeId }) => {
     <div className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center">
+        <div className="p-4 rounded-card bg-emerald-500/10 border border-emerald-500/20 text-center">
           <p className="text-2xl font-bold text-emerald-500">{summary.available}</p>
-          <p className="text-xs text-light-text/70 dark:text-dark-text/70 mt-1 font-medium">
+          <p className="text-xs text-gray-600 dark:text-gray-300 mt-1 font-medium">
             Available Credits
           </p>
         </div>
-        <div className="p-4 rounded-xl bg-primary/10 border border-primary/20 text-center">
+        <div className="p-4 rounded-card bg-primary/10 border border-primary/20 text-center">
           <p className="text-2xl font-bold text-primary">{summary.redeemed}</p>
-          <p className="text-xs text-light-text/70 dark:text-dark-text/70 mt-1 font-medium">
+          <p className="text-xs text-gray-600 dark:text-gray-300 mt-1 font-medium">
             Redeemed Credits
           </p>
         </div>
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-center">
+        <div className="p-4 rounded-card bg-rose-500/10 border border-rose-500/20 text-center">
           <p className="text-2xl font-bold text-rose-500">{summary.expired}</p>
-          <p className="text-xs text-light-text/70 dark:text-dark-text/70 mt-1 font-medium">
+          <p className="text-xs text-gray-600 dark:text-gray-300 mt-1 font-medium">
             Expired Credits
           </p>
         </div>
@@ -357,25 +353,16 @@ const HolidaysTab = ({ employeeId }) => {
           )}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center py-12 bg-light-card/30 dark:bg-dark-card/30 rounded-xl border border-light-border/50 dark:border-dark-border/50">
-          <AlertCircle className="w-8 h-8 text-light-text/50 dark:text-dark-text/50 mb-3" />
+        <div className="flex flex-col items-center justify-center py-12 bg-light-card/30 dark:bg-dark-card/30 rounded-card border border-light-border dark:border-dark-border">
+          <AlertCircle className="w-8 h-8 text-gray-400 dark:text-gray-500 mb-3" />
           <p className="text-light-text dark:text-dark-text font-medium">
             No holiday templates assigned
           </p>
-          <p className="text-light-text/60 dark:text-dark-text/60 text-sm mt-1">
+          <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
             Holiday assignments will appear here
           </p>
         </div>
       )}
-
-      <ToastContainer
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        closeOnClick={true}
-        autoClose={1000}
-      />
     </div>
   );
 };

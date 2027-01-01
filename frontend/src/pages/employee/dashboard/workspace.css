@@ -1,6 +1,17 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Employee workspace — semantic blocks for employee screens.
+
+   Companion to admin/dashboard/workspace.css (shell, rail, overlays), which
+   is imported alongside this file. Rules here only cover page-specific
+   semantic blocks (metrics boards, shift banner, charts). No utility
+   re-declarations with !important — tokens live in tailwind.config.js.
+   ───────────────────────────────────────────────────────────────────────── */
+
 .employee-content .max-w-7xl {
-  max-width: 1440px;
+  max-width: 1480px;
 }
+
+/* ── Metrics boards (home / history / shift) ───────────────────────────── */
 .employee-home-metrics,
 .employee-history-metrics,
 .employee-shift-metrics {
@@ -8,60 +19,46 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-bottom: 24px;
   border: 1px solid var(--admin-line);
-  border-radius: 15px;
+  border-radius: 14px;
   overflow: hidden;
   background: var(--admin-paper);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.dark .employee-home-metrics,
+.dark .employee-history-metrics,
+.dark .employee-shift-metrics {
+  box-shadow: none;
 }
 .employee-home-metrics > div {
-  background: var(--admin-paper) !important;
-  color: var(--admin-ink) !important;
+  background: var(--admin-paper);
+  color: var(--admin-ink);
   border: 0;
   border-right: 1px solid var(--admin-line);
   border-radius: 0;
-  transform: none !important;
   padding: 24px;
 }
+.employee-home-metrics > div:last-child,
+.employee-shift-stat:last-child,
+.employee-history-metrics > div:last-child {
+  border-right: 0;
+}
 .employee-home-metrics h3 {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
+  color: var(--admin-muted);
 }
 .employee-home-metrics p {
-  font-size: 36px;
-  letter-spacing: -1px;
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
   margin-top: 12px;
+  font-variant-numeric: tabular-nums;
 }
 .employee-home-metrics svg {
-  color: #61795c;
-  width: 21px;
-  height: 21px;
+  color: var(--admin-muted);
+  width: 20px;
+  height: 20px;
   margin-bottom: 12px;
-}
-.employee-charts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  margin-bottom: 24px;
-}
-.employee-charts > div {
-  min-width: 0;
-  background: var(--admin-paper);
-}
-.employee-charts canvas {
-  max-width: 100%;
-}
-.employee-shift-banner {
-  background: #344d3b !important;
-  color: white;
-  box-shadow: none;
-  border-radius: 15px;
-  border: 0;
-}
-.employee-shift-banner :is(h2, p) {
-  color: white;
-}
-.employee-shift-banner h2 {
-  font-size: 15px;
-  font-weight: 500;
 }
 .employee-shift-metrics,
 .employee-history-metrics {
@@ -76,66 +73,133 @@
   border: 0;
   border-right: 1px solid var(--admin-line);
   border-radius: 0;
-  --tw-ring-shadow: 0 0 #0000;
 }
-.employee-shift-stat h3 {
-  font-size: 15px;
+.employee-shift-stat h3,
+.employee-history-metrics h3 {
+  font-size: 13.5px;
   font-weight: 500;
+  color: var(--admin-muted);
 }
 .employee-shift-stat > div:last-child p {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 .employee-shift-stat button {
   min-width: 44px;
-  transform: none !important;
 }
 .employee-history-metrics > div > div {
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
 }
-.employee-content .bg-success {
-  background-color: #426b50;
-}
-.employee-content .text-success {
-  color: #426b50;
-}
-.employee-content .text-danger {
-  color: #a74440;
-}
-.employee-content .bg-danger {
-  background-color: #a74440;
-}
-.employee-content :is(.ring-1, .shadow-card) {
-  box-shadow: none;
-  border: 1px solid var(--admin-line);
-}
 .employee-shift-metrics .employee-shift-stat {
   border: 0;
   border-right: 1px solid var(--admin-line);
 }
-.employee-content .bg-gradient-to-r {
-  background-image: none;
+
+/* ── Charts ────────────────────────────────────────────────────────────── */
+.employee-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 24px;
 }
-.employee-content .rounded-2xl {
+.employee-charts > div {
+  min-width: 0;
+  background: var(--admin-paper);
+  border: 1px solid var(--admin-line);
   border-radius: 14px;
+  padding: 20px;
 }
-.employee-content .employee-home-metrics > div,
-.employee-content .employee-shift-metrics > div,
-.employee-content .employee-history-metrics > div {
-  border-radius: 0;
+.employee-charts canvas {
+  max-width: 100%;
+}
+
+/* ── Shift banner ──────────────────────────────────────────────────────── */
+.employee-shift-banner {
+  background: #0d47a1;
+  color: #ffffff;
+  box-shadow: none;
+  border-radius: 14px;
+  border: 0;
+}
+.employee-shift-banner :is(h2, p) {
+  color: #ffffff;
+}
+.employee-shift-banner h2 {
+  font-size: 15px;
+  font-weight: 500;
+}
+.employee-shift-banner > div:last-child > div:first-child {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+.employee-shift-banner[data-status='Checked In'] > div:last-child > div:first-child {
+  background: #dbeafe;
+  color: #1565c0;
+}
+.employee-shift-banner[data-status='In Recess'] > div:last-child > div:first-child {
+  background: #fef3c7;
+  color: #b45309;
+}
+.employee-shift-banner[data-status='Absent'] > div:last-child > div:first-child {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.dark .employee-shift-banner > div:last-child > div:first-child {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+.dark .employee-shift-banner[data-status='Checked In'] > div:last-child > div:first-child {
+  background: rgba(21, 101, 192, 0.3);
+  color: #90caf9;
+}
+.dark .employee-shift-banner[data-status='In Recess'] > div:last-child > div:first-child {
+  background: rgba(250, 204, 21, 0.22);
+  color: #fde68a;
+}
+.dark .employee-shift-banner[data-status='Absent'] > div:last-child > div:first-child {
+  background: rgba(239, 68, 68, 0.25);
+  color: #fca5a5;
+}
+
+/* ── Semantic status colors (legacy utility classes still in markup) ───── */
+.employee-content .bg-success {
+  background-color: #22c55e;
+}
+.employee-content .text-success {
+  color: #16a34a;
+}
+.employee-content .text-danger {
+  color: #dc2626;
+}
+.employee-content .bg-danger {
+  background-color: #ef4444;
 }
 .dark .employee-content .text-success {
-  color: #9de4bd;
+  color: #4ade80;
 }
 .dark .employee-content .text-danger {
-  color: #ffa5ac;
+  color: #f87171;
 }
+.dark .employee-content .bg-success {
+  background-color: #22c55e;
+}
+.dark .employee-content .bg-danger {
+  background-color: #ef4444;
+}
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
 @media (max-width: 1100px) {
   .employee-shift-metrics,
   .employee-history-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .employee-shift-stat:nth-child(2n),
+  .employee-history-metrics > div:nth-child(2n) {
+    border-right: 0;
   }
 }
 @media (max-width: 760px) {
@@ -143,7 +207,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .employee-home-metrics > div {
-    padding: 16px 12px;
+    padding: 16px 14px;
   }
   .employee-home-metrics h3 {
     font-size: 12px;
@@ -155,25 +219,28 @@
     padding: 16px;
   }
 }
-@media (max-width: 420px) {
-  .employee-shift-metrics,
-  .employee-history-metrics {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 650px) {
+  .employee-home-metrics,
+  .employee-history-metrics,
+  .employee-shift-metrics {
+    grid-template-columns: 1fr 1fr;
   }
 }
-
-.employee-shift-banner > div:last-child > div:first-child {
-  background: #eef2eb;
-  color: #263a33;
-}
-.employee-shift-banner[data-status='Checked In'] > div:last-child > div:first-child {
-  background: #e6f5ed;
-  color: #18654a;
-}
-.employee-shift-banner[data-status='In Recess'] > div:last-child > div:first-child {
-  background: #fff1dd;
-  color: #8c4912;
-}
-.employee-content .admin-overlay .bg-white\/95 {
-  background: var(--admin-paper);
+@media (max-width: 420px) {
+  .employee-shift-metrics,
+  .employee-history-metrics,
+  .employee-home-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .employee-shift-stat,
+  .employee-history-metrics > div,
+  .employee-home-metrics > div {
+    border-right: 0;
+    border-bottom: 1px solid var(--admin-line);
+  }
+  .employee-shift-stat:last-child,
+  .employee-history-metrics > div:last-child,
+  .employee-home-metrics > div:last-child {
+    border-bottom: 0;
+  }
 }

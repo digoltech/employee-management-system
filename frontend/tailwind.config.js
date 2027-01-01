@@ -9,34 +9,41 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Sage and charcoal workspace palette
+        // Brand colors (unchanged)
         primary: {
-          DEFAULT: '#426b50', // Material Blue-800
-          light: '#b8cdb0', // Material Blue-200 / sky-300 equivalent
-          dark: '#2d4d37', // Material Blue-900 / dark blue
+          DEFAULT: '#1565c0', // Material Blue-800
+          light: '#90caf9', // Material Blue-200 / sky-300 equivalent
+          dark: '#0d47a1', // Material Blue-900 / dark blue
         },
         secondary: {
-          DEFAULT: '#61795c', // Sky-600
-          light: '#dce6d3', // Sky-300
-          dark: '#42613d', // Sky-700
+          DEFAULT: '#0284c7', // Sky-600
+          light: '#7dd3fc', // Sky-300
+          dark: '#0369a1', // Sky-700
         },
-        success: '#426b50',
-        warning: '#b58942',
-        danger: '#a74440',
-        info: '#61795c',
+        success: '#22c55e',
+        warning: '#facc15',
+        danger: '#ef4444',
+        info: '#0ea5e9',
 
+        // Soft SaaS surfaces: airy page background, pure-white cards, subtle
+        // hairline borders. Dark mode pairs the same roles one step deeper.
         light: {
-          bg: '#F7F8F5',
+          bg: '#F6F8FB',
           card: '#FFFFFF',
-          text: '#263A33',
-          border: '#DFE5DC',
+          text: '#0F172A',
+          border: '#E6EAF2',
         },
         dark: {
-          bg: '#17221B',
-          card: '#243128',
-          text: '#E7EDE3',
-          border: '#4A5D4D',
+          bg: '#0F172A',
+          card: '#1E293B',
+          text: '#E2E8F0',
+          border: '#334155',
         },
+      },
+
+      borderRadius: {
+        card: '14px',
+        ctl: '9px',
       },
 
       fontFamily: {
@@ -47,7 +54,9 @@ export default {
       },
 
       boxShadow: {
-        card: '0 4px 12px rgba(0, 0, 0, 0.15)',
+        card: '0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 30px -24px rgba(15, 23, 42, 0.5)',
+        pop: '0 12px 32px -12px rgba(15, 23, 42, 0.18)',
+        brand: '0 8px 18px -10px rgba(21, 101, 192, 0.9)',
       },
 
       transitionProperty: {
@@ -87,11 +96,11 @@ export default {
       typography: {
         DEFAULT: {
           css: {
-            color: '#263A33', // Matches light.text
+            color: '#1E293B', // Matches light.text
             h1: { fontWeight: '700' },
             h2: { fontWeight: '600' },
             a: {
-              color: '#426b50',
+              color: '#1565c0',
               textDecoration: 'none',
               hover: { textDecoration: 'underline' },
             },
@@ -99,11 +108,11 @@ export default {
         },
         dark: {
           css: {
-            color: '#E7EDE3', // Matches dark.text
+            color: '#e2e8f0', // Matches dark.text
             h1: { fontWeight: '700' },
             h2: { fontWeight: '600' },
             a: {
-              color: '#b8cdb0',
+              color: '#90caf9',
               textDecoration: 'none',
               hover: { textDecoration: 'underline' },
             },

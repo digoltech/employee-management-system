@@ -1,14 +1,16 @@
 import { addDays, format, parseISO, subDays } from 'date-fns';
-import { Calendar, ChevronLeft, ChevronRight, Clock, Loader2 } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import AttendanceCorrections, {
   CorrectionPendingBadge,
 } from '../../../../components/attendanceCorrections';
 import AttendanceSummaryCells from '../../../../components/attendanceSummaryCells';
 import LocationMap from '../../../../components/locationMap';
+import Modal from '../../../../components/Modal';
 import Header from '../../../../components/pageHeader';
+import { Button, Card, EmptyState, LoadingState, PageTabs } from '../../../../components/ui';
 import useEnsureUrlDefaults from '../../../../hooks/useEnsureUrlDefaults';
 import { useEventCallback } from '../../../../hooks/useEventCallback';
 import useUrlState from '../../../../hooks/useUrlState';
@@ -38,8 +40,8 @@ const ATTENDANCE_VIEWS = [
 const AdminAttendance = () => {
   useEnsureUrlDefaults({ tab: DEFAULT_ATTENDANCE_TAB, date: format(new Date(), DATE_FORMAT) });
   const latestRequest = useRef(0);
-  const [summary, setSummary] = useState(null);
-  const [summaryError, setSummaryError] = useState(false);
+  const [_summary, setSummary] = useState(null);
+  const [_summaryError, setSummaryError] = useState(false);
   const [attendanceData, setAttendanceData] = useState([]);
   const [attendanceTab, setAttendanceTab] = useUrlState('tab', DEFAULT_ATTENDANCE_TAB, {
     validate: value => ATTENDANCE_VIEWS.some(([id]) => id === value),
@@ -176,48 +178,38 @@ const AdminAttendance = () => {
   useEffect(() => () => stopAttendanceTableAutoScroll(), []);
 
   return (
-    <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-7xl space-y-5">
         <Header
           title="Attendance register"
           description="Manage and view attendance records."
-          icon={<Calendar className="w-8 h-8 text-primary" />}
+          icon={<Calendar className="h-8 w-8 text-primary dark:text-primary-light" />}
         />
-        <div className="bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-xl shadow-xl backdrop-blur-sm">
-          {/* Header Section */}
-          <div className="p-6 border-b border-light-border dark:border-dark-border">
-            <div className="flex flex-col gap-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="p-3 bg-primary/10 rounded-lg">
-                    <Calendar className="w-6 h-6 text-primary" />
-                  </div>
-                  <h1 className="text-2xl font-bold text-light-text dark:text-dark-text">
-                    Attendance Stats
-                  </h1>
-                </div>
-                <div className="text-right text-light-text dark:text-dark-text">
-                  <p className="text-sm font-semibold">{format(selectedDate, 'dd/MM/yyyy')}</p>
-                  <p className="mt-1 flex items-center justify-end gap-2 text-xs text-light-text/70 dark:text-dark-text/70">
-                    <span>{format(selectedDate, 'EEEE')}</span>
-                    <span aria-hidden="true">·</span>
-                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="font-mono">
-                      <LiveClock />
-                    </span>
-                  </p>
-                </div>
+        <Card pad={false}>
+          <Card.Header
+            title="Attendance stats"
+            action={
+              <div className="text-right">
+                <p className="text-sm font-semibold tabular-nums">
+                  {format(selectedDate, 'dd/MM/yyyy')}
+                </p>
+                <p className="mt-0.5 flex items-center justify-end gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+                  <span>{format(selectedDate, 'EEEE')}</span>
+                  <span aria-hidden="true">·</span>
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="font-mono tabular-nums">
+                    <LiveClock />
+                  </span>
+                </p>
               </div>
-
-              {/* StatCard Component */}
-              <StatCard />
-            </div>
-          </div>
+            }
+          />
+          <StatCard />
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-border p-4 dark:border-dark-border">
             <div className="flex items-center gap-2">
               <button
                 onClick={handlePrevDay}
-                className="rounded-lg p-2 hover:bg-light-bg dark:hover:bg-dark-bg"
+                className="rounded-ctl p-2 hover:bg-light-bg dark:hover:bg-dark-bg"
                 aria-label="Previous day"
               >
                 <ChevronLeft className="h-5 w-5" />
@@ -231,11 +223,11 @@ const AdminAttendance = () => {
                   if (Number.isNaN(newDate.getTime())) return;
                   setSelectedDate(newDate);
                 }}
-                className="rounded-lg border border-light-border bg-light-bg px-3 py-2 text-sm text-light-text dark:border-dark-border dark:bg-dark-bg dark:text-dark-text"
+                className="rounded-ctl border border-light-border bg-light-bg px-3 py-2 text-sm text-light-text dark:border-dark-border dark:bg-dark-bg dark:text-dark-text"
               />
               <button
                 onClick={handleNextDay}
-                className="rounded-lg p-2 hover:bg-light-bg dark:hover:bg-dark-bg"
+                className="rounded-ctl p-2 hover:bg-light-bg dark:hover:bg-dark-bg"
                 aria-label="Next day"
               >
                 <ChevronRight className="h-5 w-5" />
@@ -244,31 +236,30 @@ const AdminAttendance = () => {
             <button
               type="button"
               onClick={() => fetchAttendanceSummary(selectedDate)}
-              className="inline-flex items-center gap-2 rounded-lg border border-primary px-3 py-2 text-sm font-medium text-primary"
+              className="inline-flex items-center gap-2 rounded-ctl border border-primary px-3 py-2 text-sm font-medium text-primary"
               aria-label="Refresh attendance data"
             >
               <Clock className="h-4 w-4" /> Refresh
             </button>
           </div>
-          <div
-            className="flex gap-1 overflow-x-auto border-b border-light-border px-4 pt-2 dark:border-dark-border"
-            role="tablist"
-            aria-label="Attendance views"
-          >
-            {ATTENDANCE_VIEWS.map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={attendanceTab === id}
-                onClick={() => setAttendanceTab(id)}
-                className={`shrink-0 whitespace-nowrap rounded-t-lg px-4 py-3 text-sm font-medium transition-colors ${attendanceTab === id ? 'border-b-2 border-primary bg-primary/10 text-primary' : 'text-light-text/70 hover:bg-light-bg dark:text-dark-text/70 dark:hover:bg-dark-bg'}`}
-              >
-                {label}
-                {id === 'corrections' ? <CorrectionPendingBadge /> : null}
-              </button>
-            ))}
-          </div>
+          <PageTabs
+            variant="underline"
+            ariaLabel="Attendance views"
+            active={attendanceTab}
+            onChange={setAttendanceTab}
+            className="px-4"
+            tabs={ATTENDANCE_VIEWS.map(([id, label]) => ({
+              id,
+              label:
+                id === 'corrections' ? (
+                  <span className="inline-flex items-center gap-2">
+                    {label} <CorrectionPendingBadge />
+                  </span>
+                ) : (
+                  label
+                ),
+            }))}
+          />
           {attendanceTab === 'corrections' && (
             <div className="p-5">
               <AttendanceCorrections admin onChanged={() => fetchAttendanceSummary(selectedDate)} />
@@ -277,14 +268,9 @@ const AdminAttendance = () => {
           <div hidden={attendanceTab !== DEFAULT_ATTENDANCE_TAB} className="p-6 space-y-6">
             {/* Table */}
             {loading ? (
-              <div className="flex justify-center items-center py-12">
-                <Loader2 className="w-8 h-8 text-primary animate-spin" />
-                <span className="ml-3 text-light-text dark:text-dark-text">
-                  Loading attendance data...
-                </span>
-              </div>
+              <LoadingState label="Loading attendance data…" />
             ) : attendanceData.length > 0 ? (
-              <div className="relative group/table rounded-lg border border-light-border dark:border-dark-border overflow-hidden">
+              <div className="relative group/table rounded-ctl border border-light-border dark:border-dark-border overflow-hidden">
                 <div ref={attendanceTableScrollRef} className="overflow-x-auto">
                   <table className="admin-sticky-columns min-w-full text-sm text-left">
                     <thead className="bg-light-bg/50 dark:bg-dark-bg/50 text-light-text dark:text-dark-text">
@@ -332,10 +318,11 @@ const AdminAttendance = () => {
                 />
               </div>
             ) : (
-              <div className="text-center py-12 text-light-text dark:text-dark-text opacity-70">
-                <Calendar className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p className="text-lg">No attendance data available for the selected date.</p>
-              </div>
+              <EmptyState
+                icon={<Calendar />}
+                title="No attendance data available"
+                description="Try another date or refresh attendance data."
+              />
             )}
           </div>
           {attendanceTab !== DEFAULT_ATTENDANCE_TAB && attendanceTab !== 'corrections' ? (
@@ -356,62 +343,43 @@ const AdminAttendance = () => {
               {attendanceTab === 'holiday' && <HolidayEmployees selectedDate={selectedDate} />}
             </div>
           ) : null}
-        </div>
+        </Card>
 
         {/* Map Modal */}
-        {showMapModal && selectedLocation && (
-          <div className="admin-overlay fixed inset-0 bg-black/50 flex items-center justify-center z-[60]">
-            <div className="bg-light-bg dark:bg-dark-bg rounded-2xl p-6 w-full max-w-3xl">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-semibold text-light-text dark:text-dark-text">
-                  {getLocationLabel(locationType)} Location
-                </h2>
-                <button
-                  onClick={() => setShowMapModal(false)}
-                  className="text-light-text dark:text-dark-text opacity-70 hover:text-primary"
-                  aria-label="Close map modal"
-                >
-                  ✕
-                </button>
-              </div>
-              <LocationMap
-                checkInLocation={
-                  locationType === 'checkIn' || locationType === 'recessStart'
-                    ? selectedLocation
-                    : {}
-                }
-                checkOutLocation={
-                  locationType === 'checkOut' || locationType === 'recessEnd'
-                    ? selectedLocation
-                    : {}
-                }
-                isLocationPermissionGranted={true}
-                requestLocation={() => {}}
-                checkInTime={
-                  locationType === 'checkIn'
-                    ? attendanceData.find(r => r.checkInLocation === selectedLocation)?.checkInTime
-                    : null
-                }
-                checkOutTime={
-                  locationType === 'checkOut'
-                    ? attendanceData.find(r => r.checkOutLocation === selectedLocation)
-                        ?.checkOutTime
-                    : null
-                }
-                deviceLocation={{}}
-              />
-            </div>
+        <Modal
+          isOpen={Boolean(showMapModal && selectedLocation)}
+          onClose={() => setShowMapModal(false)}
+          title={`${getLocationLabel(locationType)} Location`}
+          size="2xl"
+        >
+          <LocationMap
+            checkInLocation={
+              locationType === 'checkIn' || locationType === 'recessStart' ? selectedLocation : {}
+            }
+            checkOutLocation={
+              locationType === 'checkOut' || locationType === 'recessEnd' ? selectedLocation : {}
+            }
+            isLocationPermissionGranted={true}
+            requestLocation={() => {}}
+            checkInTime={
+              locationType === 'checkIn'
+                ? attendanceData.find(r => r.checkInLocation === selectedLocation)?.checkInTime
+                : null
+            }
+            checkOutTime={
+              locationType === 'checkOut'
+                ? attendanceData.find(r => r.checkOutLocation === selectedLocation)?.checkOutTime
+                : null
+            }
+            deviceLocation={{}}
+          />
+          <div className="mt-4 flex justify-end border-t border-light-border pt-3 dark:border-dark-border">
+            <Button variant="secondary" onClick={() => setShowMapModal(false)}>
+              Close
+            </Button>
           </div>
-        )}
+        </Modal>
       </div>
-      <ToastContainer
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        closeOnClick={true}
-        autoClose={1000}
-      />
     </div>
   );
 };

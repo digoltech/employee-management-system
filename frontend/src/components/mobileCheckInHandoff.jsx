@@ -152,7 +152,7 @@ export default function MobileCheckInHandoff({ onCheckedIn }) {
   };
 
   return (
-    <section className="my-5 rounded-xl border border-light-border bg-light-card p-5 text-light-text dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+    <section className="my-5 rounded-card border border-light-border bg-light-card p-5 text-light-text dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
       <h2 className="text-xl font-semibold">
         {checkedIn ? 'You’re checked in' : 'Scan to check in on your phone'}
       </h2>
@@ -163,7 +163,7 @@ export default function MobileCheckInHandoff({ onCheckedIn }) {
             your selfie.
           </p>
           {qr && remaining > 0 && (
-            <div className="my-4 inline-block rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+            <div className="my-4 inline-block rounded-card border border-slate-200 bg-white p-3 shadow-sm">
               <img
                 src={qr}
                 width="220"
@@ -184,7 +184,7 @@ export default function MobileCheckInHandoff({ onCheckedIn }) {
               type="button"
               onClick={generate}
               disabled={busy}
-              className="min-h-11 rounded-lg bg-primary px-4 py-2 text-white disabled:opacity-50"
+              className="min-h-11 rounded-ctl bg-primary px-4 py-2 text-white disabled:opacity-50"
             >
               {busy ? 'Generating QR…' : 'Generate new QR'}
             </button>
@@ -192,7 +192,7 @@ export default function MobileCheckInHandoff({ onCheckedIn }) {
               type="button"
               onClick={copy}
               disabled={!link || remaining <= 0 || busy}
-              className="min-h-11 rounded-lg border px-4 py-2 disabled:opacity-50"
+              className="min-h-11 rounded-ctl border px-4 py-2 disabled:opacity-50"
             >
               Copy mobile link
             </button>

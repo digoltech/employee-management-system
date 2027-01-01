@@ -237,7 +237,7 @@ export default function SelfieCheckIn({
   const wrapperProps = embedded ? {} : { label: 'Selfie check-in', onClose, busy };
   return (
     <Wrapper {...wrapperProps}>
-      <section className="max-h-[95dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-gray-900 shadow-xl dark:border-slate-700 dark:bg-gray-900 dark:text-white">
+      <section className="max-h-[95dvh] w-full max-w-md overflow-y-auto rounded-card border border-slate-200 bg-white p-5 text-gray-900 shadow-xl dark:border-slate-700 dark:bg-gray-900 dark:text-white">
         <div className="flex items-center justify-between gap-4">
           <h2 id="selfie-title" className="text-xl font-semibold">
             Selfie check-in
@@ -252,7 +252,7 @@ export default function SelfieCheckIn({
           </button>
         </div>
         {employee && (
-          <div className="mt-4 rounded-xl bg-slate-100 p-3 dark:bg-slate-800">
+          <div className="mt-4 rounded-card bg-slate-100 p-3 dark:bg-slate-800">
             <p className="font-semibold">{employee.name}</p>
             <p className="break-all text-sm">
               {employee.employeeCode} · {employee.email}
@@ -278,13 +278,13 @@ export default function SelfieCheckIn({
           muted
           playsInline
           aria-label="Live front camera"
-          className={`${capture ? 'hidden' : ''} max-h-[40dvh] w-full rounded-lg bg-gray-950 object-contain`}
+          className={`${capture ? 'hidden' : ''} max-h-[40dvh] w-full rounded-ctl bg-gray-950 object-contain`}
         />
         {preview && (
           <img
             src={preview}
             alt="Your captured check-in selfie"
-            className="max-h-[40dvh] w-full rounded-lg object-contain"
+            className="max-h-[40dvh] w-full rounded-ctl object-contain"
           />
         )}
         {capture && (
@@ -317,7 +317,7 @@ export default function SelfieCheckIn({
               type="button"
               onClick={start}
               disabled={busy || (Boolean(credential) && expired)}
-              className="rounded-lg border px-4 py-3"
+              className="rounded-ctl border px-4 py-3"
             >
               {capture ? 'Retake selfie' : 'Start camera and location'}
             </button>
@@ -327,7 +327,7 @@ export default function SelfieCheckIn({
               type="button"
               onClick={takePhoto}
               disabled={busy}
-              className="rounded-lg bg-primary px-4 py-3 text-white"
+              className="rounded-ctl bg-primary px-4 py-3 text-white"
             >
               Capture selfie
             </button>
@@ -337,7 +337,7 @@ export default function SelfieCheckIn({
               type="button"
               onClick={submit}
               disabled={busy || !fresh || expired}
-              className="rounded-lg bg-primary px-4 py-3 text-white disabled:opacity-50"
+              className="rounded-ctl bg-primary px-4 py-3 text-white disabled:opacity-50"
             >
               Submit check-in
             </button>

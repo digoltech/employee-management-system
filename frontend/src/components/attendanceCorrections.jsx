@@ -14,13 +14,13 @@ const time = value =>
     ? new Date(value).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST'
     : 'Not recorded';
 const fieldClass =
-  'min-h-11 w-full rounded-lg border border-slate-300 bg-white p-2 text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white';
+  'min-h-11 w-full rounded-ctl border border-slate-300 bg-white p-2 text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white';
 const punchFields = [
   ['checkInTime', 'Check-in'],
   ['checkOutTime', 'Checkout'],
 ];
 const buttonClass =
-  'min-h-11 rounded-lg border border-slate-300 px-4 py-2 font-medium disabled:opacity-50 dark:border-slate-600';
+  'min-h-11 rounded-ctl border border-slate-300 px-4 py-2 font-medium disabled:opacity-50 dark:border-slate-600';
 
 export default function AttendanceCorrections({ admin = false, initialDate, onChanged }) {
   const [requests, setRequests] = useState([]);
@@ -165,9 +165,7 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">{admin ? 'Review requests' : 'My corrections'}</h2>
-          {!admin && (
-            <p className="text-sm text-light-text/65 dark:text-dark-text/65">{pending} pending</p>
-          )}
+          {!admin && <p className="text-sm text-gray-500 dark:text-gray-400">{pending} pending</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-2 text-sm">
@@ -209,7 +207,7 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
       {!admin && (
         <form
           onSubmit={submit}
-          className="space-y-4 rounded-xl border border-slate-300 p-4 dark:border-slate-600"
+          className="space-y-4 rounded-card border border-slate-300 p-4 dark:border-slate-600"
         >
           <h3 className="font-semibold">Request an attendance correction</h3>
           <p className="text-sm">
@@ -279,7 +277,7 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
               ...(admin && employeeId.trim() ? { employeeSearch: employeeId.trim() } : {}),
             });
           }}
-          className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-300 p-3 dark:border-slate-600"
+          className="flex flex-wrap items-end gap-3 rounded-ctl border border-slate-300 p-3 dark:border-slate-600"
         >
           {admin && (
             <label>
@@ -343,13 +341,13 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
       {loading ? (
         <p role="status">Loading correction requests…</p>
       ) : !requests.length ? (
-        <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center dark:border-slate-600">
+        <div className="rounded-card border border-dashed border-slate-300 p-8 text-center dark:border-slate-600">
           <p className="font-medium">
             {status === 'pending' && !Object.keys(filters).length
               ? 'No pending corrections to review'
               : 'No correction requests found'}
           </p>
-          <p className="mt-1 text-sm text-light-text/65 dark:text-dark-text/65">
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             {status === 'pending' && !Object.keys(filters).length
               ? 'New employee requests will appear here.'
               : 'Try a different status or clear the filters.'}
@@ -376,7 +374,7 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
           {requests.map(item => (
             <article
               key={item._id}
-              className="space-y-2 rounded-xl border border-slate-300 p-4 dark:border-slate-600"
+              className="space-y-2 rounded-card border border-slate-300 p-4 dark:border-slate-600"
             >
               <div className="flex flex-wrap justify-between gap-2">
                 <h3 className="text-base font-semibold sm:text-lg">
@@ -491,7 +489,7 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
           busy={busy}
           wide
         >
-          <section className="max-h-[90dvh] space-y-4 overflow-auto rounded-xl bg-white p-5 text-slate-900 dark:bg-slate-900 dark:text-white">
+          <section className="max-h-[90dvh] space-y-4 overflow-auto rounded-card bg-white p-5 text-slate-900 dark:bg-slate-900 dark:text-white">
             <div className="flex justify-between gap-3">
               <h2 className="text-xl font-semibold">Review correction · {dateKey(review.date)}</h2>
               <button
@@ -533,7 +531,7 @@ export default function AttendanceCorrections({ admin = false, initialDate, onCh
             </div>
             <div className="space-y-3 sm:hidden">
               {punchFields.map(([field, label]) => (
-                <div key={field} className="rounded-lg border p-3">
+                <div key={field} className="rounded-ctl border p-3">
                   <h3 className="text-base font-semibold">{label}</h3>
                   <dl className="mt-2 space-y-2 text-sm">
                     <div>

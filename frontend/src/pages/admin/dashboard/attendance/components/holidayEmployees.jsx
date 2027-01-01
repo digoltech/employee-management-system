@@ -1,9 +1,10 @@
-import { Calendar, Loader2 } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import DateDay from '../../../../../components/dateDay';
 import EmployeeDetails from '../../../../../components/employeeDetails';
+import { Card, EmptyState, LoadingState } from '../../../../../components/ui';
 import { useEventCallback } from '../../../../../hooks/useEventCallback';
 
 const HolidayEmployees = ({ selectedDate }) => {
@@ -85,18 +86,17 @@ const HolidayEmployees = ({ selectedDate }) => {
   }, [selectedDate, fetchHolidayListEvent]);
 
   return (
-    <div className="bg-light-card dark:bg-dark-card rounded-lg p-6 border border-light-border dark:border-dark-border shadow-lg">
-      <div className="flex items-center gap-4 mb-4">
-        <Calendar className="text-success w-6 h-6" />
-        <h2 className="text-lg font-semibold text-light-text dark:text-dark-text">
-          Employees on Holiday
-        </h2>
-      </div>
+    <Card pad={false}>
+      <Card.Header
+        title={
+          <span className="inline-flex items-center gap-2.5">
+            <Calendar className="text-success h-5 w-5" />
+            Employees on Holiday
+          </span>
+        }
+      />
       {loading ? (
-        <div className="flex justify-center items-center py-12">
-          <Loader2 className="w-6 h-6 animate-spin text-primary" />
-          <span className="ml-3 text-light-text dark:text-dark-text">Loading...</span>
-        </div>
+        <LoadingState label="Loading…" />
       ) : holidayList.length > 0 ? (
         <div className="overflow-x-auto">
           <table className="admin-sticky-columns min-w-full text-left text-light-text dark:text-dark-text">
@@ -152,19 +152,9 @@ const HolidayEmployees = ({ selectedDate }) => {
           </table>
         </div>
       ) : (
-        <p className="text-light-text dark:text-dark-text opacity-70">
-          No employees on holiday for the selected date.
-        </p>
+        <EmptyState title="No employees on holiday for the selected date." />
       )}
-      <ToastContainer
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        closeOnClick={true}
-        autoClose={1000}
-      />
-    </div>
+    </Card>
   );
 };
 

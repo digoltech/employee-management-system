@@ -180,8 +180,9 @@ main :where(.overflow-x-auto) :where(table) {
   min-width: 100%;
 }
 
+/* SVGs are excluded: max-width:100% inside an auto-sized grid track collapses
+   Lucide icon buttons to a sliver; icon dimensions come from their own classes. */
 img,
-svg,
 video,
 canvas {
   max-width: 100%;
@@ -224,15 +225,9 @@ select {
   @apply border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500;
 }
 
-/* Button Styling */
+/* Button Styling — element-level fallback for buttons without utility classes */
 button {
   @apply px-4 py-2 rounded-md font-medium transition-colors;
-}
-button.primary {
-  @apply bg-blue-600 text-white hover:bg-blue-700;
-}
-button.secondary {
-  @apply bg-gray-200 text-gray-700 hover:bg-gray-300;
 }
 
 /* Custom Utility Overrides */
@@ -257,35 +252,12 @@ button.secondary {
   display: none;
 }
 
-/* Sidebar glass effect */
-.glass-sidebar {
-  background: linear-gradient(
-    135deg,
-    rgba(229, 229, 231, 0.45) 0%,
-    rgba(203, 213, 225, 0.329) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  box-shadow:
-    0 14px 34px rgba(15, 23, 42, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-}
-
-.dark .glass-sidebar {
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.28) 0%, rgba(15, 23, 42, 0.16) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.32),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
 .admin-sticky-columns {
   --admin-sticky-col-1-width: 14rem;
   --admin-sticky-col-2-width: 16rem;
-  --admin-sticky-body-bg: #f5f5f5;
-  --admin-sticky-head-bg: #f3f5f7;
-  --admin-sticky-hover-bg: #f1f5f9;
+  --admin-sticky-body-bg: #ffffff;
+  --admin-sticky-head-bg: #fafbfd;
+  --admin-sticky-hover-bg: #f8faff;
   --admin-sticky-warning-bg: #f6eed2;
 }
 

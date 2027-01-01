@@ -16,9 +16,10 @@ import {
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import Header from '../../../../components/pageHeader';
+import { LoadingState, PageTabs } from '../../../../components/ui';
 import UISettings from '../../../../components/uiSettings';
 import { useAuth } from '../../../../context/authContext';
 import useEnsureUrlDefaults from '../../../../hooks/useEnsureUrlDefaults';
@@ -39,6 +40,7 @@ const AdminSettings = () => {
   });
   const [originalData, setOriginalData] = useState({});
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -98,7 +100,7 @@ const AdminSettings = () => {
     }
 
     try {
-      setLoading(true);
+      setSaving(true);
       const response = await fetch(`${BASE_URL}/admin/update-profile`, {
         method: 'PATCH',
         headers: {
@@ -118,7 +120,7 @@ const AdminSettings = () => {
       console.error('Error updating admin settings:', error);
       toast.error(error.message || 'Failed to update settings.');
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
@@ -224,52 +226,42 @@ const AdminSettings = () => {
   }, []);
 
   return (
-    <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg transition-colors duration-300">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-7xl space-y-5">
         <Header
           title="Settings"
           description="Your account, security, appearance, and attendance rules."
-          icon={<Settings className="w-8 h-8 text-primary" />}
+          icon={<Settings className="h-8 w-8 text-primary dark:text-primary-light" />}
         />
         <div className="mx-auto max-w-4xl">
-          <nav
-            aria-label="Settings sections"
-            className="mb-5 flex flex-wrap gap-2 rounded-xl border border-light-border bg-light-card p-2 dark:border-dark-border dark:bg-dark-card"
-          >
-            {[
-              ['ui', 'Appearance', Palette],
-              ['profile', 'Profile', User],
-              ['security', 'Security', Shield],
-              ['attendance-settings', 'Attendance', Clock],
-            ].map(([tab, label, Icon]) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setActiveTab(tab)}
-                aria-current={activeTab === tab ? 'page' : undefined}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${activeTab === tab ? 'bg-primary text-white' : 'text-light-text hover:bg-light-bg dark:text-dark-text dark:hover:bg-dark-bg'}`}
-              >
-                <Icon size={17} aria-hidden="true" />
-                {label}
-              </button>
-            ))}
-          </nav>
+          <PageTabs
+            ariaLabel="Settings sections"
+            active={activeTab}
+            onChange={setActiveTab}
+            className="mb-5 w-full justify-center"
+            tabs={[
+              { id: 'ui', label: 'Appearance', icon: <Palette className="h-4 w-4" /> },
+              { id: 'profile', label: 'Profile', icon: <User className="h-4 w-4" /> },
+              { id: 'security', label: 'Security', icon: <Shield className="h-4 w-4" /> },
+              {
+                id: 'attendance-settings',
+                label: 'Attendance',
+                icon: <Clock className="h-4 w-4" />,
+              },
+            ]}
+          />
 
           {activeTab === 'ui' ? (
             <UISettings />
           ) : loading && activeTab !== 'attendance-settings' ? (
-            <div className="flex justify-center items-center min-h-[300px]">
-              <Loader2 className="w-6 h-6 text-primary animate-spin" />
-              <span className="ml-3 text-light-text dark:text-dark-text opacity-70">
-                Loading settings...
-              </span>
+            <div className="rounded-card border border-light-border bg-light-card dark:border-dark-border dark:bg-dark-card">
+              <LoadingState label="Loading settings…" />
             </div>
           ) : (
             <div>
               {/* Profile Section */}
               {activeTab === 'profile' && (
-                <div className="bg-light-card dark:bg-dark-card p-5 sm:p-7 rounded-xl border border-light-border dark:border-dark-border">
+                <div className="bg-light-card dark:bg-dark-card p-5 sm:p-7 rounded-card border border-light-border dark:border-dark-border">
                   <div className="mb-5 border-b border-light-border pb-5 dark:border-dark-border">
                     <div>
                       <h2 className="text-xl font-semibold text-light-text dark:text-dark-text">
@@ -300,7 +292,7 @@ const AdminSettings = () => {
                             name="name"
                             value={formData.name}
                             onChange={handleChange}
-                            className="w-full py-3 pl-10 pr-3 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition text-light-text dark:text-dark-text"
+                            className="w-full py-3 pl-10 pr-3 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-ctl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition text-light-text dark:text-dark-text"
                             placeholder="Enter your name"
                             required
                           />
@@ -324,7 +316,7 @@ const AdminSettings = () => {
                             name="email"
                             value={formData.email}
                             onChange={handleChange}
-                            className="w-full py-3 pl-10 pr-3 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition text-light-text dark:text-dark-text"
+                            className="w-full py-3 pl-10 pr-3 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-ctl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition text-light-text dark:text-dark-text"
                             placeholder="Enter your email"
                             required
                           />
@@ -348,7 +340,7 @@ const AdminSettings = () => {
                             name="phoneNumber"
                             value={formData.phoneNumber}
                             onChange={handleChange}
-                            className="w-full py-3 pl-10 pr-3 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition text-light-text dark:text-dark-text"
+                            className="w-full py-3 pl-10 pr-3 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-ctl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition text-light-text dark:text-dark-text"
                             placeholder="Enter your phone number"
                             required
                           />
@@ -360,12 +352,12 @@ const AdminSettings = () => {
                     <div className="pt-4 border-t border-light-border dark:border-dark-border">
                       <button
                         type="submit"
-                        disabled={loading}
-                        className={`flex items-center justify-center gap-2 px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-medium shadow-lg focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-light-bg dark:focus:ring-offset-dark-bg transition ${
-                          loading ? 'opacity-50 cursor-not-allowed' : ''
+                        disabled={saving}
+                        className={`flex items-center justify-center gap-2 px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-ctl font-medium shadow-pop focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-light-bg dark:focus:ring-offset-dark-bg transition ${
+                          saving ? 'opacity-50 cursor-not-allowed' : ''
                         }`}
                       >
-                        {loading ? (
+                        {saving ? (
                           <>
                             <Loader2 size={18} className="animate-spin" />
                             <span>Updating...</span>
@@ -384,7 +376,7 @@ const AdminSettings = () => {
 
               {/* Password Section */}
               {activeTab === 'security' && (
-                <div className="bg-light-card dark:bg-dark-card p-5 sm:p-7 rounded-xl border border-light-border dark:border-dark-border">
+                <div className="bg-light-card dark:bg-dark-card p-5 sm:p-7 rounded-card border border-light-border dark:border-dark-border">
                   <div className="mb-5 border-b border-light-border pb-5 dark:border-dark-border">
                     <div>
                       <h2 className="text-xl font-semibold text-light-text dark:text-dark-text">
@@ -409,7 +401,7 @@ const AdminSettings = () => {
                             name="newPassword"
                             value={passwordData.newPassword}
                             onChange={handlePasswordChange}
-                            className="w-full py-3 px-4 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition text-light-text dark:text-dark-text pr-10"
+                            className="w-full py-3 px-4 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-ctl focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition text-light-text dark:text-dark-text pr-10"
                             placeholder="Enter new password"
                             required
                           />
@@ -508,7 +500,7 @@ const AdminSettings = () => {
                               passwordError
                                 ? 'border-danger'
                                 : 'border-light-border dark:border-dark-border'
-                            } rounded-lg focus:outline-none focus:ring-2 ${
+                            } rounded-ctl focus:outline-none focus:ring-2 ${
                               passwordError ? 'focus:ring-danger' : 'focus:ring-primary'
                             } focus:border-transparent transition text-light-text dark:text-dark-text pr-10`}
                             placeholder="Confirm new password"
@@ -570,7 +562,7 @@ const AdminSettings = () => {
                       <button
                         type="submit"
                         disabled={passwordLoading}
-                        className={`flex items-center justify-center gap-2 px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-lg font-medium shadow-lg focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-light-bg dark:focus:ring-offset-dark-bg transition ${
+                        className={`flex items-center justify-center gap-2 px-6 py-3 bg-primary hover:bg-primary-dark text-white rounded-ctl font-medium shadow-pop focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-light-bg dark:focus:ring-offset-dark-bg transition ${
                           passwordLoading ? 'opacity-50 cursor-not-allowed' : ''
                         }`}
                       >
@@ -596,13 +588,6 @@ const AdminSettings = () => {
           )}
         </div>
       </div>
-      <ToastContainer
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        autoClose={2000}
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-      />
     </div>
   );
 };

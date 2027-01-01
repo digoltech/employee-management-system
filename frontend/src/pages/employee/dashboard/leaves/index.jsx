@@ -1,5 +1,3 @@
-import 'react-toastify/dist/ReactToastify.css';
-
 import {
   BadgeCheck,
   Ban,
@@ -14,9 +12,19 @@ import {
   X,
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
+import Modal from '../../../../components/Modal';
 import Header from '../../../../components/pageHeader';
+import {
+  Button,
+  Card,
+  EmptyState,
+  LoadingState,
+  Pill,
+  StatCard as UiStatCard,
+  StatGrid,
+} from '../../../../components/ui';
 import { useEventCallback } from '../../../../hooks/useEventCallback';
 import useUrlState from '../../../../hooks/useUrlState';
 
@@ -153,23 +161,18 @@ const Leaves = () => {
     }
   };
 
-  const getStatusConfig = status => {
-    const configs = {
-      approved: {
-        color: 'bg-success/10 text-success ring-success/30',
-        icon: <Check className="w-4 h-4" />,
-      },
-      rejected: {
-        color: 'bg-danger/10 text-danger ring-danger/30',
-        icon: <X className="w-4 h-4" />,
-      },
-      pending: {
-        color: 'bg-warning/10 text-warning ring-warning/30',
-        icon: <Clock className="w-4 h-4" />,
-      },
-    };
-    return configs[status.toLowerCase()] || configs.pending;
+  const STATUS_TONE = {
+    approved: 'success',
+    rejected: 'danger',
+    pending: 'warning',
   };
+  const STATUS_ICON = {
+    approved: <Check className="h-3.5 w-3.5" />,
+    rejected: <X className="h-3.5 w-3.5" />,
+    pending: <Clock className="h-3.5 w-3.5" />,
+  };
+  const statusTone = status => STATUS_TONE[status.toLowerCase()] || 'warning';
+  const statusIcon = status => STATUS_ICON[status.toLowerCase()] || STATUS_ICON.pending;
 
   // Sorting the leave requests based on selected sort option
   const sortedRequests = [...leaveRequests].sort((a, b) => {
@@ -184,22 +187,6 @@ const Leaves = () => {
     }
     return 0;
   });
-
-  const StatCard = ({ title, value, icon: Icon, colorClass }) => (
-    <div
-      className={`rounded-xl p-6 ring-1 transform hover:scale-105 transition-all ${colorClass} bg-light-card dark:bg-dark-card shadow-card ring-light-border dark:ring-dark-border`}
-    >
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-light-text dark:text-dark-text text-sm font-medium">{title}</p>
-          <p className="text-3xl font-bold mt-2 text-light-text dark:text-dark-text">{value}</p>
-        </div>
-        <div className="p-3 rounded-lg bg-light-bg dark:bg-dark-bg">
-          <Icon className="w-6 h-6" />
-        </div>
-      </div>
-    </div>
-  );
 
   const fetchAssignedTemplateEvent = useEventCallback((...args) => fetchAssignedTemplate(...args));
   const fetchUserLeavesEvent = useEventCallback((...args) => fetchUserLeaves(...args));
@@ -280,27 +267,22 @@ const Leaves = () => {
     requiresSpecialDocument || (requestMode === 'template' && templateRequiresDoc);
 
   return (
-    <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg transition-colors duration-300">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-7xl space-y-5">
         <Header
           title="Leave Requests"
           description="Manage your leave requests and track their status."
-          icon={<NotebookTabsIcon className="w-8 h-8 text-light-text dark:text-dark-text" />}
+          icon={<NotebookTabsIcon className="h-8 w-8 text-primary dark:text-primary-light" />}
         />
 
         <div className="space-y-4">
           {templateLoading ? (
-            <div className="bg-light-card dark:bg-dark-card rounded-2xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border">
-              <p className="text-sm text-light-text dark:text-dark-text opacity-70">
-                Loading templates...
-              </p>
-            </div>
+            <Card>
+              <LoadingState label="Loading templates…" />
+            </Card>
           ) : assignedTemplates.length > 0 ? (
             assignedTemplates.map(item => (
-              <div
-                key={item.template._id}
-                className="bg-light-card dark:bg-dark-card rounded-2xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border"
-              >
+              <Card key={item.template._id}>
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                   <div className="space-y-1">
                     <span className="text-xs uppercase tracking-[0.2em] text-primary font-semibold">
@@ -314,7 +296,7 @@ const Leaves = () => {
                     </p>
                   </div>
                   <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-center w-full lg:w-auto shrink-0">
-                    <div className="px-4 py-3 rounded-xl bg-light-bg dark:bg-dark-bg">
+                    <div className="px-4 py-3 rounded-card bg-light-bg dark:bg-dark-bg">
                       <p className="text-xs opacity-70 text-light-text dark:text-dark-text">
                         Total
                       </p>
@@ -322,23 +304,23 @@ const Leaves = () => {
                         {item.balance.total}
                       </p>
                     </div>
-                    <div className="px-4 py-3 rounded-xl bg-light-bg dark:bg-dark-bg">
+                    <div className="px-4 py-3 rounded-card bg-light-bg dark:bg-dark-bg">
                       <p className="text-xs opacity-70 text-light-text dark:text-dark-text">Used</p>
                       <p className="text-lg font-semibold text-light-text dark:text-dark-text">
                         {item.balance.used}
                       </p>
                     </div>
-                    <div className="px-4 py-3 rounded-xl bg-success/10">
+                    <div className="px-4 py-3 rounded-card bg-success/10">
                       <p className="text-xs opacity-70 text-success">Remaining</p>
                       <p className="text-lg font-semibold text-success">{item.balance.remaining}</p>
                     </div>
-                    <div className="px-4 py-3 rounded-xl bg-info/10">
+                    <div className="px-4 py-3 rounded-card bg-info/10">
                       <p className="text-xs opacity-70 text-info">Carry Forward</p>
                       <p className="text-lg font-semibold text-info">
                         {item.balance.carryForwardDays || 0}
                       </p>
                     </div>
-                    <div className="px-4 py-3 rounded-xl bg-warning/10">
+                    <div className="px-4 py-3 rounded-card bg-warning/10">
                       <p className="text-xs opacity-70 text-warning">
                         {item.template.policyType === 'paid' ? 'Expires this month' : 'Encashable'}
                       </p>
@@ -350,57 +332,57 @@ const Leaves = () => {
                     </div>
                   </div>
                 </div>
-              </div>
+              </Card>
             ))
           ) : (
-            <div className="bg-light-card dark:bg-dark-card rounded-2xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border">
-              <p className="text-sm text-light-text dark:text-dark-text opacity-70">
-                No leave template assigned yet. Available leave balance will appear here when a
-                template is assigned.
-              </p>
-            </div>
+            <Card>
+              <EmptyState
+                icon={<Calendar />}
+                title="No leave template assigned yet"
+                description="Available leave balance will appear here when a template is assigned."
+              />
+            </Card>
           )}
         </div>
 
-        {/* Main tabs are removed and now managed as a dropdown inside the leave request modal */}
-
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <StatCard
-            title="Approved Leaves"
+        <StatGrid className="md:grid-cols-3 xl:grid-cols-3">
+          <UiStatCard
+            label="Approved Leaves"
             value={leaveRequests.filter(req => req.status.toLowerCase() === 'approved').length}
-            icon={BadgeCheck}
-            colorClass="bg-success/10 text-success ring-success/30"
+            icon={<BadgeCheck />}
+            tone="success"
           />
-          <StatCard
-            title="Pending Leaves"
+          <UiStatCard
+            label="Pending Leaves"
             value={leaveRequests.filter(req => req.status.toLowerCase() === 'pending').length}
-            icon={Clock}
-            colorClass="bg-warning/10 text-warning ring-warning/30"
+            icon={<Clock />}
+            tone="warning"
           />
-          <StatCard
-            title="Rejected Leaves"
+          <UiStatCard
+            label="Rejected Leaves"
             value={leaveRequests.filter(req => req.status.toLowerCase() === 'rejected').length}
-            icon={Ban}
-            colorClass="bg-danger/10 text-danger ring-danger/30"
+            icon={<Ban />}
+            tone="danger"
           />
-        </div>
+        </StatGrid>
 
         {/* Sorting Filter */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-start gap-4 sm:gap-8 mb-4">
-          <button
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+          <Button
+            variant="primary"
+            icon={<Plus className="h-4 w-4" />}
             onClick={() => setIsModalOpen(true)}
-            className="px-4 py-2.5 bg-primary hover:bg-primary-dark text-white rounded-lg flex items-center gap-2 transition-all transform hover:scale-105 focus:ring-2 focus:ring-primary-light focus:outline-none"
           >
-            <Plus className="w-4 h-4" />
             New Leave Request
-          </button>
-          <div className="relative">
-            <SortAsc className="absolute left-3 top-2.5 h-5 w-5 text-light-text dark:text-dark-text opacity-70" />
+          </Button>
+          <div className="relative sm:w-44">
+            <SortAsc className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <select
+              aria-label="Sort leave requests"
               value={sortOption}
               onChange={e => setSortOption(e.target.value)}
-              className="pl-9 pr-4 py-2 bg-light-bg dark:bg-dark-bg rounded-lg ring-1 ring-light-border dark:ring-dark-border focus:ring-2 focus:ring-primary text-sm text-light-text dark:text-dark-text"
+              className="min-h-[38px] w-full rounded-ctl border border-light-border bg-white pl-9 pr-3 text-[13.5px] text-light-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
             >
               <option value="latest">Latest</option>
               <option value="oldest">Oldest</option>
@@ -410,34 +392,35 @@ const Leaves = () => {
         </div>
 
         {/* Leave Requests List */}
-        <div className="bg-light-card dark:bg-dark-card rounded-2xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border">
-          <h2 className="text-xl font-semibold text-light-text dark:text-dark-text mb-6">
-            Recent Requests
-          </h2>
-          <div className="space-y-4">
-            {sortedRequests.map(request => {
-              const statusConfig = getStatusConfig(request.status);
-              return (
+        <Card>
+          <Card.Header title="Recent Requests" />
+          {sortedRequests.length === 0 ? (
+            <EmptyState
+              icon={<FileText />}
+              title="No leave requests yet"
+              description="Submit a new leave request to see it here."
+            />
+          ) : (
+            <div className="space-y-3">
+              {sortedRequests.map(request => (
                 <div
                   key={request._id}
-                  className="bg-light-bg dark:bg-dark-bg rounded-xl p-6 ring-1 ring-light-border dark:ring-dark-border hover:bg-light-card dark:hover:bg-dark-card transition-all"
+                  className="rounded-ctl border border-light-border bg-slate-50/60 p-4 transition-colors hover:border-primary/30 hover:bg-slate-50 dark:border-dark-border dark:bg-white/[0.03] dark:hover:bg-white/[0.05]"
                 >
-                  <div className="flex flex-col md:flex-row gap-4">
-                    <div className="flex-grow space-y-4">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <div
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ring-1 ${statusConfig.color}`}
-                        >
-                          {statusConfig.icon}
-                          <span className="capitalize">{request.status}</span>
-                        </div>
+                  <div className="flex flex-col gap-3 md:flex-row md:justify-between">
+                    <div className="min-w-0 space-y-2.5">
+                      <Pill tone={statusTone(request.status)} dot>
+                        <span className="inline-flex items-center gap-1.5 capitalize">
+                          {statusIcon(request.status)}
+                          {request.status}
+                        </span>
+                      </Pill>
+                      <div className="flex items-center gap-2 text-[13.5px]">
+                        <FileText className="h-4 w-4 shrink-0 text-gray-400" />
+                        <span className="break-words">{request.reason}</span>
                       </div>
-                      <div className="flex items-center gap-2 text-light-text dark:text-dark-text">
-                        <FileText className="w-4 h-4" />
-                        <span>{request.reason}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-light-text dark:text-dark-text opacity-70 text-sm">
-                        <CalendarDays className="w-4 h-4" />
+                      <div className="flex items-center gap-2 text-[13px] text-gray-500 dark:text-gray-400">
+                        <CalendarDays className="h-4 w-4 shrink-0" />
                         <span>
                           {new Date(request.startDate).toLocaleDateString('en-GB', {
                             weekday: 'short',
@@ -455,236 +438,215 @@ const Leaves = () => {
                         </span>
                       </div>
                     </div>
-                    <div className="flex items-center text-sm text-light-text dark:text-dark-text opacity-70">
-                      <Calendar className="w-4 h-4 mr-2" />
+                    <div className="flex shrink-0 items-center text-[13px] text-gray-500 dark:text-gray-400">
+                      <Calendar className="mr-2 h-4 w-4" />
                       Submitted on {new Date(request.createdAt).toLocaleDateString('en-GB')}
                     </div>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        </div>
+              ))}
+            </div>
+          )}
+        </Card>
       </div>
 
       {/* Modal */}
-      {isModalOpen && (
-        <div className="admin-overlay fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-light-card dark:bg-dark-card rounded-2xl w-full max-w-md ring-1 ring-light-border dark:ring-dark-border shadow-card flex flex-col max-h-[90vh]">
-            <div className="flex shrink-0 items-center gap-3 px-4 pt-6 pb-4 sm:px-8 sm:pt-8">
-              <div className="bg-primary/10 p-2 rounded-lg">
-                <CalendarDays className="w-6 h-6 text-primary" />
-              </div>
-              <h2 className="text-xl font-bold text-light-text dark:text-dark-text">
-                New Leave Request
-              </h2>
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title="New Leave Request"
+        size="lg"
+      >
+        <form onSubmit={handleNewRequest} className="space-y-4">
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-light-text dark:text-dark-text">
+                Leave Type
+              </label>
+              <select
+                value={requestMode}
+                onChange={e => setRequestMode(e.target.value)}
+                className="w-full px-4 py-2.5 bg-light-bg dark:bg-dark-bg rounded-ctl ring-1 ring-light-border dark:ring-dark-border focus:ring-2 focus:ring-primary text-light-text dark:text-dark-text"
+                required
+              >
+                {assignedTemplates.length > 0 && <option value="template">Template Leave</option>}
+                <option value="special">Special Document Leave</option>
+                <option value="other">Other Leave</option>
+              </select>
             </div>
-            <form onSubmit={handleNewRequest} className="flex flex-col flex-1 min-h-0">
-              <div className="flex-1 space-y-6 overflow-y-auto px-4 pb-2 sm:px-8">
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-light-text dark:text-dark-text">
-                    Leave Type
-                  </label>
+
+            {requestMode === 'template' && assignedTemplates.length > 0 && (
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-light-text dark:text-dark-text">
+                  Select Template
+                </label>
+                <select
+                  value={newRequest.templateId}
+                  onChange={e => setNewRequest({ ...newRequest, templateId: e.target.value })}
+                  className="w-full px-4 py-2.5 bg-light-bg dark:bg-dark-bg rounded-ctl ring-1 ring-light-border dark:ring-dark-border focus:ring-2 focus:ring-primary text-light-text dark:text-dark-text"
+                  required
+                >
+                  {assignedTemplates.map(item => (
+                    <option key={item.template._id} value={item.template._id}>
+                      {item.template.name} (Remaining: {item.balance.remaining})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {requestMode === 'template' &&
+              selectedTemplateItem?.template?.policyType === 'medical_emergency' && (
+                <label className="block text-sm font-medium text-light-text dark:text-dark-text">
+                  Medical or emergency leave
                   <select
-                    value={requestMode}
-                    onChange={e => setRequestMode(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-light-bg dark:bg-dark-bg rounded-lg ring-1 ring-light-border dark:ring-dark-border focus:ring-2 focus:ring-primary text-light-text dark:text-dark-text"
+                    value={newRequest.leaveCategory}
+                    onChange={event =>
+                      setNewRequest({ ...newRequest, leaveCategory: event.target.value })
+                    }
+                    className="mt-2 w-full rounded-ctl bg-light-bg px-4 py-2.5 ring-1 ring-light-border dark:bg-dark-bg dark:ring-dark-border"
                     required
                   >
-                    {assignedTemplates.length > 0 && (
-                      <option value="template">Template Leave</option>
-                    )}
-                    <option value="special">Special Document Leave</option>
-                    <option value="other">Other Leave</option>
+                    <option value="medical_leave">Medical</option>
+                    <option value="emergency_leave">Emergency</option>
+                    <option value="sick_leave">Sick</option>
                   </select>
-                </div>
+                </label>
+              )}
 
-                {requestMode === 'template' && assignedTemplates.length > 0 && (
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium text-light-text dark:text-dark-text">
-                      Select Template
-                    </label>
-                    <select
-                      value={newRequest.templateId}
-                      onChange={e => setNewRequest({ ...newRequest, templateId: e.target.value })}
-                      className="w-full px-4 py-2.5 bg-light-bg dark:bg-dark-bg rounded-lg ring-1 ring-light-border dark:ring-dark-border focus:ring-2 focus:ring-primary text-light-text dark:text-dark-text"
-                      required
-                    >
-                      {assignedTemplates.map(item => (
-                        <option key={item.template._id} value={item.template._id}>
-                          {item.template.name} (Remaining: {item.balance.remaining})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-light-text dark:text-dark-text">
+                Start Date
+              </label>
+              <input
+                type="date"
+                value={newRequest.startDate}
+                onChange={e => setNewRequest({ ...newRequest, startDate: e.target.value })}
+                className="w-full px-4 py-2.5 bg-light-bg dark:bg-dark-bg rounded-ctl ring-1 ring-light-border dark:ring-dark-border focus:ring-2 focus:ring-primary text-light-text dark:text-dark-text"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-light-text dark:text-dark-text">
+                End Date
+              </label>
+              <input
+                type="date"
+                value={newRequest.endDate}
+                onChange={e => setNewRequest({ ...newRequest, endDate: e.target.value })}
+                className="w-full px-4 py-2.5 bg-light-bg dark:bg-dark-bg rounded-ctl ring-1 ring-light-border dark:ring-dark-border focus:ring-2 focus:ring-primary text-light-text dark:text-dark-text"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-light-text dark:text-dark-text">
+                Reason
+              </label>
+              <textarea
+                value={newRequest.reason}
+                onChange={e => setNewRequest({ ...newRequest, reason: e.target.value })}
+                className="w-full px-4 py-3 bg-light-bg dark:bg-dark-bg rounded-ctl ring-1 ring-light-border dark:ring-dark-border focus:ring-2 focus:ring-primary text-light-text dark:text-dark-text h-32 resize-none"
+                placeholder="Please provide a detailed reason for your leave request..."
+                required
+              />
+            </div>
 
-                {requestMode === 'template' &&
-                  selectedTemplateItem?.template?.policyType === 'medical_emergency' && (
-                    <label className="block text-sm font-medium text-light-text dark:text-dark-text">
-                      Medical or emergency leave
-                      <select
-                        value={newRequest.leaveCategory}
-                        onChange={event =>
-                          setNewRequest({ ...newRequest, leaveCategory: event.target.value })
-                        }
-                        className="mt-2 w-full rounded-lg bg-light-bg px-4 py-2.5 ring-1 ring-light-border dark:bg-dark-bg dark:ring-dark-border"
-                        required
-                      >
-                        <option value="medical_leave">Medical</option>
-                        <option value="emergency_leave">Emergency</option>
-                        <option value="sick_leave">Sick</option>
-                      </select>
-                    </label>
-                  )}
-
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-light-text dark:text-dark-text">
-                    Start Date
-                  </label>
-                  <input
-                    type="date"
-                    value={newRequest.startDate}
-                    onChange={e => setNewRequest({ ...newRequest, startDate: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-light-bg dark:bg-dark-bg rounded-lg ring-1 ring-light-border dark:ring-dark-border focus:ring-2 focus:ring-primary text-light-text dark:text-dark-text"
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-light-text dark:text-dark-text">
-                    End Date
-                  </label>
-                  <input
-                    type="date"
-                    value={newRequest.endDate}
-                    onChange={e => setNewRequest({ ...newRequest, endDate: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-light-bg dark:bg-dark-bg rounded-lg ring-1 ring-light-border dark:ring-dark-border focus:ring-2 focus:ring-primary text-light-text dark:text-dark-text"
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="block text-sm font-medium text-light-text dark:text-dark-text">
-                    Reason
-                  </label>
-                  <textarea
-                    value={newRequest.reason}
-                    onChange={e => setNewRequest({ ...newRequest, reason: e.target.value })}
-                    className="w-full px-4 py-3 bg-light-bg dark:bg-dark-bg rounded-lg ring-1 ring-light-border dark:ring-dark-border focus:ring-2 focus:ring-primary text-light-text dark:text-dark-text h-32 resize-none"
-                    placeholder="Please provide a detailed reason for your leave request..."
-                    required
-                  />
-                </div>
-
-                {requestMode === 'special' && (
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium text-light-text dark:text-dark-text">
-                      Special Leave Category
-                    </label>
-                    <select
-                      value={newRequest.leaveCategory}
-                      onChange={e =>
-                        setNewRequest({ ...newRequest, leaveCategory: e.target.value })
-                      }
-                      className="w-full px-4 py-2.5 bg-light-bg dark:bg-dark-bg rounded-lg ring-1 ring-light-border dark:ring-dark-border focus:ring-2 focus:ring-primary text-light-text dark:text-dark-text"
-                      required
-                    >
-                      <option value="casual_leave">Casual Leave</option>
-                      <option value="paid_leave">Paid Leave</option>
-                      <option value="sick_leave">Sick Leave</option>
-                      <option value="medical_leave">Medical Leave</option>
-                      <option value="bed_rest">Bed Rest</option>
-                      <option value="paternity_leave">Paternity Leave</option>
-                      <option value="maternity_leave">Maternity Leave</option>
-                      <option value="emergency_leave">Emergency Leave</option>
-                      <option value="other">Other</option>
-                    </select>
-                  </div>
-                )}
-
-                {showDocumentUpload && (
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium text-light-text dark:text-dark-text">
-                      Supporting Document {isDocumentRequired ? '(Required)' : '(Optional)'}
-                    </label>
-                    <input
-                      type="file"
-                      accept="image/*,.pdf"
-                      onChange={handleDocumentChange}
-                      className="w-full px-4 py-2.5 bg-light-bg dark:bg-dark-bg rounded-lg ring-1 ring-light-border dark:ring-dark-border text-light-text dark:text-dark-text"
-                      required={isDocumentRequired}
-                    />
-                    <p className="text-xs text-light-text dark:text-dark-text opacity-70">
-                      Accepted: image or PDF. The file is attached to the request for admin review.
-                    </p>
-                    {documentUploading && (
-                      <p className="text-xs text-primary">Reading document...</p>
-                    )}
-                    {newRequest.documentName && (
-                      <p className="text-xs text-success">Uploaded: {newRequest.documentName}</p>
-                    )}
-                  </div>
-                )}
-
-                {requestMode === 'template' &&
-                  (() => {
-                    const selectedItem = assignedTemplates.find(
-                      t => t.template._id === newRequest.templateId
-                    );
-                    if (selectedItem) {
-                      return (
-                        <div className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-light-text dark:text-dark-text space-y-1">
-                          <p>
-                            This request will use your assigned template{' '}
-                            <span className="font-semibold">{selectedItem.template.name}</span>. It
-                            will auto-approve when the policy allows and within available balance.
-                          </p>
-                          {selectedItem.template.requiresDocument && (
-                            <p className="text-xs text-warning font-semibold flex items-center gap-1 mt-1">
-                              ⚠️ This template requires a supporting document.
-                            </p>
-                          )}
-                          {selectedItem.balance?.carryForwardDays !== undefined && (
-                            <p className="text-xs opacity-80 mt-1">
-                              Carry-forward available this period:{' '}
-                              {selectedItem.balance.carryForwardDays || 0}. Extra unused leaves
-                              beyond limit: {selectedItem.balance.encashmentDays || 0}.
-                            </p>
-                          )}
-                        </div>
-                      );
-                    }
-                    return null;
-                  })()}
-              </div>
-              <div className="flex shrink-0 flex-wrap justify-end gap-3 px-4 py-4 border-t border-light-border dark:border-dark-border sm:flex-nowrap sm:px-8">
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex-1 px-4 py-2.5 bg-primary hover:bg-primary-dark text-white rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+            {requestMode === 'special' && (
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-light-text dark:text-dark-text">
+                  Special Leave Category
+                </label>
+                <select
+                  value={newRequest.leaveCategory}
+                  onChange={e => setNewRequest({ ...newRequest, leaveCategory: e.target.value })}
+                  className="w-full px-4 py-2.5 bg-light-bg dark:bg-dark-bg rounded-ctl ring-1 ring-light-border dark:ring-dark-border focus:ring-2 focus:ring-primary text-light-text dark:text-dark-text"
+                  required
                 >
-                  {loading ? 'Submitting...' : 'Submit Request'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="flex-1 px-4 py-2.5 bg-light-bg dark:bg-dark-bg hover:bg-light-card dark:hover:bg-dark-card text-light-text dark:text-dark-text rounded-lg transition-colors"
-                >
-                  Cancel
-                </button>
+                  <option value="casual_leave">Casual Leave</option>
+                  <option value="paid_leave">Paid Leave</option>
+                  <option value="sick_leave">Sick Leave</option>
+                  <option value="medical_leave">Medical Leave</option>
+                  <option value="bed_rest">Bed Rest</option>
+                  <option value="paternity_leave">Paternity Leave</option>
+                  <option value="maternity_leave">Maternity Leave</option>
+                  <option value="emergency_leave">Emergency Leave</option>
+                  <option value="other">Other</option>
+                </select>
               </div>
-            </form>
+            )}
+
+            {showDocumentUpload && (
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-light-text dark:text-dark-text">
+                  Supporting Document {isDocumentRequired ? '(Required)' : '(Optional)'}
+                </label>
+                <input
+                  type="file"
+                  accept="image/*,.pdf"
+                  onChange={handleDocumentChange}
+                  className="w-full px-4 py-2.5 bg-light-bg dark:bg-dark-bg rounded-ctl ring-1 ring-light-border dark:ring-dark-border text-light-text dark:text-dark-text"
+                  required={isDocumentRequired}
+                />
+                <p className="text-xs text-light-text dark:text-dark-text opacity-70">
+                  Accepted: image or PDF. The file is attached to the request for admin review.
+                </p>
+                {documentUploading && <p className="text-xs text-primary">Reading document...</p>}
+                {newRequest.documentName && (
+                  <p className="text-xs text-success">Uploaded: {newRequest.documentName}</p>
+                )}
+              </div>
+            )}
+
+            {requestMode === 'template' &&
+              (() => {
+                const selectedItem = assignedTemplates.find(
+                  t => t.template._id === newRequest.templateId
+                );
+                if (selectedItem) {
+                  return (
+                    <div className="rounded-ctl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-light-text dark:text-dark-text space-y-1">
+                      <p>
+                        This request will use your assigned template{' '}
+                        <span className="font-semibold">{selectedItem.template.name}</span>. It will
+                        auto-approve when the policy allows and within available balance.
+                      </p>
+                      {selectedItem.template.requiresDocument && (
+                        <p className="text-xs text-warning font-semibold flex items-center gap-1 mt-1">
+                          ⚠️ This template requires a supporting document.
+                        </p>
+                      )}
+                      {selectedItem.balance?.carryForwardDays !== undefined && (
+                        <p className="text-xs opacity-80 mt-1">
+                          Carry-forward available this period:{' '}
+                          {selectedItem.balance.carryForwardDays || 0}. Extra unused leaves beyond
+                          limit: {selectedItem.balance.encashmentDays || 0}.
+                        </p>
+                      )}
+                    </div>
+                  );
+                }
+                return null;
+              })()}
           </div>
-        </div>
-      )}
-
-      <ToastContainer
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        closeOnClick={true}
-        autoClose={1000}
-      />
+          <div className="flex flex-wrap justify-end gap-3 border-t border-light-border pt-4 dark:border-dark-border">
+            <Button
+              type="submit"
+              variant="primary"
+              loading={loading}
+              className="flex-1 sm:flex-none"
+            >
+              {loading ? 'Submitting…' : 'Submit Request'}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => setIsModalOpen(false)}
+              className="flex-1 sm:flex-none"
+            >
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

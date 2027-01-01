@@ -63,7 +63,7 @@ export default function AttendanceAudit({ attendanceId }) {
         </p>
       )}
       {data?.events.map(event => (
-        <article key={event._id} className="rounded-lg border p-3 text-sm">
+        <article key={event._id} className="rounded-ctl border p-3 text-sm">
           <p className="font-semibold">
             {event.action.replaceAll('_', ' ')} · {format(event.at)}
           </p>

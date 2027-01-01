@@ -69,7 +69,7 @@ const AbsentDayDeduction = ({ employeeId, onDataFetched, month, year }) => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64 bg-light-card  dark:bg-dark-card  rounded-2xl border border-light-border dark:border-dark-border">
+      <div className="flex items-center justify-center h-64 bg-light-card  dark:bg-dark-card  rounded-card border border-light-border dark:border-dark-border">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="w-10 h-10 text-primary animate-spin" />
           <p className="text-light-text dark:text-dark-text opacity-70 font-medium">
@@ -86,7 +86,7 @@ const AbsentDayDeduction = ({ employeeId, onDataFetched, month, year }) => {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <div className="bg-danger/10 p-3 rounded-xl">
+          <div className="bg-danger/10 p-3 rounded-card">
             <XCircle className="w-6 h-6 text-danger" />
           </div>
           <div>
@@ -101,9 +101,9 @@ const AbsentDayDeduction = ({ employeeId, onDataFetched, month, year }) => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-light-card  dark:bg-dark-card  p-6 rounded-2xl border border-light-border dark:border-dark-border hover:border-primary/50 transition-all duration-300">
+        <div className="bg-light-card  dark:bg-dark-card  p-6 rounded-card border border-light-border dark:border-dark-border hover:border-primary/50 transition-all duration-300">
           <div className="flex items-center gap-3 mb-3">
-            <div className="bg-primary/10 p-2 rounded-lg">
+            <div className="bg-primary/10 p-2 rounded-ctl">
               <ClipboardList className="w-5 h-5 text-primary" />
             </div>
             <span className="text-light-text dark:text-dark-text opacity-70 font-medium">
@@ -115,9 +115,9 @@ const AbsentDayDeduction = ({ employeeId, onDataFetched, month, year }) => {
           </p>
         </div>
 
-        <div className="bg-light-card  dark:bg-dark-card  p-6 rounded-2xl border border-light-border dark:border-dark-border hover:border-warning/50 transition-all duration-300">
+        <div className="bg-light-card  dark:bg-dark-card  p-6 rounded-card border border-light-border dark:border-dark-border hover:border-warning/50 transition-all duration-300">
           <div className="flex items-center gap-3 mb-3">
-            <div className="bg-warning/10 p-2 rounded-lg">
+            <div className="bg-warning/10 p-2 rounded-ctl">
               <DollarSign className="w-5 h-5 text-warning" />
             </div>
             <span className="text-light-text dark:text-dark-text opacity-70 font-medium">
@@ -129,9 +129,9 @@ const AbsentDayDeduction = ({ employeeId, onDataFetched, month, year }) => {
           </p>
         </div>
 
-        <div className="bg-light-card  dark:bg-dark-card  p-6 rounded-2xl border border-light-border dark:border-dark-border hover:border-danger/50 transition-all duration-300">
+        <div className="bg-light-card  dark:bg-dark-card  p-6 rounded-card border border-light-border dark:border-dark-border hover:border-danger/50 transition-all duration-300">
           <div className="flex items-center gap-3 mb-3">
-            <div className="bg-danger/10 p-2 rounded-lg">
+            <div className="bg-danger/10 p-2 rounded-ctl">
               <AlertCircle className="w-5 h-5 text-danger" />
             </div>
             <span className="text-light-text dark:text-dark-text opacity-70 font-medium">
@@ -144,7 +144,7 @@ const AbsentDayDeduction = ({ employeeId, onDataFetched, month, year }) => {
         </div>
       </div>
 
-      <div className="bg-light-card  dark:bg-dark-card  rounded-2xl p-6 border border-light-border dark:border-dark-border">
+      <div className="bg-light-card  dark:bg-dark-card  rounded-card p-6 border border-light-border dark:border-dark-border">
         <div className="flex items-center gap-3 mb-6">
           <Calendar className="w-5 h-5 text-primary" />
           <h3 className="text-lg font-semibold text-light-text dark:text-dark-text">
@@ -157,7 +157,7 @@ const AbsentDayDeduction = ({ employeeId, onDataFetched, month, year }) => {
             {absentData.absentDates.map((entry, index) => (
               <div
                 key={index}
-                className="flex items-center gap-3 bg-light-card/50 dark:bg-dark-card/50 px-4 py-3 rounded-xl hover:bg-light-card/70 dark:hover:bg-dark-card/70 transition-all duration-200 border border-light-border dark:border-dark-border hover:border-primary/50"
+                className="flex items-center gap-3 bg-light-card/50 dark:bg-dark-card/50 px-4 py-3 rounded-card hover:bg-light-card/70 dark:hover:bg-dark-card/70 transition-all duration-200 border border-light-border dark:border-dark-border hover:border-primary/50"
               >
                 <CalendarDays className="w-4 h-4 text-primary" />
                 <span className="text-light-text dark:text-dark-text font-medium">
@@ -167,7 +167,7 @@ const AbsentDayDeduction = ({ employeeId, onDataFetched, month, year }) => {
             ))}
           </div>
         ) : (
-          <div className="text-center py-12 bg-light-card/20 dark:bg-dark-card/20 rounded-xl border border-light-border  dark:border-dark-border ">
+          <div className="text-center py-12 bg-light-card/20 dark:bg-dark-card/20 rounded-card border border-light-border  dark:border-dark-border ">
             <Calendar className="w-16 h-16 text-light-text dark:text-dark-text opacity-70 mx-auto mb-4" />
             <p className="text-light-text dark:text-dark-text opacity-70 font-medium">
               No absences recorded for {months[month - 1]} {year}

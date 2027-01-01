@@ -1,3 +1,4 @@
+import AppToaster from '../components/ui/AppToaster';
 import AppRouter from '../routes/router';
 
 const Layout = () => {
@@ -6,6 +7,7 @@ const Layout = () => {
       <main>
         <AppRouter />
       </main>
+      <AppToaster />
     </>
   );
 };

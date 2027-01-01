@@ -15,6 +15,15 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import Header from '../../../../components/pageHeader';
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageTabs,
+  Pill,
+} from '../../../../components/ui';
 import useEnsureUrlDefaults from '../../../../hooks/useEnsureUrlDefaults';
 import useUrlState from '../../../../hooks/useUrlState';
 
@@ -39,7 +48,7 @@ async function loadGroup(status, signal) {
 export function EmployeeCard({ employee, past }) {
   const url = `/admin/dashboard/employees/${employee._id}${past ? '?past=1' : ''}`;
   return (
-    <article className="flex min-w-0 flex-col rounded-xl border border-light-border bg-light-card p-4 text-light-text transition-colors hover:border-primary/50 dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
+    <article className="flex min-w-0 flex-col rounded-card border border-light-border bg-light-card p-4 text-light-text shadow-card transition-colors hover:border-primary/50 dark:border-dark-border dark:bg-dark-card dark:text-dark-text">
       <div className="flex min-w-0 items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
           <UserRound className="h-5 w-5" aria-hidden="true" />
@@ -51,15 +60,13 @@ export function EmployeeCard({ employee, past }) {
           >
             {employee.name || 'Unnamed employee'}
           </Link>
-          <p className="truncate text-sm text-light-text/65 dark:text-dark-text/65">
+          <p className="truncate text-sm text-gray-500 dark:text-gray-400">
             {employee.designation || 'Designation not set'}
           </p>
         </div>
-        <span
-          className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${past ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success'}`}
-        >
+        <Pill tone={past ? 'warning' : 'success'} dot>
           {past ? 'Past' : 'Current'}
-        </span>
+        </Pill>
       </div>
       <dl className="mt-4 grid min-w-0 gap-2 border-t border-light-border pt-3 text-sm dark:border-dark-border">
         {[
@@ -78,13 +85,13 @@ export function EmployeeCard({ employee, past }) {
         ))}
       </dl>
       {past && employee.relievedDate && (
-        <p className="mt-3 text-xs text-light-text/65 dark:text-dark-text/65">
+        <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
           Relieved {new Date(employee.relievedDate).toLocaleDateString('en-IN')}
         </p>
       )}
       <Link
         to={url}
-        className="mt-4 inline-flex min-h-11 items-center justify-between rounded-lg border border-light-border px-3 text-sm font-medium text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary dark:border-dark-border"
+        className="mt-4 inline-flex min-h-11 items-center justify-between rounded-ctl border border-light-border px-3 text-sm font-medium text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary dark:border-dark-border"
       >
         View profile <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </Link>
@@ -110,20 +117,18 @@ const employeeMatches = (employee, query, department) =>
 function EmployeeDirectoryResults({ employees, filtered, loading, error, tab, retry }) {
   if (error)
     return (
-      <div role="alert" className="rounded-xl border border-danger/30 bg-danger/5 p-5 text-danger">
-        {error}{' '}
-        <button type="button" onClick={retry} className="ml-2 underline">
-          Try again
-        </button>
+      <div className="rounded-card border border-light-border bg-light-card dark:border-dark-border dark:bg-dark-card">
+        <ErrorState
+          title="Could not load employees"
+          description={error}
+          action={<Button onClick={retry}>Try again</Button>}
+        />
       </div>
     );
   if (loading)
     return (
-      <div
-        role="status"
-        className="rounded-xl border border-light-border bg-light-card p-10 text-center dark:border-dark-border dark:bg-dark-card"
-      >
-        Loading employee profiles…
+      <div className="rounded-card border border-light-border bg-light-card dark:border-dark-border dark:bg-dark-card">
+        <LoadingState label="Loading employee profiles…" />
       </div>
     );
   if (filtered.length)
@@ -135,18 +140,20 @@ function EmployeeDirectoryResults({ employees, filtered, loading, error, tab, re
       </div>
     );
   return (
-    <div className="rounded-xl border border-light-border bg-light-card p-10 text-center dark:border-dark-border dark:bg-dark-card">
-      <Users className="mx-auto h-7 w-7 text-primary/60" />
-      <p className="mt-3 font-medium text-light-text dark:text-dark-text">
-        {employees.length
-          ? 'No employees match these filters'
-          : `No ${tab === 'active' ? 'current' : 'past'} employees`}
-      </p>
-      <p className="mt-1 text-sm text-light-text/65 dark:text-dark-text/65">
-        {employees.length
-          ? 'Try another search or department.'
-          : 'Employees will appear here when available.'}
-      </p>
+    <div className="rounded-card border border-light-border bg-light-card dark:border-dark-border dark:bg-dark-card">
+      <EmptyState
+        icon={<Users />}
+        title={
+          employees.length
+            ? 'No employees match these filters'
+            : `No ${tab === 'active' ? 'current' : 'past'} employees`
+        }
+        description={
+          employees.length
+            ? 'Try another search or department.'
+            : 'Employees will appear here when available.'
+        }
+      />
     </div>
   );
 }
@@ -201,53 +208,46 @@ export default function AdminManageEmployees() {
     });
 
   return (
-    <main className="min-h-screen bg-light-bg px-4 py-4 dark:bg-dark-bg sm:px-6 sm:py-6 lg:ml-16">
+    <div className="min-h-screen">
       <div className="mx-auto max-w-7xl space-y-5">
         <Header
           title="Employees"
           description="Find and manage employee profiles."
-          icon={<Users className="h-8 w-8 text-primary" />}
+          icon={<Users className="h-8 w-8 text-primary dark:text-primary-light" />}
         />
-        <div className="overflow-hidden rounded-xl border border-light-border bg-light-card dark:border-dark-border dark:bg-dark-card">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-border p-4 dark:border-dark-border">
-            <div
-              role="tablist"
-              aria-label="Employee status"
-              className="flex gap-1 rounded-lg bg-light-bg p-1 dark:bg-dark-bg"
-            >
-              {[
-                ['active', 'Current'],
-                ['past', 'Past'],
-              ].map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === value}
-                  onClick={() => setTab(value)}
-                  className={`min-h-10 rounded-md px-4 text-sm font-medium ${tab === value ? 'bg-primary text-white' : 'text-light-text/70 hover:bg-primary/10 dark:text-dark-text/70'}`}
-                >
-                  {label} <span className="ml-1 opacity-75">{groups[value].length}</span>
-                </button>
-              ))}
-            </div>
-            <Link
-              to="/admin/dashboard/employees/add"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-dark"
-            >
-              <Plus className="h-4 w-4" /> Add employee
-            </Link>
+        <Card pad={false}>
+          <Card.Header
+            title="Directory"
+            action={
+              <Link
+                to="/admin/dashboard/employees/add"
+                className="inline-flex min-h-11 items-center gap-2 rounded-ctl bg-primary px-4 text-sm font-semibold text-white shadow-brand transition-colors hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <Plus className="h-4 w-4" /> Add employee
+              </Link>
+            }
+          />
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-border px-4 pb-4 dark:border-dark-border">
+            <PageTabs
+              tabs={[
+                { id: 'active', label: 'Current', count: groups.active.length },
+                { id: 'past', label: 'Past', count: groups.past.length },
+              ]}
+              active={tab}
+              onChange={setTab}
+              ariaLabel="Employee status"
+            />
           </div>
           <div className="flex flex-wrap items-center gap-3 p-4">
             <label className="relative min-w-56 flex-1">
               <span className="sr-only">Search employees</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-light-text/50 dark:text-dark-text/50" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
               <input
                 type="search"
                 value={query}
                 onChange={event => setQuery(event.target.value)}
                 placeholder="Search name, code, email, phone…"
-                className="min-h-11 w-full rounded-lg border border-light-border bg-light-bg pl-10 pr-3 text-sm text-light-text focus:border-primary focus:outline-none dark:border-dark-border dark:bg-dark-bg dark:text-dark-text"
+                className="min-h-11 w-full rounded-ctl border border-light-border bg-light-bg pl-10 pr-3 text-sm text-light-text focus:border-primary focus:outline-none dark:border-dark-border dark:bg-dark-bg dark:text-dark-text"
               />
             </label>
             <label className="sr-only" htmlFor="employee-department">
@@ -257,7 +257,7 @@ export default function AdminManageEmployees() {
               id="employee-department"
               value={department}
               onChange={event => setDepartment(event.target.value)}
-              className="min-h-11 rounded-lg border border-light-border bg-light-bg px-3 text-sm text-light-text dark:border-dark-border dark:bg-dark-bg dark:text-dark-text"
+              className="min-h-11 rounded-ctl border border-light-border bg-light-bg px-3 text-sm text-light-text dark:border-dark-border dark:bg-dark-bg dark:text-dark-text"
             >
               <option value="all">All departments</option>
               {departments.map(value => (
@@ -271,13 +271,13 @@ export default function AdminManageEmployees() {
               onClick={retry}
               aria-label="Refresh employees"
               disabled={loading}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-light-border text-primary disabled:opacity-50 dark:border-dark-border"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-ctl border border-light-border text-primary disabled:opacity-50 dark:border-dark-border"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
           </div>
-        </div>
-        <div className="flex items-center justify-between gap-3 text-sm text-light-text/70 dark:text-dark-text/70">
+        </Card>
+        <div className="flex items-center justify-between gap-3 text-sm text-gray-600 dark:text-gray-300">
           <p>
             {loading
               ? 'Loading employees…'
@@ -302,6 +302,6 @@ export default function AdminManageEmployees() {
           retry={retry}
         />
       </div>
-    </main>
+    </div>
   );
 }

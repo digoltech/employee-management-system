@@ -1,8 +1,9 @@
-import { Loader2, XCircle } from 'lucide-react';
+import { XCircle } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import EmployeeDetails from '../../../../../components/employeeDetails';
+import { Card, EmptyState, LoadingState } from '../../../../../components/ui';
 
 const AbsentEmployees = ({ startDate, endDate }) => {
   const [absentList, setAbsentList] = useState([]);
@@ -55,18 +56,17 @@ const AbsentEmployees = ({ startDate, endDate }) => {
   }, [startDate, endDate]);
 
   return (
-    <div className="bg-light-card dark:bg-dark-card rounded-lg p-6 border border-light-border dark:border-dark-border shadow-lg">
-      <div className="flex items-center gap-4 mb-4">
-        <XCircle className="text-danger w-6 h-6" />
-        <h2 className="text-lg font-semibold text-light-text dark:text-dark-text">
-          Absent Employees
-        </h2>
-      </div>
+    <Card pad={false}>
+      <Card.Header
+        title={
+          <span className="inline-flex items-center gap-2.5">
+            <XCircle className="text-danger h-5 w-5" />
+            Absent Employees
+          </span>
+        }
+      />
       {loading ? (
-        <div className="flex justify-center items-center py-12">
-          <Loader2 className="w-6 h-6 animate-spin text-primary" />
-          <span className="ml-3 text-light-text dark:text-dark-text">Loading...</span>
-        </div>
+        <LoadingState label="Loading…" />
       ) : absentList.length > 0 ? (
         <div className="overflow-x-auto">
           <table className="admin-sticky-columns min-w-full text-left text-light-text dark:text-dark-text">
@@ -90,19 +90,9 @@ const AbsentEmployees = ({ startDate, endDate }) => {
           </table>
         </div>
       ) : (
-        <p className="text-light-text dark:text-dark-text opacity-70">
-          No employees absent for the selected dates.
-        </p>
+        <EmptyState title="No employees absent for the selected dates." />
       )}
-      <ToastContainer
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        closeOnClick={true}
-        autoClose={1000}
-      />
-    </div>
+    </Card>
   );
 };
 

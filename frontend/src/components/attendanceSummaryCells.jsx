@@ -41,7 +41,7 @@ const hasLocation = location =>
 
 function LocationValue({ location, type, label, onOpen }) {
   if (!hasLocation(location))
-    return <span className="text-light-text/60 dark:text-dark-text/60">Not recorded</span>;
+    return <span className="text-gray-500 dark:text-gray-400">Not recorded</span>;
   return (
     <button
       type="button"
@@ -142,15 +142,13 @@ export default function AttendanceSummaryCells({
             sessions.map((session, index) => (
               <div
                 key={`${record._id || 'attendance'}-break-${index}`}
-                className="rounded-lg border border-light-border/70 p-2 text-xs dark:border-dark-border/70"
+                className="rounded-ctl border border-light-border p-2 text-xs dark:border-dark-border"
               >
                 <p className="mb-1 font-semibold">Break {index + 1}</p>
                 <p>Start: {clock(session.startTime)}</p>
                 <p>End: {validTime(session.endTime) ? clock(session.endTime) : 'Pending'}</p>
                 <div className="mt-1">
-                  <span className="text-light-text/60 dark:text-dark-text/60">
-                    Start location:{' '}
-                  </span>
+                  <span className="text-gray-500 dark:text-gray-400">Start location: </span>
                   <LocationValue
                     location={session.startLocation}
                     type="recessStart"
@@ -159,7 +157,7 @@ export default function AttendanceSummaryCells({
                   />
                 </div>
                 <div>
-                  <span className="text-light-text/60 dark:text-dark-text/60">End location: </span>
+                  <span className="text-gray-500 dark:text-gray-400">End location: </span>
                   <LocationValue
                     location={session.endLocation}
                     type="recessEnd"
@@ -170,7 +168,7 @@ export default function AttendanceSummaryCells({
               </div>
             ))
           ) : (
-            <p className="text-xs text-light-text/60 dark:text-dark-text/60">
+            <p className="text-xs text-gray-500 dark:text-gray-400">
               No break start or end recorded
             </p>
           )}
@@ -189,9 +187,7 @@ export default function AttendanceSummaryCells({
             </span>
           </div>
           <div className="text-xs">
-            <span className="block text-light-text/60 dark:text-dark-text/60">
-              Check-out location
-            </span>
+            <span className="block text-gray-500 dark:text-gray-400">Check-out location</span>
             <LocationValue
               location={record.checkOutLocation}
               type="checkOut"
@@ -199,7 +195,7 @@ export default function AttendanceSummaryCells({
               onOpen={onLocationClick}
             />
           </div>
-          <div className="flex items-center gap-2 border-t border-light-border/70 pt-2 text-xs dark:border-dark-border/70">
+          <div className="flex items-center gap-2 border-t border-light-border pt-2 text-xs dark:border-dark-border">
             <Timer className="h-4 w-4 shrink-0 text-primary" />
             <span>
               {hasCheckOut || !hasCheckIn ? 'Total worked' : 'Worked so far'}:{' '}

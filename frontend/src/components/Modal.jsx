@@ -102,23 +102,23 @@ const Modal = ({ isOpen, onClose, title, children, size = 'md' }) => {
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className={`relative z-20 w-full ${sizeClasses[size]} bg-white dark:bg-dark-card rounded-2xl shadow-lg border border-light-border/70 dark:border-dark-border max-h-[90vh] overflow-hidden flex flex-col transform transition-all duration-240 ${visible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-3 scale-95'}`}
+        className={`relative z-20 w-full ${sizeClasses[size]} rounded-card border border-light-border bg-white shadow-pop dark:border-dark-border dark:bg-dark-card max-h-[90vh] overflow-hidden flex flex-col transform transition-all duration-240 ${visible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-3 scale-95'}`}
         style={{ transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)' }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-light-border/70 dark:border-dark-border p-4 sm:p-6 shrink-0">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-light-border p-4 dark:border-dark-border sm:p-5">
           <h2
             id={headingId}
-            className="min-w-0 break-words text-lg font-semibold text-light-text dark:text-dark-text sm:text-xl"
+            className="min-w-0 break-words text-[16.5px] font-semibold tracking-[-0.01em] text-light-text dark:text-dark-text sm:text-lg"
           >
             {title}
           </h2>
           <button
             onClick={onClose}
             aria-label="Close dialog"
-            className="p-1 rounded-lg hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
+            className="-mr-1.5 shrink-0 rounded-ctl p-2 text-gray-400 transition-colors hover:bg-slate-100 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:hover:bg-white/10 dark:hover:text-gray-200"
           >
-            <X className="w-5 h-5 text-light-text/60 dark:text-dark-text/60" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 

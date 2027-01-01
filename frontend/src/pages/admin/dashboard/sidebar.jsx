@@ -14,68 +14,127 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../../../context/authContext';
 
-const AdminSidebar = () => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+const RAIL_STORAGE_KEY = 'ems-rail';
+const isMobileViewport = () => window.matchMedia('(max-width: 1023px)').matches;
 
-  useEffect(() => {
-    const handleToggle = () => setIsSidebarOpen(prev => !prev);
-    window.addEventListener('toggle-sidebar', handleToggle);
-    return () => window.removeEventListener('toggle-sidebar', handleToggle);
-  }, []);
+const readInitialOpen = () => {
+  try {
+    const saved = localStorage.getItem(RAIL_STORAGE_KEY);
+    if (saved === 'open') return true;
+    if (saved === 'closed') return false;
+  } catch {
+    /* Storage unavailable — fall back to viewport default. */
+  }
+  return !isMobileViewport();
+};
+
+const AdminSidebar = () => {
+  const [isSidebarOpen, setIsSidebarOpen] = useState(readInitialOpen);
   const [openSections, setOpenSections] = useState({ reports: false });
   const [hoveredSection, setHoveredSection] = useState(null);
   const [hoverSuppressedSection, setHoverSuppressedSection] = useState(null);
   const navigate = useNavigate();
   const location = useLocation();
   const { logout } = useAuth();
+  const railRef = useRef(null);
+  const wasMobileDrawer = useRef(false);
 
   const isReportsRoute = location.pathname.startsWith('/admin/dashboard/reports');
   const reportsTab = new URLSearchParams(location.search).get('tab') || 'attendance';
 
+  // Reflect the rail state on <html> so workspace.css can dock/hide the rail
+  // and offset the content. useLayoutEffect keeps it in sync before paint.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.rail = isSidebarOpen ? 'open' : 'closed';
+    try {
+      localStorage.setItem(RAIL_STORAGE_KEY, isSidebarOpen ? 'open' : 'closed');
+    } catch {
+      /* Preference still applies for this session. */
+    }
+  }, [isSidebarOpen]);
+
+  // Lock body scroll while the mobile drawer is open.
+  useEffect(() => {
+    if (!isSidebarOpen || !isMobileViewport()) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [isSidebarOpen]);
+
+  useEffect(() => {
+    const handleToggle = () => setIsSidebarOpen(prev => !prev);
+    window.addEventListener('toggle-sidebar', handleToggle);
+    return () => window.removeEventListener('toggle-sidebar', handleToggle);
+  }, []);
+
+  // Escape closes the drawer on small screens (desktop rail stays put —
+  // it is dismissed with the header toggle so stray Esc never hides nav).
+  useEffect(() => {
+    if (!isSidebarOpen) return undefined;
+    const handleKey = event => {
+      if (event.key === 'Escape' && isMobileViewport()) setIsSidebarOpen(false);
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  }, [isSidebarOpen]);
+
+  // When the mobile drawer opens, move focus into the rail.
+  useEffect(() => {
+    if (isSidebarOpen && isMobileViewport()) {
+      wasMobileDrawer.current = true;
+      const frame = requestAnimationFrame(() => railRef.current?.focus());
+      return () => cancelAnimationFrame(frame);
+    }
+    if (!isSidebarOpen && wasMobileDrawer.current) wasMobileDrawer.current = false;
+    return undefined;
+  }, [isSidebarOpen]);
+
   const menuItems = [
     {
       name: 'Home',
-      icon: <HomeIcon className="w-5 h-5" />,
+      icon: <HomeIcon />,
       path: '/admin/dashboard/home',
     },
     {
       name: 'Attendance',
-      icon: <BarChart2 className="w-5 h-5" />,
+      icon: <BarChart2 />,
       path: '/admin/dashboard/attendance',
     },
     {
       name: 'Manage Employees',
-      icon: <Users className="w-5 h-5" />,
+      icon: <Users />,
       path: '/admin/dashboard/employees',
     },
     {
       name: 'Payroll Management',
-      icon: <BadgeDollarSign className="w-5 h-5" />,
+      icon: <BadgeDollarSign />,
       path: '/admin/dashboard/salaries',
     },
     {
       name: 'Leave Management',
-      icon: <FileText className="w-5 h-5" />,
+      icon: <FileText />,
       path: '/admin/dashboard/leaves',
     },
     {
       name: 'Tasks',
-      icon: <ClipboardList className="w-5 h-5" />,
+      icon: <ClipboardList />,
       path: '/admin/dashboard/tasks',
     },
     {
       name: 'Manage Holidays',
-      icon: <CalendarFold className="w-5 h-5" />,
+      icon: <CalendarFold />,
       path: '/admin/dashboard/holidays',
     },
     {
       name: 'Reports',
-      icon: <FileText className="w-5 h-5" />,
+      icon: <FileText />,
       path: '/admin/dashboard/reports?tab=attendance',
       key: 'reports',
       children: [
@@ -86,7 +145,7 @@ const AdminSidebar = () => {
     },
     {
       name: 'Settings',
-      icon: <Settings className="w-5 h-5" />,
+      icon: <Settings />,
       path: '/admin/dashboard/settings',
     },
   ];
@@ -96,8 +155,10 @@ const AdminSidebar = () => {
     navigate('/login');
   };
 
-  const toggleSidebar = () => {
-    setIsSidebarOpen(prev => !prev);
+  const closeRail = () => setIsSidebarOpen(false);
+  // Navigating closes the mobile drawer but leaves the desktop rail docked.
+  const closeDrawerOnNavigate = () => {
+    if (isMobileViewport()) setIsSidebarOpen(false);
   };
 
   const toggleSection = (key, isVisible) => {
@@ -117,12 +178,15 @@ const AdminSidebar = () => {
     <>
       {isSidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/30 backdrop-blur-sm z-40 lg:hidden"
-          onClick={toggleSidebar}
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] lg:hidden"
+          onClick={closeRail}
           aria-hidden="true"
         />
       )}
       <aside
+        ref={railRef}
+        id="workspace-rail"
+        tabIndex={-1}
         className={`admin-rail ${isSidebarOpen ? 'is-open' : ''}`}
         aria-label="Admin workspace"
       >
@@ -130,14 +194,15 @@ const AdminSidebar = () => {
           <span className="admin-brand-mark">
             <ChartNoAxesColumnIncreasing aria-hidden="true" />
           </span>
-          EMS
+          <span>EMS</span>
           <button
             type="button"
-            onClick={toggleSidebar}
-            className="ml-auto lg:hidden"
+            onClick={closeRail}
+            className="admin-rail-close"
             aria-label="Close sidebar"
+            title="Close sidebar"
           >
-            <X />
+            <X aria-hidden="true" />
           </button>
         </div>
         <p className="admin-rail-label">Admin workspace</p>
@@ -157,7 +222,7 @@ const AdminSidebar = () => {
             return (
               <div
                 key={`${item.name}-${index}`}
-                className={`space-y-2 ${isLastItem ? 'pb-2' : ''}`}
+                className={`space-y-1 ${isLastItem ? 'pb-2' : ''}`}
                 onMouseEnter={() => {
                   if (item.key && hoverSuppressedSection !== item.key) {
                     setHoveredSection(item.key);
@@ -175,13 +240,11 @@ const AdminSidebar = () => {
                 <div className="relative">
                   <NavLink
                     to={item.path}
-                    onClick={() => {
-                      setIsSidebarOpen(false);
-                    }}
+                    onClick={closeDrawerOnNavigate}
                     className={`admin-nav-link ${isItemActive ? 'is-active' : ''}`}
                   >
                     {item.icon}
-                    <span>{item.name}</span>
+                    <span className="truncate">{item.name}</span>
                   </NavLink>
                   {hasChildren && (
                     <button
@@ -192,18 +255,15 @@ const AdminSidebar = () => {
                       aria-label={`Toggle ${item.name}`}
                     >
                       <ChevronDown
-                        className={`w-4 h-4 transition-transform ${
+                        className={`h-4 w-4 transition-transform ${
                           isSectionOpen ? 'rotate-180' : 'rotate-0'
                         }`}
                       />
                     </button>
                   )}
-
-                  {/* Desktop inline submenu removed (will render inline below) */}
                 </div>
-                {/* Mobile Dropdown */}
                 {hasChildren && (
-                  <div className={`pl-10 pr-3 space-y-1 ${shouldShowSubmenu ? 'block' : 'hidden'}`}>
+                  <div className={`pl-9 pr-2 space-y-1 ${shouldShowSubmenu ? 'block' : 'hidden'}`}>
                     {item.children.map(child => {
                       const isChildActive =
                         item.key === 'reports'
@@ -215,11 +275,11 @@ const AdminSidebar = () => {
                         <NavLink
                           key={child.name}
                           to={child.path}
-                          onClick={() => setIsSidebarOpen(false)}
+                          onClick={closeDrawerOnNavigate}
                           className={`admin-nav-child ${isChildActive ? 'is-active' : ''}`}
                         >
-                          <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                          {child.name}
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+                          <span className="truncate">{child.name}</span>
                         </NavLink>
                       );
                     })}

@@ -73,11 +73,11 @@ const AverageWorkingHours = () => {
     const gradient = ctx.createLinearGradient(0, 0, 0, 300);
     gradient.addColorStop(
       0,
-      theme === 'dark' ? 'rgba(66, 107, 80, 0.8)' : 'rgba(181, 201, 169, 0.8)'
+      theme === 'dark' ? 'rgba(21, 101, 192, 0.8)' : 'rgba(144, 202, 249, 0.8)'
     );
     gradient.addColorStop(
       1,
-      theme === 'dark' ? 'rgba(66, 107, 80, 0.2)' : 'rgba(181, 201, 169, 0.2)'
+      theme === 'dark' ? 'rgba(21, 101, 192, 0.2)' : 'rgba(144, 202, 249, 0.2)'
     );
 
     const chartConfigs = {
@@ -90,7 +90,7 @@ const AverageWorkingHours = () => {
               label: 'Average Hours',
               data: averageData,
               backgroundColor: gradient,
-              borderColor: theme === 'dark' ? '#b8cdb0' : '#426b50',
+              borderColor: theme === 'dark' ? '#0d47a1' : '#1565c0',
               borderWidth: 1,
               borderRadius: 6,
               barThickness: 32,
@@ -106,11 +106,11 @@ const AverageWorkingHours = () => {
             {
               label: 'Average Hours',
               data: averageData,
-              borderColor: theme === 'dark' ? '#b8cdb0' : '#426b50',
+              borderColor: theme === 'dark' ? '#0d47a1' : '#1565c0',
               backgroundColor: gradient,
               tension: 0.4,
               fill: true,
-              pointBackgroundColor: theme === 'dark' ? '#b8cdb0' : '#426b50',
+              pointBackgroundColor: theme === 'dark' ? '#0d47a1' : '#1565c0',
               pointBorderColor: theme === 'dark' ? '#e2e8f0' : '#1E293B',
               pointRadius: 5,
               pointHoverRadius: 7,
@@ -127,12 +127,12 @@ const AverageWorkingHours = () => {
               label: 'Average Hours',
               data: averageData,
               backgroundColor:
-                theme === 'dark' ? 'rgba(66, 107, 80, 0.3)' : 'rgba(181, 201, 169, 0.3)',
-              borderColor: theme === 'dark' ? '#b8cdb0' : '#426b50',
-              pointBackgroundColor: theme === 'dark' ? '#b8cdb0' : '#426b50',
+                theme === 'dark' ? 'rgba(21, 101, 192, 0.3)' : 'rgba(144, 202, 249, 0.3)',
+              borderColor: theme === 'dark' ? '#0d47a1' : '#1565c0',
+              pointBackgroundColor: theme === 'dark' ? '#0d47a1' : '#1565c0',
               pointBorderColor: theme === 'dark' ? '#e2e8f0' : '#1E293B',
               pointHoverBackgroundColor: theme === 'dark' ? '#e2e8f0' : '#1E293B',
-              pointHoverBorderColor: theme === 'dark' ? '#b8cdb0' : '#426b50',
+              pointHoverBorderColor: theme === 'dark' ? '#0d47a1' : '#1565c0',
             },
           ],
         },
@@ -274,24 +274,24 @@ const AverageWorkingHours = () => {
   };
 
   return (
-    <div className="bg-light-card dark:bg-dark-card rounded-xl p-6 border border-light-border dark:border-dark-border shadow-lg">
+    <div className="bg-light-card dark:bg-dark-card rounded-card p-6 border border-light-border dark:border-dark-border shadow-pop">
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-xl font-semibold text-light-text dark:text-dark-text">Working hours</h3>
         <div className="flex items-center gap-2">
           <button
             onClick={handlePrevWeek}
-            className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-lg transition-colors text-light-text dark:text-dark-text opacity-50 hover:text-primary"
+            className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-ctl transition-colors text-light-text dark:text-dark-text opacity-50 hover:text-primary"
             disabled={loading}
             aria-label="Previous week"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <span className="text-sm font-medium bg-light-bg dark:bg-dark-bg px-3 py-1.5 rounded-md text-light-text dark:text-dark-text">
+          <span className="text-sm font-medium bg-light-bg dark:bg-dark-bg px-3 py-1.5 rounded-ctl text-light-text dark:text-dark-text">
             {format(weekStart, 'dd/MM/yyyy')} - {format(weekEnd, 'dd/MM/yyyy')}
           </span>
           <button
             onClick={handleNextWeek}
-            className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-lg transition-colors text-light-text dark:text-dark-text opacity-50 hover:text-primary"
+            className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-ctl transition-colors text-light-text dark:text-dark-text opacity-50 hover:text-primary"
             disabled={loading}
             aria-label="Next week"
           >
@@ -323,7 +323,7 @@ const AverageWorkingHours = () => {
         </label>
       </div>
       {/* Chart Container */}
-      <div className="h-[330px] relative bg-light-bg dark:bg-dark-bg rounded-lg border border-light-border dark:border-dark-border p-4">
+      <div className="h-[330px] relative bg-light-bg dark:bg-dark-bg rounded-ctl border border-light-border dark:border-dark-border p-4">
         {loading && (
           <div className="absolute inset-0 flex items-center justify-center backdrop-blur-sm z-10">
             <div className="flex flex-col items-center">

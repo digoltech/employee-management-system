@@ -17,7 +17,7 @@ export default function DateDay({ value }) {
           .map(part => part.value)
           .join('-')}
       </div>
-      <div className="text-xs text-light-text/60 dark:text-dark-text/60">
+      <div className="text-xs text-gray-500 dark:text-gray-400">
         {date.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long' })}
       </div>
     </div>

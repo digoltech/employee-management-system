@@ -42,7 +42,7 @@ export default function EmployeeDetails({
         {details
           .filter(([, value]) => value)
           .map(([label, value]) => (
-            <span key={label} className="min-w-0 text-xs text-light-text/70 dark:text-dark-text/70">
+            <span key={label} className="min-w-0 text-xs text-gray-600 dark:text-gray-300">
               <span className="font-medium">{label}: </span>
               <span className="break-all">{value}</span>
             </span>
@@ -56,10 +56,7 @@ export default function EmployeeDetails({
       {details
         .filter(([, value]) => value)
         .map(([label, value]) => (
-          <div
-            key={label}
-            className="text-xs break-words text-light-text/70 dark:text-dark-text/70"
-          >
+          <div key={label} className="text-xs break-words text-gray-600 dark:text-gray-300">
             <span className="font-medium">{label}: </span>
             <span className={label === 'Email' ? 'break-all' : ''}>{value}</span>
           </div>

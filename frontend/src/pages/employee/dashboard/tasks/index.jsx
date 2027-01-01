@@ -11,13 +11,23 @@ import {
   Paperclip,
   Send,
 } from 'lucide-react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { toast, ToastContainer } from 'react-toastify';
+import React, { useEffect, useMemo, useState } from 'react';
+import { toast } from 'react-toastify';
 
-import CurrentEmployeeDetails from '../../../../components/currentEmployeeDetails';
 import DateDay from '../../../../components/dateDay';
 import Modal from '../../../../components/Modal';
 import Header from '../../../../components/pageHeader';
+import {
+  Button,
+  Card,
+  DataTable,
+  Field,
+  Input,
+  Pill,
+  Select,
+  StatCard,
+  StatGrid,
+} from '../../../../components/ui';
 import useUrlState from '../../../../hooks/useUrlState';
 
 const EmployeeTasks = () => {
@@ -65,8 +75,7 @@ const EmployeeTasks = () => {
   };
   const [comments, setComments] = useState([]);
   const [commentText, setCommentText] = useState('');
-  const tasksTableScrollRef = useRef(null);
-  const tasksScrollIntervalRef = useRef(null);
+  const [fetchError, setFetchError] = useState(null);
 
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -79,7 +88,9 @@ const EmployeeTasks = () => {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || 'Failed to fetch tasks');
       setTasks(data.tasks || []);
+      setFetchError(null);
     } catch (error) {
+      setFetchError(error.message || 'Failed to fetch tasks');
       toast.error(error.message || 'Failed to fetch tasks');
     } finally {
       setLoading(false);
@@ -164,192 +175,174 @@ const EmployeeTasks = () => {
       });
   }, [tasks, statusFilter, searchQuery]);
 
-  const stopTasksAutoScroll = () => {
-    if (tasksScrollIntervalRef.current) {
-      clearInterval(tasksScrollIntervalRef.current);
-      tasksScrollIntervalRef.current = null;
-    }
-  };
+  const PRIORITY_TONE = { high: 'danger', medium: 'warning', low: 'success' };
 
-  const startTasksAutoScroll = direction => {
-    if (!tasksTableScrollRef.current) return;
-    stopTasksAutoScroll();
-    const step = direction === 'left' ? -18 : 18;
-    tasksScrollIntervalRef.current = setInterval(() => {
-      tasksTableScrollRef.current?.scrollBy({ left: step, behavior: 'auto' });
-    }, 16);
-  };
-
-  useEffect(() => () => stopTasksAutoScroll(), []);
-
-  return (
-    <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <Header
-          title="My Tasks"
-          description="Tasks assigned to you directly or via your department/designation."
-          icon={<ListChecks className="w-8 h-8 text-primary" />}
-        />
-
-        <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-          <input
-            type="text"
-            placeholder="Search tasks..."
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            className="md:col-span-2 px-4 py-2.5 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg"
-          />
-          <select
-            value={statusFilter}
-            onChange={e => setStatusFilter(e.target.value)}
-            className="px-4 py-2.5 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg"
-          >
-            <option value="all">All Status</option>
-            <option value="pending">Pending</option>
-            <option value="in-progress">In Progress</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Stat title="Total" value={tasks.length} icon={ListChecks} />
-          <Stat
-            title="Pending"
-            value={tasks.filter(t => t.status === 'pending').length}
-            icon={Clock}
-          />
-          <Stat
-            title="In Progress"
-            value={tasks.filter(t => t.status === 'in-progress').length}
-            icon={AlertCircle}
-          />
-          <Stat
-            title="Completed"
-            value={tasks.filter(t => t.status === 'completed').length}
-            icon={CheckCircle}
-          />
-        </div>
-
-        <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border overflow-hidden">
-          {loading ? (
-            <div className="p-8 text-center text-light-text/70 dark:text-dark-text/70">
-              Loading tasks...
-            </div>
-          ) : filteredTasks.length === 0 ? (
-            <div className="p-8 text-center text-light-text/70 dark:text-dark-text/70">
-              No tasks available.
-            </div>
-          ) : (
-            <div className="relative group/table">
-              <div ref={tasksTableScrollRef} className="overflow-x-auto">
-                <table className="min-w-full">
-                  <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
-                    <tr>
-                      <th className="px-4 py-3 text-left font-semibold">Employee</th>
-                      <th className="px-4 py-3 text-left font-semibold">Due Date & Day</th>
-                      <th className="px-4 py-3 text-left font-semibold">Title</th>
-                      <th className="px-4 py-3 text-left font-semibold">Description</th>
-                      <th className="px-4 py-3 text-left font-semibold">Priority</th>
-                      <th className="px-4 py-3 text-left font-semibold">Status</th>
-                      <th className="px-4 py-3 text-left font-semibold">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredTasks.map(task => (
-                      <tr
-                        key={task._id}
-                        className="border-t border-light-border/70 dark:border-dark-border/70 hover:bg-light-bg/20 dark:hover:bg-dark-bg/20"
-                      >
-                        <td className="px-4 py-3">
-                          <CurrentEmployeeDetails />
-                        </td>
-                        <td className="px-4 py-3">
-                          <DateDay value={task.dueDate} />
-                        </td>
-                        <td className="px-4 py-3 font-medium">
-                          <div>{task.title}</div>
-                          {(task.attachments?.length > 0 || task.links?.length > 0) && (
-                            <div className="flex flex-wrap gap-2 mt-1.5">
-                              {task.attachments?.length > 0 && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-primary/10 text-primary font-medium border border-primary/20">
-                                  <Paperclip className="w-3 h-3" />
-                                  {task.attachments.length} file
-                                  {task.attachments.length > 1 ? 's' : ''}
-                                </span>
-                              )}
-                              {task.links?.length > 0 && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-info/10 text-info font-medium border border-info/20">
-                                  <LinkIcon className="w-3 h-3" />
-                                  {task.links.length} link{task.links.length > 1 ? 's' : ''}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-sm text-light-text/70 dark:text-dark-text/70">
-                          {task.description || '—'}
-                        </td>
-                        <td className="px-4 py-3 text-sm">{task.priority}</td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-col gap-1">
-                            <select
-                              value={task.status}
-                              onChange={e => updateTaskStatus(task._id, e.target.value)}
-                              className="px-3 py-1.5 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-sm font-medium w-max"
-                            >
-                              <option value="pending">pending</option>
-                              <option value="in-progress">in-progress</option>
-                              <option value="completed">completed</option>
-                              <option value="cancelled">cancelled</option>
-                            </select>
-                            {task.statusChangedBy === 'admin' && (
-                              <span className="text-[11px] text-danger/80 dark:text-danger/90 font-medium italic">
-                                Updated by Admin
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => openComments(task)}
-                              className="px-3 py-1.5 rounded-lg border border-light-border dark:border-dark-border inline-flex items-center gap-2 text-sm hover:bg-light-bg/50 dark:hover:bg-dark-bg/50 transition-colors"
-                            >
-                              <MessageSquare className="w-4 h-4 text-light-text/60" /> Comments
-                            </button>
-                            {(task.attachments?.length > 0 || task.links?.length > 0) && (
-                              <button
-                                type="button"
-                                onClick={() => setActiveTaskFiles(task)}
-                                className="px-3 py-1.5 rounded-lg border border-primary/30 text-primary inline-flex items-center gap-2 text-sm hover:bg-primary/10 transition-colors font-medium"
-                              >
-                                <Paperclip className="w-4 h-4 shrink-0" /> Resources
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div
-                className="absolute left-0 top-0 bottom-0 z-10 w-12 cursor-w-resize"
-                onMouseEnter={() => startTasksAutoScroll('left')}
-                onMouseLeave={stopTasksAutoScroll}
-                aria-hidden="true"
-              />
-              <div
-                className="absolute right-0 top-0 bottom-0 z-10 w-12 cursor-e-resize"
-                onMouseEnter={() => startTasksAutoScroll('right')}
-                onMouseLeave={stopTasksAutoScroll}
-                aria-hidden="true"
-              />
+  const taskColumns = [
+    { key: 'due', header: 'Due Date & Day', render: task => <DateDay value={task.dueDate} /> },
+    {
+      key: 'title',
+      header: 'Title',
+      render: task => (
+        <div className="min-w-0 font-medium text-light-text dark:text-dark-text">
+          <div>{task.title}</div>
+          {(task.attachments?.length > 0 || task.links?.length > 0) && (
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {task.attachments?.length > 0 && (
+                <span className="inline-flex items-center gap-1 rounded border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary dark:text-primary-light">
+                  <Paperclip className="h-3 w-3" />
+                  {task.attachments.length} file{task.attachments.length > 1 ? 's' : ''}
+                </span>
+              )}
+              {task.links?.length > 0 && (
+                <span className="inline-flex items-center gap-1 rounded border border-sky-500/20 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-600 dark:text-sky-300">
+                  <LinkIcon className="h-3 w-3" />
+                  {task.links.length} link{task.links.length > 1 ? 's' : ''}
+                </span>
+              )}
             </div>
           )}
         </div>
+      ),
+    },
+    {
+      key: 'description',
+      header: 'Description',
+      render: task => (
+        <span className="text-gray-600 dark:text-gray-300">{task.description || '—'}</span>
+      ),
+    },
+    {
+      key: 'priority',
+      header: 'Priority',
+      render: task => <Pill tone={PRIORITY_TONE[task.priority] || 'neutral'}>{task.priority}</Pill>,
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: task => (
+        <div className="flex flex-col items-start gap-1">
+          <Select
+            value={task.status}
+            onChange={e => updateTaskStatus(task._id, e.target.value)}
+            aria-label={`Status for ${task.title}`}
+            className="min-h-[34px] w-max px-2 py-1 text-[13px] font-medium"
+          >
+            <option value="pending">pending</option>
+            <option value="in-progress">in-progress</option>
+            <option value="completed">completed</option>
+            <option value="cancelled">cancelled</option>
+          </Select>
+          {task.statusChangedBy === 'admin' && (
+            <span className="text-[11px] font-medium italic text-red-600 dark:text-red-300">
+              Updated by Admin
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: task => (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" onClick={() => openComments(task)}>
+            <MessageSquare className="h-4 w-4" /> Comments
+          </Button>
+          {(task.attachments?.length > 0 || task.links?.length > 0) && (
+            <Button variant="ghost" size="sm" onClick={() => setActiveTaskFiles(task)}>
+              <Paperclip className="h-4 w-4" /> Resources
+            </Button>
+          )}
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-7xl space-y-5">
+        <Header
+          title="My Tasks"
+          description="Tasks assigned to you directly or via your department/designation."
+          icon={<ListChecks className="h-8 w-8 text-primary dark:text-primary-light" />}
+        />
+
+        <Card>
+          <Card.Header title="Filters" />
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+            <Field label="Search" htmlFor="emp-task-search" className="sm:min-w-[240px] sm:flex-1">
+              <Input
+                id="emp-task-search"
+                type="search"
+                placeholder="Search tasks..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+              />
+            </Field>
+            <Field label="Status" htmlFor="emp-task-status" className="sm:w-44">
+              <Select
+                id="emp-task-status"
+                value={statusFilter}
+                onChange={e => setStatusFilter(e.target.value)}
+              >
+                <option value="all">All Status</option>
+                <option value="pending">Pending</option>
+                <option value="in-progress">In Progress</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </Select>
+            </Field>
+          </div>
+        </Card>
+
+        <StatGrid>
+          <StatCard label="Total" value={tasks.length} icon={<ListChecks />} tone="brand" />
+          <StatCard
+            label="Pending"
+            value={tasks.filter(t => t.status === 'pending').length}
+            icon={<Clock />}
+            tone="warning"
+          />
+          <StatCard
+            label="In Progress"
+            value={tasks.filter(t => t.status === 'in-progress').length}
+            icon={<AlertCircle />}
+            tone="info"
+          />
+          <StatCard
+            label="Completed"
+            value={tasks.filter(t => t.status === 'completed').length}
+            icon={<CheckCircle />}
+            tone="success"
+          />
+        </StatGrid>
+
+        <Card pad={false}>
+          <Card.Header
+            title="Assigned tasks"
+            sub={`${filteredTasks.length} of ${tasks.length} shown`}
+          />
+          <DataTable
+            columns={taskColumns}
+            rows={filteredTasks}
+            getRowKey={task => task._id}
+            loading={loading}
+            loadingLabel="Loading tasks…"
+            error={
+              fetchError
+                ? {
+                    title: 'Could not load tasks',
+                    description: fetchError,
+                    action: <Button onClick={fetchTasks}>Retry</Button>,
+                  }
+                : null
+            }
+            emptyTitle="No tasks available"
+            emptyDescription="Tasks assigned to you will appear here."
+            minWidth="min-w-[860px]"
+            caption="Your tasks with due dates, priority, status and actions"
+          />
+        </Card>
       </div>
 
       <Modal
@@ -359,16 +352,16 @@ const EmployeeTasks = () => {
         size="lg"
       >
         <div className="space-y-3">
-          <div className="max-h-72 overflow-y-auto space-y-2 border border-light-border dark:border-dark-border rounded-lg p-3 bg-light-bg dark:bg-dark-bg">
+          <div className="max-h-72 overflow-y-auto space-y-2 border border-light-border dark:border-dark-border rounded-ctl p-3 bg-light-bg dark:bg-dark-bg">
             {comments.length === 0 ? (
-              <p className="text-sm text-light-text/60 dark:text-dark-text/60">No comments yet.</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">No comments yet.</p>
             ) : (
               comments.map(comment => (
                 <div
                   key={comment._id}
-                  className="border border-light-border dark:border-dark-border rounded-lg p-2 bg-light-card dark:bg-dark-card"
+                  className="border border-light-border dark:border-dark-border rounded-ctl p-2 bg-light-card dark:bg-dark-card"
                 >
-                  <p className="text-xs text-light-text/60 dark:text-dark-text/60 mb-1">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
                     {comment.authorModel} - {comment.author?.name || 'Unknown'}
                   </p>
                   <p className="text-sm">{comment.comment}</p>
@@ -377,19 +370,17 @@ const EmployeeTasks = () => {
             )}
           </div>
           <div className="flex gap-2">
-            <input
+            <Input
               type="text"
               value={commentText}
               onChange={e => setCommentText(e.target.value)}
               placeholder="Write a comment..."
-              className="flex-1 px-3 py-2 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border"
+              aria-label="Write a comment"
+              className="flex-1"
             />
-            <button
-              onClick={addComment}
-              className="px-3 py-2 rounded-lg bg-primary text-white inline-flex items-center gap-1"
-            >
-              <Send className="w-4 h-4" /> Send
-            </button>
+            <Button variant="primary" onClick={addComment} icon={<Send className="h-4 w-4" />}>
+              Send
+            </Button>
           </div>
         </div>
       </Modal>
@@ -405,17 +396,17 @@ const EmployeeTasks = () => {
           {/* Reference Files Section */}
           {activeTaskFiles?.attachments && activeTaskFiles.attachments.length > 0 && (
             <div className="space-y-3">
-              <h4 className="text-sm font-semibold flex items-center gap-1.5 text-light-text/80 dark:text-dark-text/80">
+              <h4 className="text-sm font-semibold flex items-center gap-1.5 text-gray-700 dark:text-gray-200">
                 <Paperclip className="w-4 h-4 text-primary" /> Reference Files
               </h4>
-              <div className="space-y-2 max-h-48 overflow-y-auto border border-light-border/50 dark:border-dark-border/50 rounded-lg p-2.5 bg-light-bg/30 dark:bg-dark-bg/30">
+              <div className="space-y-2 max-h-48 overflow-y-auto border border-light-border dark:border-dark-border rounded-ctl p-2.5 bg-light-bg/30 dark:bg-dark-bg/30">
                 {activeTaskFiles.attachments.map((file, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between gap-3 px-3 py-2 rounded bg-light-bg dark:bg-dark-bg border border-light-border/30 dark:border-dark-border/30 text-sm"
+                    className="flex items-center justify-between gap-3 px-3 py-2 rounded bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-sm"
                   >
                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <Paperclip className="w-4 h-4 text-light-text/40 shrink-0" />
+                      <Paperclip className="w-4 h-4 text-gray-400 dark:text-gray-500 shrink-0" />
                       <span
                         className="truncate font-medium text-light-text dark:text-dark-text"
                         title={file.fileName}
@@ -425,21 +416,23 @@ const EmployeeTasks = () => {
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {isFileTypePreviewable(file.fileType) && (
-                        <button
-                          type="button"
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={() => handlePreviewFile(file)}
-                          className="px-2.5 py-1 text-primary hover:bg-primary/10 rounded transition-colors text-xs font-semibold flex items-center gap-1"
+                          icon={<Eye className="h-3.5 w-3.5" />}
                         >
-                          <Eye className="w-3.5 h-3.5" /> Preview
-                        </button>
+                          Preview
+                        </Button>
                       )}
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => handleDownloadFile(file)}
-                        className="px-2.5 py-1 text-success hover:bg-success/10 rounded transition-colors text-xs font-semibold flex items-center gap-1"
+                        icon={<Download className="h-3.5 w-3.5" />}
                       >
-                        <Download className="w-3.5 h-3.5" /> Download
-                      </button>
+                        Download
+                      </Button>
                     </div>
                   </div>
                 ))}
@@ -450,20 +443,20 @@ const EmployeeTasks = () => {
           {/* Reference Links Section */}
           {activeTaskFiles?.links && activeTaskFiles.links.length > 0 && (
             <div className="space-y-3">
-              <h4 className="text-sm font-semibold flex items-center gap-1.5 text-light-text/80 dark:text-dark-text/80">
+              <h4 className="text-sm font-semibold flex items-center gap-1.5 text-gray-700 dark:text-gray-200">
                 <LinkIcon className="w-4 h-4 text-info" /> Reference Links
               </h4>
-              <div className="space-y-2 max-h-48 overflow-y-auto border border-light-border/50 dark:border-dark-border/50 rounded-lg p-2.5 bg-light-bg/30 dark:bg-dark-bg/30">
+              <div className="space-y-2 max-h-48 overflow-y-auto border border-light-border dark:border-dark-border rounded-ctl p-2.5 bg-light-bg/30 dark:bg-dark-bg/30">
                 {activeTaskFiles.links.map((link, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between gap-3 px-3 py-2 rounded bg-light-bg dark:bg-dark-bg border border-light-border/30 dark:border-dark-border/30 text-sm"
+                    className="flex items-center justify-between gap-3 px-3 py-2 rounded bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-sm"
                   >
                     <div className="flex flex-col min-w-0 flex-1">
                       <span className="font-semibold text-light-text dark:text-dark-text truncate">
                         {link.label || 'Reference Link'}
                       </span>
-                      <span className="text-xs text-light-text/50 dark:text-dark-text/50 truncate">
+                      <span className="text-xs text-gray-400 dark:text-gray-500 truncate">
                         {link.url}
                       </span>
                     </div>
@@ -481,13 +474,10 @@ const EmployeeTasks = () => {
             </div>
           )}
 
-          <div className="flex justify-end pt-3 border-t border-light-border/50 dark:border-dark-border/50">
-            <button
-              onClick={() => setActiveTaskFiles(null)}
-              className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border hover:bg-light-bg dark:hover:bg-dark-bg transition-colors text-sm font-medium"
-            >
+          <div className="flex justify-end border-t border-light-border pt-3 dark:border-dark-border">
+            <Button variant="secondary" onClick={() => setActiveTaskFiles(null)}>
               Close
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>
@@ -499,7 +489,7 @@ const EmployeeTasks = () => {
         title={`Preview - ${previewFile?.fileName}`}
         size="2xl"
       >
-        <div className="flex flex-col items-center justify-center p-2 bg-light-bg/50 dark:bg-dark-bg/50 rounded-lg border border-light-border dark:border-dark-border animate-fade-in">
+        <div className="flex flex-col items-center justify-center p-2 bg-light-bg/50 dark:bg-dark-bg/50 rounded-ctl border border-light-border dark:border-dark-border animate-fade-in">
           {previewFile?.fileType.startsWith('image/') ? (
             <img
               src={previewFile.fileData}
@@ -513,42 +503,26 @@ const EmployeeTasks = () => {
               className="w-full h-[60vh] rounded border-none"
             />
           ) : (
-            <div className="py-12 text-center text-light-text/60 dark:text-dark-text/60">
+            <div className="py-12 text-center text-gray-500 dark:text-gray-400">
               Preview is not available for this file type.
             </div>
           )}
-          <div className="flex gap-3 justify-end w-full mt-4 pt-3 border-t border-light-border dark:border-dark-border">
-            <button
+          <div className="flex flex-wrap justify-end gap-3 border-t border-light-border pt-3 dark:border-dark-border">
+            <Button
+              variant="success"
               onClick={() => handleDownloadFile(previewFile)}
-              className="px-4 py-2 rounded-lg bg-success text-white hover:bg-success-dark transition-colors font-medium text-sm flex items-center gap-1.5"
+              icon={<Download className="h-4 w-4" />}
             >
-              <Download className="w-4 h-4" /> Download File
-            </button>
-            <button
-              onClick={() => setPreviewFile(null)}
-              className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border hover:bg-light-bg dark:hover:bg-dark-bg transition-colors text-sm font-medium"
-            >
+              Download File
+            </Button>
+            <Button variant="secondary" onClick={() => setPreviewFile(null)}>
               Close
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>
-
-      <ToastContainer position="top-right" autoClose={1200} pauseOnHover={false} limit={1} />
     </div>
   );
 };
-
-const Stat = ({ title, value, icon: Icon }) => (
-  <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border p-4">
-    <div className="flex items-center justify-between">
-      <div>
-        <p className="text-xs text-light-text/60 dark:text-dark-text/60">{title}</p>
-        <p className="text-2xl font-bold">{value}</p>
-      </div>
-      <Icon className="w-7 h-7 text-primary/70" />
-    </div>
-  </div>
-);
 
 export default EmployeeTasks;

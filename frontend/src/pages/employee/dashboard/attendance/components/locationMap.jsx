@@ -166,7 +166,7 @@ const LocationMap = ({
   };
 
   return (
-    <div className="bg-light-card dark:bg-dark-card rounded-2xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border relative isolate z-0">
+    <div className="bg-light-card dark:bg-dark-card rounded-card p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border relative isolate z-0">
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 gap-3">
         <h3 className="text-lg font-semibold text-light-text dark:text-dark-text">
           Location Tracking
@@ -176,7 +176,7 @@ const LocationMap = ({
           <select
             value={mapStyle}
             onChange={e => setMapStyle(e.target.value)}
-            className="bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text text-sm rounded-md px-2 py-1 border-none focus:ring-1 focus:ring-primary"
+            className="bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text text-sm rounded-ctl px-2 py-1 border-none focus:ring-1 focus:ring-primary"
           >
             {Object.entries(mapStyles).map(([key, style]) => (
               <option key={key} value={key}>
@@ -193,7 +193,7 @@ const LocationMap = ({
             setActiveView('checkIn');
             focusLocation(checkInLocation);
           }}
-          className={`px-3 py-1.5 text-sm rounded-lg flex items-center gap-1 ${
+          className={`px-3 py-1.5 text-sm rounded-ctl flex items-center gap-1 ${
             activeView === 'checkIn'
               ? 'bg-success/20 text-success ring-1 ring-success/50'
               : 'bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text hover:bg-light-card dark:hover:bg-dark-card'
@@ -207,7 +207,7 @@ const LocationMap = ({
             setActiveView('checkOut');
             focusLocation(checkOutLocation);
           }}
-          className={`px-3 py-1.5 text-sm rounded-lg flex items-center gap-1 ${
+          className={`px-3 py-1.5 text-sm rounded-ctl flex items-center gap-1 ${
             activeView === 'checkOut'
               ? 'bg-danger/20 text-danger ring-1 ring-danger/50'
               : 'bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text hover:bg-light-card dark:hover:bg-dark-card'
@@ -221,7 +221,7 @@ const LocationMap = ({
             setActiveView('all');
             focusAllPoints();
           }}
-          className={`px-3 py-1.5 text-sm rounded-lg flex items-center gap-1 ${
+          className={`px-3 py-1.5 text-sm rounded-ctl flex items-center gap-1 ${
             activeView === 'all'
               ? 'bg-primary/20 text-primary ring-1 ring-primary/50'
               : 'bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text hover:bg-light-card dark:hover:bg-dark-card'
@@ -234,7 +234,7 @@ const LocationMap = ({
             setActiveView('current');
             centerOnCurrentLocation();
           }}
-          className={`px-3 py-1.5 text-sm rounded-lg flex items-center gap-1 ${
+          className={`px-3 py-1.5 text-sm rounded-ctl flex items-center gap-1 ${
             activeView === 'current'
               ? 'bg-info/20 text-info ring-1 ring-info/50'
               : 'bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text hover:bg-light-card dark:hover:bg-dark-card'
@@ -249,7 +249,7 @@ const LocationMap = ({
         <div className="flex flex-wrap gap-2 mb-4">
           <button
             onClick={() => setShowRoute(!showRoute)}
-            className={`px-3 py-1.5 text-sm rounded-lg flex items-center gap-1 ${
+            className={`px-3 py-1.5 text-sm rounded-ctl flex items-center gap-1 ${
               showRoute
                 ? 'bg-secondary/20 text-secondary ring-1 ring-secondary/30'
                 : 'bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text'
@@ -260,7 +260,7 @@ const LocationMap = ({
           </button>
           <button
             onClick={() => setShowDistanceInfo(!showDistanceInfo)}
-            className={`px-3 py-1.5 text-sm rounded-lg flex items-center gap-1 ${
+            className={`px-3 py-1.5 text-sm rounded-ctl flex items-center gap-1 ${
               showDistanceInfo
                 ? 'bg-warning/20 text-warning ring-1 ring-warning/30'
                 : 'bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text'
@@ -272,7 +272,7 @@ const LocationMap = ({
       )}
 
       {showDistanceInfo && checkInLocation.latitude && checkOutLocation.latitude && (
-        <div className="bg-light-card dark:bg-dark-card p-3 rounded-lg mb-4 text-sm shadow-card">
+        <div className="bg-light-card dark:bg-dark-card p-3 rounded-ctl mb-4 text-sm shadow-card">
           <p className="text-light-text dark:text-dark-text">
             <span className="font-medium">Distance:</span>{' '}
             <span className="text-warning">{calculateDistance()}</span>
@@ -294,20 +294,20 @@ const LocationMap = ({
       )}
 
       {!isLocationPermissionGranted ? (
-        <div className="text-center py-12 bg-light-bg dark:bg-dark-bg rounded-xl">
+        <div className="text-center py-12 bg-light-bg dark:bg-dark-bg rounded-card">
           <p className="text-light-text dark:text-dark-text mb-4">
             Location permission required to use this feature
           </p>
           <button
             onClick={requestLocation}
-            className="px-4 py-2 bg-primary/10 text-primary ring-1 ring-primary/50 rounded-lg hover:bg-primary/20 transition"
+            className="px-4 py-2 bg-primary/10 text-primary ring-1 ring-primary/50 rounded-ctl hover:bg-primary/20 transition"
           >
             Grant Location Access
           </button>
         </div>
       ) : (
         <div className="relative isolate">
-          <div className="bg-light-card dark:bg-dark-card p-3 rounded-lg absolute top-4 left-4 z-20 text-sm text-light-text dark:text-dark-text shadow-card">
+          <div className="bg-light-card dark:bg-dark-card p-3 rounded-ctl absolute top-4 left-4 z-20 text-sm text-light-text dark:text-dark-text shadow-card">
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-2">
                 <span className="w-3 h-3 bg-success rounded-full" />
@@ -352,7 +352,7 @@ const LocationMap = ({
             center={getDefaultCenter()}
             zoom={13}
             style={{ height: '60vh', width: '100%' }}
-            className="relative z-0 rounded-xl overflow-hidden"
+            className="relative z-0 rounded-card overflow-hidden"
             attributionControl={true}
           >
             <TileLayer
