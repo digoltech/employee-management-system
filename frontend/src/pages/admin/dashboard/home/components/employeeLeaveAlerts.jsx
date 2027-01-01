@@ -66,7 +66,7 @@ const EmployeeLeaveAlerts = () => {
   if (error) return <div className="p-4 text-danger">Error: {error}</div>;
 
   return (
-    <div className="bg-light-card dark:bg-dark-card rounded-lg">
+    <div className="bg-light-card dark:bg-dark-card rounded-ctl">
       {/* Header */}
       <div className="p-4 border-b border-light-border dark:border-dark-border flex items-center gap-2">
         <AlertCircle className="w-4 h-4 text-warning" />

@@ -1,10 +1,9 @@
 import { Building, ChevronLeft, Mail, Pencil, PlusCircle, Save } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import Modal from '../../../../../components/Modal';
-import { useTheme } from '../../../../../context/themeContext';
 
 const EMPTY_SALARY_FORM = {
   baseSalary: '',
@@ -18,7 +17,6 @@ const AdminEmployeeSalaryProfile = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { theme } = useTheme();
   const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
   const [employeeData, setEmployeeData] = useState(null);
@@ -157,7 +155,7 @@ const AdminEmployeeSalaryProfile = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-light-bg dark:bg-dark-bg flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
       </div>
     );
@@ -165,18 +163,18 @@ const AdminEmployeeSalaryProfile = () => {
 
   if (!employeeData) {
     return (
-      <div className="min-h-screen bg-light-bg dark:bg-dark-bg flex items-center justify-center text-light-text dark:text-dark-text">
+      <div className="min-h-screen flex items-center justify-center">
         Failed to load employee details.
       </div>
     );
   }
 
   return (
-    <div className="ml-0 min-h-screen min-w-0 p-4 sm:p-6 lg:ml-16 bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text">
+    <div className="min-h-screen">
       <div className="max-w-5xl mx-auto p-6 space-y-6">
         <button
           onClick={handleBack}
-          className="px-4 py-2 bg-light-card dark:bg-dark-card rounded-lg hover:bg-light-card/80 dark:hover:bg-dark-card/80 transition-all flex items-center gap-2"
+          className="px-4 py-2 bg-light-card dark:bg-dark-card rounded-ctl hover:bg-light-card/80 dark:hover:bg-dark-card/80 transition-all flex items-center gap-2"
           aria-label={
             isFromEmployeeInformation ? 'Back to employee information' : 'Back to salary management'
           }
@@ -189,7 +187,7 @@ const AdminEmployeeSalaryProfile = () => {
           </span>
         </button>
 
-        <div className="bg-light-card dark:bg-dark-card rounded-xl p-6 shadow-lg">
+        <div className="bg-light-card dark:bg-dark-card rounded-card p-6 shadow-pop">
           <div className="flex items-start justify-between">
             <div className="space-y-1">
               <h1 className="text-3xl font-bold text-light-text dark:text-dark-text">
@@ -210,7 +208,7 @@ const AdminEmployeeSalaryProfile = () => {
         </div>
 
         {latestSalary ? (
-          <div className="bg-light-card dark:bg-dark-card rounded-xl p-6 shadow-lg space-y-6">
+          <div className="bg-light-card dark:bg-dark-card rounded-card p-6 shadow-pop space-y-6">
             <h2 className="text-2xl font-bold">Salary Details</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <Stat
@@ -239,18 +237,18 @@ const AdminEmployeeSalaryProfile = () => {
 
             <button
               onClick={() => openEdit(latestSalary)}
-              className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark inline-flex items-center gap-2"
+              className="px-4 py-2 bg-primary text-white rounded-ctl hover:bg-primary-dark inline-flex items-center gap-2"
               aria-label="Edit salary"
             >
               <Pencil className="w-4 h-4" /> Edit Salary
             </button>
           </div>
         ) : (
-          <div className="bg-light-card dark:bg-dark-card rounded-xl p-6 shadow-lg text-center">
+          <div className="bg-light-card dark:bg-dark-card rounded-card p-6 shadow-pop text-center">
             <p className="mb-4">No salary record found for this employee.</p>
             <button
               onClick={() => setShowAddSalaryModal(true)}
-              className="px-4 py-2 bg-success text-white rounded-lg hover:bg-success/80 inline-flex items-center gap-2"
+              className="px-4 py-2 bg-success text-white rounded-ctl hover:bg-success/80 inline-flex items-center gap-2"
               aria-label="Add salary"
             >
               <PlusCircle className="w-4 h-4" /> Add Salary
@@ -281,21 +279,13 @@ const AdminEmployeeSalaryProfile = () => {
           submitIcon={<Save className="w-4 h-4" />}
         />
       )}
-
-      <ToastContainer
-        theme={theme}
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        autoClose={2000}
-      />
     </div>
   );
 };
 
 const Stat = ({ label, value }) => (
-  <div className="bg-light-bg/70 dark:bg-dark-bg/70 border border-light-border dark:border-dark-border rounded-lg p-4">
-    <p className="text-xs text-light-text/70 dark:text-dark-text/70 mb-1">{label}</p>
+  <div className="bg-light-bg/70 dark:bg-dark-bg/70 border border-light-border dark:border-dark-border rounded-ctl p-4">
+    <p className="text-xs text-gray-600 dark:text-gray-300 mb-1">{label}</p>
     <p className="font-semibold text-light-text dark:text-dark-text">{value}</p>
   </div>
 );
@@ -336,14 +326,14 @@ const SalaryFormModal = ({ title, form, setForm, onClose, onSubmit, submitLabel,
     <div className="mt-6 flex justify-end gap-4">
       <button
         onClick={onClose}
-        className="px-4 py-2 bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text rounded-lg hover:bg-light-card/80 dark:hover:bg-dark-card/80"
+        className="px-4 py-2 bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text rounded-ctl hover:bg-light-card/80 dark:hover:bg-dark-card/80"
         aria-label="Cancel"
       >
         Cancel
       </button>
       <button
         onClick={onSubmit}
-        className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark inline-flex items-center gap-2"
+        className="px-4 py-2 bg-primary text-white rounded-ctl hover:bg-primary-dark inline-flex items-center gap-2"
         aria-label={submitLabel}
       >
         {submitIcon || <Save className="w-4 h-4" />} {submitLabel}
@@ -359,7 +349,7 @@ const FormInput = ({ label, value, onChange, type = 'text' }) => (
       type={type}
       value={value}
       onChange={e => onChange(e.target.value)}
-      className="w-full px-4 py-2 bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text rounded-lg border border-light-border dark:border-dark-border"
+      className="w-full px-4 py-2 bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text rounded-ctl border border-light-border dark:border-dark-border"
     />
   </label>
 );

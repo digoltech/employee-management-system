@@ -3,16 +3,17 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 
 import 'leaflet/dist/leaflet.css';
-import 'react-toastify/dist/ReactToastify.css';
 
 import L from 'leaflet';
 import { Clock, Coffee, LogIn, LogOut, StopCircle, Timer } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import MobileCheckInHandoff from '../../../../components/mobileCheckInHandoff';
+import Modal from '../../../../components/Modal';
 import Header from '../../../../components/pageHeader';
+import { Button } from '../../../../components/ui';
 import SelfieCheckIn from '../../../../components/selfieCheckIn';
 import { useLocation } from '../../../../context/locationContext';
 import useVisibleInterval from '../../../../hooks/useVisibleInterval';
@@ -437,12 +438,12 @@ const Attendance = () => {
   const isDisabled = buttonStatus => getIsDisabled(buttonStatus, status, loading);
 
   return (
-    <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg transition-colors duration-300">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-7xl space-y-5">
         <Header
           title="Your attendance"
           description="Manage your attendance status and location."
-          icon={<Clock className="w-8 h-8 text-light-text dark:text-dark-text" />}
+          icon={<Clock className="h-8 w-8 text-primary dark:text-primary-light" />}
         />
 
         <HeaderSection status={status} isLate={isLate} getStatusColor={getStatusColor} />
@@ -573,47 +574,32 @@ const Attendance = () => {
           setCountdown={setCountdown}
           handleAttendanceAction={handleAttendanceAction}
         />
-        {showReportWarning && (
-          <div
-            className="admin-overlay fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Daily report required"
-          >
-            <div className="bg-light-card dark:bg-dark-card rounded-2xl p-6 max-w-md w-full text-light-text dark:text-dark-text">
-              <h2 className="text-xl font-semibold mb-3">Daily report is still pending</h2>
-              <p className="mb-6">
-                Add and save today's work first. Checkout will then submit it automatically.
-              </p>
-              <div className="flex justify-end gap-3">
-                <button
-                  onClick={() => setShowReportWarning(false)}
-                  className="px-4 py-2 rounded-lg bg-light-bg dark:bg-dark-bg"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => {
-                    sessionStorage.setItem('pendingCheckoutAfterReport', '1');
-                    setShowReportWarning(false);
-                    navigate('/employee/dashboard/daily-work');
-                  }}
-                  className="px-4 py-2 rounded-lg bg-primary text-white"
-                >
-                  Go to Daily Work
-                </button>
-              </div>
-            </div>
+        <Modal
+          isOpen={showReportWarning}
+          onClose={() => setShowReportWarning(false)}
+          title="Daily report is still pending"
+          size="md"
+        >
+          <p className="text-[13.5px] text-gray-600 dark:text-gray-300">
+            Add and save today's work first. Checkout will then submit it automatically.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-end gap-3 border-t border-light-border pt-4 dark:border-dark-border">
+            <Button variant="secondary" onClick={() => setShowReportWarning(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                sessionStorage.setItem('pendingCheckoutAfterReport', '1');
+                setShowReportWarning(false);
+                navigate('/employee/dashboard/daily-work');
+              }}
+            >
+              Go to Daily Work
+            </Button>
           </div>
-        )}
+        </Modal>
       </div>
-      <ToastContainer
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        autoClose={2000}
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-      />
     </div>
   );
 };

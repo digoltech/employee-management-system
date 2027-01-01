@@ -13,10 +13,11 @@ import {
   X,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import DateDay from '../../../../components/dateDay';
 import Header from '../../../../components/pageHeader';
+import { Button, Card, EmptyState, LoadingState, PageTabs } from '../../../../components/ui';
 
 const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 const CURRENT_YEAR = new Date().getFullYear();
@@ -37,10 +38,10 @@ const NEUTRAL_BORDER_HOVER_CLASSES =
   'border-light-border dark:border-dark-border text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg';
 const HOVER_NEUTRAL_CLASSES =
   'hover:bg-light-bg dark:hover:bg-dark-bg text-light-text dark:text-dark-text';
-const SECONDARY_BUTTON_CLASSES = `px-4 py-2 rounded-lg border ${NEUTRAL_BORDER_HOVER_CLASSES}`;
-const SECONDARY_BUTTON_SM_CLASSES = `px-3 py-1.5 rounded-lg border text-sm ${NEUTRAL_BORDER_HOVER_CLASSES}`;
-const ICON_BUTTON_CLASSES = `p-2 rounded-lg ${HOVER_NEUTRAL_CLASSES}`;
-const ICON_BUTTON_SM_CLASSES = `p-1.5 rounded-lg ${HOVER_NEUTRAL_CLASSES}`;
+const SECONDARY_BUTTON_CLASSES = `px-4 py-2 rounded-ctl border ${NEUTRAL_BORDER_HOVER_CLASSES}`;
+const SECONDARY_BUTTON_SM_CLASSES = `px-3 py-1.5 rounded-ctl border text-sm ${NEUTRAL_BORDER_HOVER_CLASSES}`;
+const ICON_BUTTON_CLASSES = `p-2 rounded-ctl ${HOVER_NEUTRAL_CLASSES}`;
+const ICON_BUTTON_SM_CLASSES = `p-1.5 rounded-ctl ${HOVER_NEUTRAL_CLASSES}`;
 const DISABLED_BUTTON_CLASSES = 'opacity-60 cursor-not-allowed';
 
 const authHeaders = () => ({
@@ -269,26 +270,41 @@ const AdminHolidays = () => {
   };
 
   return (
-    <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-7xl space-y-5">
         <Header
           title="Holiday Templates"
           description="Create reusable holiday calendars and bulk-assign them to employees."
-          icon={<Calendar className="w-8 h-8 text-primary" />}
+          icon={<Calendar className="h-8 w-8 text-primary dark:text-primary-light" />}
         />
 
-        {/* Filters + Create CTA */}
-        <div className="bg-light-card dark:bg-dark-card rounded-xl p-4 border border-light-border dark:border-dark-border shadow-card mb-6">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-3">
+        <Card>
+          <Card.Header
+            title="Filters"
+            action={
+              <Button
+                variant="primary"
+                icon={<Plus className="h-4 w-4" />}
+                onClick={openCreateDrawer}
+              >
+                Create Template
+              </Button>
+            }
+          />
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-2">
-                <label className="text-sm font-medium text-light-text dark:text-dark-text">
+                <label
+                  htmlFor="holiday-year"
+                  className="text-[12.5px] font-semibold text-gray-600 dark:text-gray-300"
+                >
                   Year
                 </label>
                 <select
+                  id="holiday-year"
                   value={yearFilter}
                   onChange={e => setYearFilter(e.target.value)}
-                  className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="min-h-[38px] rounded-ctl border border-light-border bg-white px-3 text-[13.5px] text-light-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
                 >
                   <option value="">All years</option>
                   {YEAR_OPTIONS.map(y => (
@@ -298,70 +314,42 @@ const AdminHolidays = () => {
                   ))}
                 </select>
               </div>
-
-              <div className="flex items-center gap-2">
-                <label className="text-sm font-medium text-light-text dark:text-dark-text">
-                  Type
-                </label>
-                <div className="flex rounded-lg border border-light-border dark:border-dark-border overflow-hidden">
-                  {[{ value: 'all', label: 'All' }, ...TEMPLATE_TYPE_OPTIONS].map(opt => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setTypeFilter(opt.value)}
-                      className={`px-3 py-1.5 text-sm transition-colors ${
-                        typeFilter === opt.value
-                          ? 'bg-primary text-white'
-                          : 'bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text hover:bg-light-border/40 dark:hover:bg-dark-border/40'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <PageTabs
+                ariaLabel="Holiday type"
+                variant="segmented"
+                active={typeFilter}
+                onChange={setTypeFilter}
+                tabs={[{ value: 'all', label: 'All' }, ...TEMPLATE_TYPE_OPTIONS].map(opt => ({
+                  id: opt.value,
+                  label: opt.label,
+                }))}
+              />
             </div>
-
-            <button
-              type="button"
-              onClick={openCreateDrawer}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-dark rounded-lg text-white text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-light-bg dark:focus:ring-offset-dark-bg"
-            >
-              <Plus className="w-4 h-4" />
-              Create Template
-            </button>
           </div>
-        </div>
+        </Card>
 
-        {/* Table */}
-        <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-card overflow-hidden">
+        <Card pad={false}>
           {loading ? (
-            <div className="flex items-center justify-center py-16">
-              <Loader2 className="w-6 h-6 text-primary animate-spin" />
-              <span className="ml-3 text-light-text dark:text-dark-text">Loading templates...</span>
-            </div>
+            <LoadingState label="Loading templates…" />
           ) : templates.length === 0 ? (
-            <div className="p-12 text-center">
-              <CalendarDays className="w-12 h-12 text-light-text dark:text-dark-text opacity-40 mx-auto mb-4" />
-              <p className="text-light-text dark:text-dark-text text-lg font-medium">
-                No holiday templates yet.
-              </p>
-              <p className="text-light-text dark:text-dark-text opacity-60 mt-2">
-                Create your first template to get started.
-              </p>
-              <button
-                type="button"
-                onClick={openCreateDrawer}
-                className="mt-6 inline-flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-dark rounded-lg text-white text-sm font-medium"
-              >
-                <Plus className="w-4 h-4" />
-                Create Template
-              </button>
-            </div>
+            <EmptyState
+              icon={<CalendarDays />}
+              title="No holiday templates yet"
+              description="Create your first template to get started."
+              action={
+                <Button
+                  variant="primary"
+                  icon={<Plus className="h-4 w-4" />}
+                  onClick={openCreateDrawer}
+                >
+                  Create Template
+                </Button>
+              }
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="admin-sticky-columns min-w-full">
-                <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/70 dark:text-dark-text/70">
+                <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-gray-600 dark:text-gray-300">
                   <tr>
                     <th className="text-left py-3 px-4 font-semibold">Template Name</th>
                     <th className="px-4 py-3 text-left font-semibold">Created On — Date & Day</th>
@@ -425,7 +413,7 @@ const AdminHolidays = () => {
                           <button
                             type="button"
                             onClick={() => openEditDrawer(tpl)}
-                            className="p-2 rounded-lg text-primary hover:bg-primary/10 transition-colors"
+                            className="p-2 rounded-ctl text-primary hover:bg-primary/10 transition-colors"
                             title="Edit template"
                           >
                             <Edit2 className="w-4 h-4" />
@@ -433,7 +421,7 @@ const AdminHolidays = () => {
                           <button
                             type="button"
                             onClick={() => openAssignModal(tpl)}
-                            className="p-2 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
+                            className="p-2 rounded-ctl text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
                             title="Assign to employees"
                           >
                             <UserPlus className="w-4 h-4" />
@@ -441,7 +429,7 @@ const AdminHolidays = () => {
                           <button
                             type="button"
                             onClick={() => requestDelete(tpl)}
-                            className="p-2 rounded-lg text-danger hover:bg-danger/10 transition-colors"
+                            className="p-2 rounded-ctl text-danger hover:bg-danger/10 transition-colors"
                             title="Delete template"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -454,7 +442,7 @@ const AdminHolidays = () => {
               </table>
             </div>
           )}
-        </div>
+        </Card>
       </div>
 
       {drawerMounted ? (
@@ -496,15 +484,6 @@ const AdminHolidays = () => {
           onConfirm={confirmDelete}
         />
       ) : null}
-
-      <ToastContainer
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-        position="top-right"
-        pauseOnHover={false}
-        limit={3}
-        closeOnClick
-        autoClose={2500}
-      />
     </div>
   );
 };
@@ -626,7 +605,7 @@ const TemplateDrawer = ({ mode, template, visible, onClose, onSaved }) => {
               {isEdit ? 'Edit Holiday Template' : 'Create Holiday Template'}
             </h2>
             {isEdit ? (
-              <p className="text-xs text-light-text/60 dark:text-dark-text/60 mt-0.5">
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                 {assignmentCount} employee{assignmentCount === 1 ? '' : 's'} assigned
               </p>
             ) : null}
@@ -652,7 +631,7 @@ const TemplateDrawer = ({ mode, template, visible, onClose, onSaved }) => {
               onChange={e => setName(e.target.value)}
               required
               placeholder="e.g. India Public Holidays 2025"
-              className="w-full px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
 
@@ -665,7 +644,7 @@ const TemplateDrawer = ({ mode, template, visible, onClose, onSaved }) => {
               onChange={e => setDescription(e.target.value)}
               rows={2}
               placeholder="Optional description"
-              className="w-full px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
 
@@ -681,7 +660,7 @@ const TemplateDrawer = ({ mode, template, visible, onClose, onSaved }) => {
                 required
                 min={1970}
                 max={2100}
-                className="w-full px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-full px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
 
@@ -693,7 +672,7 @@ const TemplateDrawer = ({ mode, template, visible, onClose, onSaved }) => {
                 {TEMPLATE_TYPE_OPTIONS.map(opt => (
                   <label
                     key={opt.value}
-                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm cursor-pointer transition-colors ${
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-ctl border text-sm cursor-pointer transition-colors ${
                       type === opt.value
                         ? 'border-primary bg-primary/10 text-primary'
                         : NEUTRAL_BORDER_HOVER_CLASSES
@@ -713,7 +692,7 @@ const TemplateDrawer = ({ mode, template, visible, onClose, onSaved }) => {
                 ))}
               </div>
               {typeLocked ? (
-                <p className="mt-1.5 flex items-center gap-1.5 text-xs text-light-text/70 dark:text-dark-text/70">
+                <p className="mt-1.5 flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300">
                   <Lock className="w-3.5 h-3.5" />
                   Type cannot change after assignments or credits exist.
                 </p>
@@ -729,7 +708,7 @@ const TemplateDrawer = ({ mode, template, visible, onClose, onSaved }) => {
               <button
                 type="button"
                 onClick={() => setAddOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-ctl bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 Add Holiday
@@ -737,12 +716,12 @@ const TemplateDrawer = ({ mode, template, visible, onClose, onSaved }) => {
             </div>
 
             {holidays.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-light-border dark:border-dark-border px-4 py-6 text-center text-sm text-light-text/60 dark:text-dark-text/60">
+              <div className="rounded-ctl border border-dashed border-light-border dark:border-dark-border px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
                 No holidays added yet. Click <span className="font-medium">Add Holiday</span> to
                 start.
               </div>
             ) : (
-              <ul className="rounded-lg border border-light-border dark:border-dark-border divide-y divide-light-border dark:divide-dark-border">
+              <ul className="rounded-ctl border border-light-border dark:border-dark-border divide-y divide-light-border dark:divide-dark-border">
                 {holidays.map((h, idx) => (
                   <li
                     key={`${h.date}-${h.name}-${idx}`}
@@ -752,7 +731,7 @@ const TemplateDrawer = ({ mode, template, visible, onClose, onSaved }) => {
                       <div className="text-sm font-medium text-light-text dark:text-dark-text">
                         {h.name}
                       </div>
-                      <div className="text-xs text-light-text/70 dark:text-dark-text/70">
+                      <div className="text-xs text-gray-600 dark:text-gray-300">
                         {formatDateLong(h.date)}
                       </div>
                     </div>
@@ -779,7 +758,7 @@ const TemplateDrawer = ({ mode, template, visible, onClose, onSaved }) => {
             type="button"
             onClick={handleSubmit}
             disabled={saving}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary-dark text-white text-sm font-medium transition-colors ${
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-ctl bg-primary hover:bg-primary-dark text-white text-sm font-medium transition-colors ${
               saving ? DISABLED_BUTTON_CLASSES : ''
             }`}
           >
@@ -833,7 +812,7 @@ const AddHolidayModal = ({ year, onCancel, onAdd }) => {
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md bg-light-card dark:bg-dark-card rounded-xl shadow-2xl border border-light-border dark:border-dark-border"
+        className="w-full max-w-md bg-light-card dark:bg-dark-card rounded-card shadow-2xl border border-light-border dark:border-dark-border"
       >
         <header className="flex items-center justify-between px-5 py-3 border-b border-light-border dark:border-dark-border">
           <h3 className="text-base font-semibold text-light-text dark:text-dark-text">
@@ -858,7 +837,7 @@ const AddHolidayModal = ({ year, onCancel, onAdd }) => {
               value={date}
               onChange={e => setDate(e.target.value)}
               required
-              className="w-full px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <div>
@@ -871,7 +850,7 @@ const AddHolidayModal = ({ year, onCancel, onAdd }) => {
               onChange={e => setName(e.target.value)}
               required
               placeholder="e.g. Diwali"
-              className="w-full px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
         </div>
@@ -881,7 +860,7 @@ const AddHolidayModal = ({ year, onCancel, onAdd }) => {
           </button>
           <button
             type="submit"
-            className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-dark text-white text-sm font-medium"
+            className="px-3 py-1.5 rounded-ctl bg-primary hover:bg-primary-dark text-white text-sm font-medium"
           >
             Add
           </button>
@@ -1020,13 +999,13 @@ const AssignTemplateModal = ({ template, onClose, onAssigned }) => {
       aria-modal="true"
       aria-label={`Assign template ${template.name}`}
     >
-      <div className="w-full max-w-2xl bg-light-card dark:bg-dark-card rounded-xl shadow-2xl border border-light-border dark:border-dark-border flex flex-col max-h-[85vh]">
+      <div className="w-full max-w-2xl bg-light-card dark:bg-dark-card rounded-card shadow-2xl border border-light-border dark:border-dark-border flex flex-col max-h-[85vh]">
         <header className="flex items-center justify-between px-6 py-4 border-b border-light-border dark:border-dark-border">
           <div>
             <h3 className="text-lg font-semibold text-light-text dark:text-dark-text">
               Assign Template: {template.name}
             </h3>
-            <p className="text-xs text-light-text/60 dark:text-dark-text/60 mt-0.5">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
               {template.year} · <TypeBadge type={template.type} />
             </p>
           </div>
@@ -1046,13 +1025,13 @@ const AssignTemplateModal = ({ template, onClose, onAssigned }) => {
               Search employees
             </label>
             <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-light-text/50 dark:text-dark-text/50" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
               <input
                 type="text"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder="Type a name to search..."
-                className="w-full pl-9 pr-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-full pl-9 pr-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
           </div>
@@ -1081,8 +1060,8 @@ const AssignTemplateModal = ({ template, onClose, onAssigned }) => {
             </div>
           ) : null}
 
-          <div className="rounded-lg border border-light-border dark:border-dark-border overflow-hidden">
-            <div className="px-4 py-2 bg-light-bg/60 dark:bg-dark-bg/60 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
+          <div className="rounded-ctl border border-light-border dark:border-dark-border overflow-hidden">
+            <div className="px-4 py-2 bg-light-bg/60 dark:bg-dark-bg/60 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
               {searchLoading
                 ? 'Searching...'
                 : results.length > 0
@@ -1091,7 +1070,7 @@ const AssignTemplateModal = ({ template, onClose, onAssigned }) => {
             </div>
             <ul className="max-h-72 overflow-y-auto divide-y divide-light-border dark:divide-dark-border">
               {results.length === 0 && !searchLoading ? (
-                <li className="px-4 py-6 text-center text-sm text-light-text/60 dark:text-dark-text/60 flex flex-col items-center gap-2">
+                <li className="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400 flex flex-col items-center gap-2">
                   <AlertCircle className="w-5 h-5 opacity-60" />
                   Try a different search term.
                 </li>
@@ -1111,7 +1090,7 @@ const AssignTemplateModal = ({ template, onClose, onAssigned }) => {
                         <div className="text-sm font-medium text-light-text dark:text-dark-text truncate">
                           {emp.name}
                         </div>
-                        <div className="text-xs text-light-text/60 dark:text-dark-text/60 truncate">
+                        <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
                           {emp.employeeCode ? `${emp.employeeCode} · ` : ''}
                           {emp.email || ''}
                         </div>
@@ -1125,7 +1104,7 @@ const AssignTemplateModal = ({ template, onClose, onAssigned }) => {
         </div>
 
         <footer className="flex items-center justify-between px-6 py-4 border-t border-light-border dark:border-dark-border">
-          <span className="text-sm text-light-text/70 dark:text-dark-text/70">
+          <span className="text-sm text-gray-600 dark:text-gray-300">
             {selected.length} selected
           </span>
           <div className="flex gap-2">
@@ -1136,7 +1115,7 @@ const AssignTemplateModal = ({ template, onClose, onAssigned }) => {
               type="button"
               onClick={handleSubmit}
               disabled={submitting || selected.length === 0}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary-dark text-white text-sm font-medium transition-colors ${
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-ctl bg-primary hover:bg-primary-dark text-white text-sm font-medium transition-colors ${
                 submitting || selected.length === 0 ? DISABLED_BUTTON_CLASSES : ''
               }`}
             >
@@ -1225,13 +1204,13 @@ const AssigneesModal = ({ template, onClose, onUnassigned }) => {
       aria-modal="true"
       aria-label={`Employees assigned to ${template.name}`}
     >
-      <div className="w-full max-w-2xl bg-light-card dark:bg-dark-card rounded-xl shadow-2xl border border-light-border dark:border-dark-border flex flex-col max-h-[85vh]">
+      <div className="w-full max-w-2xl bg-light-card dark:bg-dark-card rounded-card shadow-2xl border border-light-border dark:border-dark-border flex flex-col max-h-[85vh]">
         <header className="flex items-center justify-between px-6 py-4 border-b border-light-border dark:border-dark-border">
           <div>
             <h3 className="text-lg font-semibold text-light-text dark:text-dark-text">
               Assigned to: {template.name}
             </h3>
-            <div className="flex items-center gap-2 mt-1 text-xs text-light-text/60 dark:text-dark-text/60">
+            <div className="flex items-center gap-2 mt-1 text-xs text-gray-500 dark:text-gray-400">
               <span>{template.year}</span>
               <span>·</span>
               <TypeBadge type={template.type} />
@@ -1255,19 +1234,19 @@ const AssigneesModal = ({ template, onClose, onUnassigned }) => {
           {loading ? (
             <div className="flex items-center justify-center py-10">
               <Loader2 className="w-5 h-5 text-primary animate-spin" />
-              <span className="ml-3 text-sm text-light-text/70 dark:text-dark-text/70">
+              <span className="ml-3 text-sm text-gray-600 dark:text-gray-300">
                 Loading assignments...
               </span>
             </div>
           ) : assignments.length === 0 ? (
             <div className="text-center py-10">
-              <AlertCircle className="w-8 h-8 mx-auto text-light-text/40 dark:text-dark-text/40 mb-2" />
-              <p className="text-sm text-light-text/70 dark:text-dark-text/70">
+              <AlertCircle className="w-8 h-8 mx-auto text-gray-400 dark:text-gray-500 mb-2" />
+              <p className="text-sm text-gray-600 dark:text-gray-300">
                 No employees are currently assigned to this template.
               </p>
             </div>
           ) : (
-            <ul className="rounded-lg border border-light-border dark:border-dark-border divide-y divide-light-border dark:divide-dark-border">
+            <ul className="rounded-ctl border border-light-border dark:border-dark-border divide-y divide-light-border dark:divide-dark-border">
               {assignments.map(row => {
                 const emp = row.employee || {};
                 const empId = emp._id || emp.id;
@@ -1281,12 +1260,12 @@ const AssigneesModal = ({ template, onClose, onUnassigned }) => {
                       <div className="text-sm font-medium text-light-text dark:text-dark-text truncate">
                         {displayName}
                       </div>
-                      <div className="text-xs text-light-text/60 dark:text-dark-text/60 truncate">
+                      <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
                         {emp.employeeCode ? `${emp.employeeCode} · ` : ''}
                         {emp.email || ''}
                       </div>
                       {row.assignedAt ? (
-                        <div className="text-[11px] text-light-text/50 dark:text-dark-text/50 mt-0.5">
+                        <div className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5">
                           Assigned on {formatDate(row.assignedAt)}
                         </div>
                       ) : null}
@@ -1295,7 +1274,7 @@ const AssigneesModal = ({ template, onClose, onUnassigned }) => {
                       type="button"
                       onClick={() => handleUnassign(empId, displayName)}
                       disabled={removingId === empId}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-danger hover:bg-danger/10 ${
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-ctl text-xs font-medium text-danger hover:bg-danger/10 ${
                         removingId === empId ? DISABLED_BUTTON_CLASSES : ''
                       }`}
                       title="Remove this employee from the template"
@@ -1335,14 +1314,14 @@ const DeleteConfirmDialog = ({ title, message, deleting, onCancel, onConfirm }) 
     aria-modal="true"
     aria-label={title}
   >
-    <div className="w-full max-w-md bg-light-card dark:bg-dark-card rounded-xl shadow-2xl border border-light-border dark:border-dark-border">
+    <div className="w-full max-w-md bg-light-card dark:bg-dark-card rounded-card shadow-2xl border border-light-border dark:border-dark-border">
       <div className="px-5 py-4 border-b border-light-border dark:border-dark-border flex items-center gap-3">
         <div className="p-2 rounded-full bg-danger/10 text-danger">
           <AlertCircle className="w-5 h-5" />
         </div>
         <h3 className="text-base font-semibold text-light-text dark:text-dark-text">{title}</h3>
       </div>
-      <p className="px-5 py-4 text-sm text-light-text/80 dark:text-dark-text/80">{message}</p>
+      <p className="px-5 py-4 text-sm text-gray-700 dark:text-gray-200">{message}</p>
       <footer className="flex justify-end gap-2 px-5 py-3 border-t border-light-border dark:border-dark-border">
         <button type="button" onClick={onCancel} className={SECONDARY_BUTTON_SM_CLASSES}>
           Cancel
@@ -1351,7 +1330,7 @@ const DeleteConfirmDialog = ({ title, message, deleting, onCancel, onConfirm }) 
           type="button"
           onClick={onConfirm}
           disabled={deleting}
-          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-danger text-white text-sm font-medium hover:opacity-90 ${
+          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-ctl bg-danger text-white text-sm font-medium hover:opacity-90 ${
             deleting ? DISABLED_BUTTON_CLASSES : ''
           }`}
         >

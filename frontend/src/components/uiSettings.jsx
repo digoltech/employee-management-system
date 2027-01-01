@@ -83,17 +83,17 @@ const choices = [
 export default function UISettings() {
   const { preferences, updatePreference, resetPreferences } = useTheme();
   return (
-    <section className="rounded-xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-5 sm:p-7 text-light-text dark:text-dark-text">
+    <section className="rounded-card border border-light-border bg-light-card p-5 text-light-text shadow-card dark:border-dark-border dark:bg-dark-card dark:text-dark-text sm:p-7">
       <div className="mb-5 border-b border-light-border dark:border-dark-border pb-5">
-        <h2 className="text-xl font-semibold">Appearance</h2>
-        <p className="mt-2 text-sm text-light-text/70 dark:text-dark-text/70">
+        <h2 className="text-xl font-semibold tracking-[-0.02em]">Appearance</h2>
+        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
           Adjust how the dashboard looks. Changes apply instantly in this browser.
         </p>
       </div>
       <div className="grid gap-4 border-b border-light-border dark:border-dark-border pb-6 sm:grid-cols-2 sm:items-center">
         <div>
           <h3 className="text-base font-medium">Theme</h3>
-          <p className="mt-1 text-sm text-light-text/70 dark:text-dark-text/70">
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             Choose an appearance or follow your device.
           </p>
         </div>
@@ -108,10 +108,7 @@ export default function UISettings() {
             <label htmlFor={`ui-${key}`} className="font-medium">
               {label}
             </label>
-            <p
-              id={`ui-${key}-help`}
-              className="mt-1 text-sm text-light-text/70 dark:text-dark-text/70"
-            >
+            <p id={`ui-${key}-help`} className="mt-1 text-sm text-gray-500 dark:text-gray-400">
               {description}
             </p>
           </div>
@@ -120,7 +117,7 @@ export default function UISettings() {
             aria-describedby={`ui-${key}-help`}
             value={preferences[key]}
             onChange={event => updatePreference(key, event.target.value)}
-            className="min-h-11 w-full rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            className="min-h-11 w-full rounded-ctl border border-light-border bg-white px-3 py-2 text-[13.5px] text-light-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-dark-border dark:bg-dark-bg dark:text-dark-text"
           >
             {options.map(([value, title]) => (
               <option key={value} value={value}>
@@ -131,13 +128,13 @@ export default function UISettings() {
         </div>
       ))}
       <div className="flex flex-wrap justify-between items-center gap-4 pt-6">
-        <p className="text-xs text-light-text/60 dark:text-dark-text/60">
+        <p className="text-xs text-gray-500 dark:text-gray-400">
           These preferences apply to your view.
         </p>
         <button
           type="button"
           onClick={resetPreferences}
-          className="min-h-11 inline-flex items-center gap-2 rounded-lg border border-light-border dark:border-dark-border px-4 py-2 text-sm hover:bg-light-bg dark:hover:bg-dark-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          className="inline-flex min-h-11 items-center gap-2 rounded-ctl border border-light-border bg-white px-4 py-2 text-sm font-medium text-gray-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:border-dark-border dark:bg-dark-card dark:text-gray-300 dark:hover:bg-white/5"
         >
           <RotateCcw className="h-4 w-4" />
           Reset to defaults

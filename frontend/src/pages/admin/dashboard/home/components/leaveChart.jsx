@@ -24,7 +24,7 @@ const LeaveChart = ({ data, config }) => {
   }, [data, config]);
 
   return (
-    <div className="bg-gray-800/50 rounded-xl p-6 border border-gray-700/50">
+    <div className="bg-gray-800/50 rounded-card p-6 border border-gray-700/50">
       <h3 className="text-lg font-semibold text-gray-200 mb-4">Leave Distribution</h3>
       <div className="h-[300px]">
         <canvas ref={chartRef}></canvas>

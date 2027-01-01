@@ -48,13 +48,13 @@ export default function MobileCheckIn() {
       {error ? (
         <section
           role="alert"
-          className="w-full max-w-md rounded-2xl bg-white p-6 shadow dark:bg-slate-900"
+          className="w-full max-w-md rounded-card bg-white p-6 shadow dark:bg-slate-900"
         >
           <h1 className="text-xl font-semibold">Unable to open check-in</h1>
           <p className="my-4">{error}</p>
           <button
             type="button"
-            className="min-h-11 rounded-lg border px-4"
+            className="min-h-11 rounded-ctl border px-4"
             onClick={() => setAttempt(value => value + 1)}
           >
             Retry
@@ -66,7 +66,7 @@ export default function MobileCheckIn() {
       ) : complete ? (
         <section
           role="status"
-          className="w-full max-w-md rounded-2xl bg-white p-6 shadow dark:bg-slate-900"
+          className="w-full max-w-md rounded-card bg-white p-6 shadow dark:bg-slate-900"
         >
           <h1 className="text-2xl font-semibold">You’re checked in</h1>
           {complete.checkInTime && (

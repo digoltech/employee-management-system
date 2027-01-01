@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import {
   editableProfileFields,
@@ -106,8 +106,8 @@ const InfoCard = ({
   onClick,
   error,
 }) => (
-  <div className="flex min-w-0 items-center gap-2 p-3 sm:gap-3 sm:p-4 rounded-lg bg-light-card/50 dark:bg-dark-card/50 border border-light-border/50 dark:border-dark-border/50 hover:border-light-border/80 dark:hover:border-dark-border/80 transition-all">
-    <div className={`shrink-0 p-2 rounded-lg ${color}`}>
+  <div className="flex min-w-0 items-center gap-2 p-3 sm:gap-3 sm:p-4 rounded-ctl bg-light-card/50 dark:bg-dark-card/50 border border-light-border dark:border-dark-border hover:border-light-border/80 dark:hover:border-dark-border/80 transition-all">
+    <div className={`shrink-0 p-2 rounded-ctl ${color}`}>
       <Icon className="w-5 h-5" />
     </div>
     <div className="min-w-0 flex-1">
@@ -154,11 +154,11 @@ const InfoCard = ({
         <button
           type="button"
           onClick={onClick}
-          className="mt-1 w-full inline-flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-left transition-colors hover:bg-primary/10"
+          className="mt-1 w-full inline-flex items-center justify-between gap-3 rounded-ctl border border-primary/20 bg-primary/5 px-3 py-2 text-left transition-colors hover:bg-primary/10"
         >
           <span className="flex flex-col gap-0.5">
             <span className="text-sm font-semibold text-primary">View Salary Details</span>
-            <span className="text-xs font-medium text-light-text/70 dark:text-dark-text/70">
+            <span className="text-xs font-medium text-gray-600 dark:text-gray-300">
               {value || 'Not Provided'}
             </span>
           </span>
@@ -191,19 +191,19 @@ const InlineManager = ({
   onEditSave,
   onDelete,
 }) => (
-  <div className="mt-2 h-full flex flex-col space-y-2 border border-light-border dark:border-dark-border rounded-lg p-2 bg-light-card/60 dark:bg-dark-card/60">
+  <div className="mt-2 h-full flex flex-col space-y-2 border border-light-border dark:border-dark-border rounded-ctl p-2 bg-light-card/60 dark:bg-dark-card/60">
     <div className="flex items-center gap-2">
       <input
         type="text"
         value={newOptionValue}
         onChange={e => setNewOptionValue(e.target.value)}
         placeholder={`Add ${title}`}
-        className="w-full px-3 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-light-text dark:text-dark-text text-sm"
+        className="w-full px-3 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-ctl focus:outline-none focus:ring-2 focus:ring-primary text-light-text dark:text-dark-text text-sm"
       />
       <button
         type="button"
         onClick={onAdd}
-        className="px-3 py-2 bg-success text-white rounded-lg inline-flex items-center gap-1 text-sm"
+        className="px-3 py-2 bg-success text-white rounded-ctl inline-flex items-center gap-1 text-sm"
       >
         <Plus className="w-4 h-4" /> Add
       </button>
@@ -212,7 +212,7 @@ const InlineManager = ({
       {items.map((item, index) => (
         <div
           key={`${item}-${index}`}
-          className="flex items-center justify-between gap-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg p-2"
+          className="flex items-center justify-between gap-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-ctl p-2"
         >
           {editingIndex === index ? (
             <input
@@ -633,7 +633,7 @@ const InformationTab = () => {
           <button
             onClick={updateEmployeeData}
             disabled={saving}
-            className="bg-success hover:bg-success/80 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors"
+            className="bg-success hover:bg-success/80 text-white px-4 py-2 rounded-ctl flex items-center gap-2 transition-colors"
             aria-label="Save changes"
           >
             <Save className="w-4 h-4" /> {saving ? 'Saving…' : 'Save Changes'}
@@ -641,7 +641,7 @@ const InformationTab = () => {
         ) : (
           <button
             onClick={() => setEditing(true)}
-            className="bg-info hover:bg-info/80 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors"
+            className="bg-info hover:bg-info/80 text-white px-4 py-2 rounded-ctl flex items-center gap-2 transition-colors"
             aria-label="Edit details"
           >
             <Edit className="w-4 h-4" /> Edit Details
@@ -752,15 +752,6 @@ const InformationTab = () => {
           </div>
         </div>
       )}
-
-      <ToastContainer
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        closeOnClick={true}
-        autoClose={1000}
-      />
     </div>
   );
 };

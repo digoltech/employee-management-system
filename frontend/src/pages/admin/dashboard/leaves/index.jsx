@@ -1,5 +1,3 @@
-import 'react-toastify/dist/ReactToastify.css';
-
 import { format } from 'date-fns';
 import {
   AlertCircle,
@@ -12,7 +10,6 @@ import {
   Clock,
   Edit,
   Filter,
-  Loader2,
   NotebookTabsIcon,
   Plus,
   RefreshCw,
@@ -25,11 +22,12 @@ import {
 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import DateDay from '../../../../components/dateDay';
 import EmployeeDetails from '../../../../components/employeeDetails';
 import Header from '../../../../components/pageHeader';
+import { LoadingState, PageTabs, StatCard, StatGrid } from '../../../../components/ui';
 import useEnsureUrlDefaults from '../../../../hooks/useEnsureUrlDefaults';
 import useUrlState from '../../../../hooks/useUrlState';
 
@@ -511,77 +509,27 @@ const AdminLeaveManagement = () => {
 
   const renderRequestsSection = () => (
     <>
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 mt-4">
-        <div className="bg-light-card dark:bg-dark-card rounded-lg p-4 border border-light-border dark:border-dark-border">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-light-text dark:text-dark-text opacity-70 text-sm">
-                Total Requests
-              </p>
-              <h3 className="text-2xl font-semibold mt-1 text-light-text dark:text-dark-text">
-                {totalRequests}
-              </h3>
-            </div>
-            <div className="p-2 bg-primary/10 rounded-lg">
-              <NotebookTabsIcon className="w-5 h-5 text-primary" />
-            </div>
-          </div>
-        </div>
-        <div className="bg-light-card dark:bg-dark-card rounded-lg p-4 border border-light-border dark:border-dark-border">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-light-text dark:text-dark-text opacity-70 text-sm">Approved</p>
-              <h3 className="text-2xl font-semibold mt-1 text-light-text dark:text-dark-text">
-                {statusCounts.approved}
-              </h3>
-            </div>
-            <div className="p-2 bg-success/10 rounded-lg">
-              <Check className="w-5 h-5 text-success" />
-            </div>
-          </div>
-        </div>
-        <div className="bg-light-card dark:bg-dark-card rounded-lg p-4 border border-light-border dark:border-dark-border">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-light-text dark:text-dark-text opacity-70 text-sm">Pending</p>
-              <h3 className="text-2xl font-semibold mt-1 text-light-text dark:text-dark-text">
-                {statusCounts.pending}
-              </h3>
-            </div>
-            <div className="p-2 bg-warning/10 rounded-lg">
-              <Clock className="w-5 h-5 text-warning" />
-            </div>
-          </div>
-        </div>
-        <div className="bg-light-card dark:bg-dark-card rounded-lg p-4 border border-light-border dark:border-dark-border">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-light-text dark:text-dark-text opacity-70 text-sm">Rejected</p>
-              <h3 className="text-2xl font-semibold mt-1 text-light-text dark:text-dark-text">
-                {statusCounts.rejected}
-              </h3>
-            </div>
-            <div className="p-2 bg-danger/10 rounded-lg">
-              <X className="w-5 h-5 text-danger" />
-            </div>
-          </div>
-        </div>
-      </div>
+      <StatGrid className="my-4">
+        <StatCard
+          label="Total Requests"
+          value={totalRequests}
+          icon={<NotebookTabsIcon />}
+          tone="brand"
+        />
+        <StatCard label="Approved" value={statusCounts.approved} icon={<Check />} tone="success" />
+        <StatCard label="Pending" value={statusCounts.pending} icon={<Clock />} tone="warning" />
+        <StatCard label="Rejected" value={statusCounts.rejected} icon={<X />} tone="danger" />
+      </StatGrid>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center h-64 gap-4">
-          <Loader2 className="w-8 h-8 text-primary animate-spin" />
-          <p className="text-light-text dark:text-dark-text opacity-70">
-            Loading leave requests...
-          </p>
-        </div>
+        <LoadingState label="Loading leave requests…" />
       ) : leaveRequests.length > 0 ? (
         <>
           <div className="grid gap-2 mb-6">
             {leaveRequests.map(request => (
               <div
                 key={request._id}
-                className="rounded-lg border border-light-border bg-light-card p-4 text-light-text transition-colors hover:border-primary/40 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+                className="rounded-ctl border border-light-border bg-light-card p-4 text-light-text transition-colors hover:border-primary/40 dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -589,7 +537,7 @@ const AdminLeaveManagement = () => {
                       <User className="h-4 w-4 shrink-0 text-primary" />
                       <span className="break-all">{request.employeeEmail}</span>
                     </p>
-                    <p className="mt-0.5 pl-6 text-xs text-light-text/60 dark:text-dark-text/60">
+                    <p className="mt-0.5 pl-6 text-xs text-gray-500 dark:text-gray-400">
                       Requested {formatDate(request.createdAt)}
                     </p>
                   </div>
@@ -610,7 +558,7 @@ const AdminLeaveManagement = () => {
                           setUseTemplateQuota(false);
                           setIsSlideOverOpen(true);
                         }}
-                        className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-lg transition-colors group-hover:text-primary"
+                        className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-ctl transition-colors group-hover:text-primary"
                       >
                         <Edit className="w-4 h-4" />
                       </button>
@@ -621,7 +569,7 @@ const AdminLeaveManagement = () => {
                           setLeaveToDelete(request);
                           setDeleteConfirmOpen(true);
                         }}
-                        className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-lg transition-colors group-hover:text-danger"
+                        className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-ctl transition-colors group-hover:text-danger"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -646,7 +594,7 @@ const AdminLeaveManagement = () => {
                     {expandedRequestId === request._id ? 'Show less' : 'Read full reason'}
                   </button>
                 ) : null}
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-light-text/70 dark:text-dark-text/70">
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
                   <span className="inline-flex items-center gap-1">
                     <Calendar className="h-3.5 w-3.5" />
                     {formatDate(request.startDate)} – {formatDate(request.endDate)}
@@ -698,7 +646,7 @@ const AdminLeaveManagement = () => {
                   onChange={e => {
                     updateFilter('limit', Number(e.target.value), 10);
                   }}
-                  className="px-2 py-1 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg text-sm focus:ring-2 focus:ring-primary transition-all appearance-none text-light-text dark:text-dark-text"
+                  className="px-2 py-1 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-ctl text-sm focus:ring-2 focus:ring-primary transition-all appearance-none text-light-text dark:text-dark-text"
                 >
                   <option value="5">5 per page</option>
                   <option value="10">10 per page</option>
@@ -710,7 +658,7 @@ const AdminLeaveManagement = () => {
               <button
                 onClick={() => setCurrentPage(currentPage - 1)}
                 disabled={currentPage === 1}
-                className={`p-2 rounded-md ${currentPage === 1 ? 'text-light-text dark:text-dark-text opacity-30 cursor-not-allowed' : 'text-light-text dark:text-dark-text opacity-70 hover:bg-light-bg dark:hover:bg-dark-bg hover:text-primary'}`}
+                className={`p-2 rounded-ctl ${currentPage === 1 ? 'text-light-text dark:text-dark-text opacity-30 cursor-not-allowed' : 'text-light-text dark:text-dark-text opacity-70 hover:bg-light-bg dark:hover:bg-dark-bg hover:text-primary'}`}
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -730,7 +678,7 @@ const AdminLeaveManagement = () => {
                 return (
                   <button
                     key={pageNumber}
-                    className={`w-8 h-8 flex items-center justify-center rounded-md ${currentPage === pageNumber ? 'bg-primary text-white' : 'text-light-text dark:text-dark-text opacity-70 hover:bg-light-bg dark:hover:bg-dark-bg hover:text-primary'}`}
+                    className={`w-8 h-8 flex items-center justify-center rounded-ctl ${currentPage === pageNumber ? 'bg-primary text-white' : 'text-light-text dark:text-dark-text opacity-70 hover:bg-light-bg dark:hover:bg-dark-bg hover:text-primary'}`}
                     onClick={() => setCurrentPage(pageNumber)}
                   >
                     {pageNumber}
@@ -741,7 +689,7 @@ const AdminLeaveManagement = () => {
               <button
                 onClick={() => setCurrentPage(currentPage + 1)}
                 disabled={currentPage === totalPages}
-                className={`p-2 rounded-md ${currentPage === totalPages ? 'text-light-text dark:text-dark-text opacity-30 cursor-not-allowed' : 'text-light-text dark:text-dark-text opacity-70 hover:bg-light-bg dark:hover:bg-dark-bg hover:text-primary'}`}
+                className={`p-2 rounded-ctl ${currentPage === totalPages ? 'text-light-text dark:text-dark-text opacity-30 cursor-not-allowed' : 'text-light-text dark:text-dark-text opacity-70 hover:bg-light-bg dark:hover:bg-dark-bg hover:text-primary'}`}
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
@@ -760,12 +708,12 @@ const AdminLeaveManagement = () => {
 
   const renderCreateSection = () => (
     <div className="space-y-6">
-      <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-card">
+      <div className="bg-light-card dark:bg-dark-card rounded-card border border-light-border dark:border-dark-border shadow-card">
         <div className="flex items-center justify-end gap-3 px-6 py-4 border-b border-light-border dark:border-dark-border">
           <button
             type="button"
             onClick={() => navigate('/admin/dashboard/leaves/assign')}
-            className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border text-sm font-medium text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
+            className="px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border text-sm font-medium text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
           >
             Assign Leaves
           </button>
@@ -775,14 +723,14 @@ const AdminLeaveManagement = () => {
               setEditingTemplate(null);
               setIsTemplatePanelOpen(true);
             }}
-            className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary-dark transition-colors"
+            className="px-4 py-2 rounded-ctl bg-primary text-white text-sm font-medium hover:bg-primary-dark transition-colors"
           >
             Create New Leave
           </button>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
-            <thead className="bg-sky-50 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/70 dark:text-dark-text/60">
+            <thead className="bg-sky-50 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-gray-600 dark:text-gray-400">
               <tr>
                 <th className="px-4 py-3 text-left font-semibold">Leave Name</th>
                 <th className="px-4 py-3 text-left font-semibold">Effective Date & Day</th>
@@ -798,7 +746,7 @@ const AdminLeaveManagement = () => {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-4 py-6 text-center text-sm text-light-text/70 dark:text-dark-text/70"
+                    className="px-4 py-6 text-center text-sm text-gray-600 dark:text-gray-300"
                   >
                     Loading templates...
                   </td>
@@ -841,14 +789,14 @@ const AdminLeaveManagement = () => {
                             setEditingTemplate(template);
                             setIsTemplatePanelOpen(true);
                           }}
-                          className="p-2 rounded-lg border border-light-border dark:border-dark-border hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
+                          className="p-2 rounded-ctl border border-light-border dark:border-dark-border hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
                         >
                           <Edit className="w-4 h-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => deleteTemplate(template._id)}
-                          className="p-2 rounded-lg border border-light-border dark:border-dark-border hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
+                          className="p-2 rounded-ctl border border-light-border dark:border-dark-border hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -860,7 +808,7 @@ const AdminLeaveManagement = () => {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-4 py-6 text-center text-sm text-light-text/70 dark:text-dark-text/70"
+                    className="px-4 py-6 text-center text-sm text-gray-600 dark:text-gray-300"
                   >
                     No leave templates found.
                   </td>
@@ -872,7 +820,7 @@ const AdminLeaveManagement = () => {
       </div>
 
       {/* Allotted Template Leaves Table */}
-      <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border shadow-card mt-6">
+      <div className="bg-light-card dark:bg-dark-card rounded-card border border-light-border dark:border-dark-border shadow-card mt-6">
         <div className="flex items-center justify-between px-6 py-4 border-b border-light-border dark:border-dark-border">
           <h3 className="font-semibold text-base text-light-text dark:text-dark-text">
             Allotted Template Leaves
@@ -880,7 +828,7 @@ const AdminLeaveManagement = () => {
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
-            <thead className="bg-sky-50 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/70 dark:text-dark-text/60">
+            <thead className="bg-sky-50 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-gray-600 dark:text-gray-400">
               <tr>
                 <th className="px-4 py-3 text-left font-semibold">Employee</th>
                 <th className="px-4 py-3 text-left font-semibold">Allotted Templates</th>
@@ -891,7 +839,7 @@ const AdminLeaveManagement = () => {
                 <tr>
                   <td
                     colSpan={2}
-                    className="px-4 py-6 text-center text-sm text-light-text/70 dark:text-dark-text/70"
+                    className="px-4 py-6 text-center text-sm text-gray-600 dark:text-gray-300"
                   >
                     Loading allotments...
                   </td>
@@ -915,7 +863,7 @@ const AdminLeaveManagement = () => {
                           ))}
                         </div>
                       ) : (
-                        <span className="text-light-text/40 dark:text-dark-text/45 text-xs">—</span>
+                        <span className="text-gray-400 dark:text-gray-400 text-xs">—</span>
                       )}
                     </td>
                   </tr>
@@ -924,7 +872,7 @@ const AdminLeaveManagement = () => {
                 <tr>
                   <td
                     colSpan={2}
-                    className="px-4 py-6 text-center text-sm text-light-text/70 dark:text-dark-text/70"
+                    className="px-4 py-6 text-center text-sm text-gray-600 dark:text-gray-300"
                   >
                     No employee assignments found.
                   </td>
@@ -945,50 +893,39 @@ const AdminLeaveManagement = () => {
   );
 
   return (
-    <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg transition-colors duration-300">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-7xl space-y-5">
         <Header
           title="Leave Management"
-          icon={<NotebookTabsIcon className="w-8 h-8 text-primary" />}
+          icon={<NotebookTabsIcon className="h-8 w-8 text-primary dark:text-primary-light" />}
           description="Manage employee leave requests and update their statuses."
         />
 
-        <div className="rounded-2xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4 mb-4 mt-4">
-          <div className="flex flex-wrap items-center gap-3">
-            {tabs.map(tabItem => {
-              const isActive = activeTab === tabItem.id;
-              return (
-                <button
-                  key={tabItem.id}
-                  type="button"
-                  onClick={() => setActiveTab(tabItem.id)}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-all ${
-                    isActive
-                      ? 'bg-primary text-white border-primary'
-                      : 'border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg'
-                  }`}
-                >
-                  <span>{tabItem.label}</span>
-                </button>
-              );
-            })}
+        <div className="rounded-card border border-light-border bg-light-card p-4 dark:border-dark-border dark:bg-dark-card">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <PageTabs
+              tabs={tabs.map(tabItem => ({ id: tabItem.id, label: tabItem.label }))}
+              active={activeTab}
+              onChange={setActiveTab}
+              ariaLabel="Leave management sections"
+            />
             {activeTab === 'requests' ? (
               <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
                 <form onSubmit={handleSearch} className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-light-text/50 dark:text-dark-text/50" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-gray-500" />
                   <input
                     type="search"
                     placeholder="Search by email or reason..."
                     value={searchQuery}
                     onChange={event => updateFilter('search', event.target.value)}
-                    className="w-64 rounded-lg border border-light-border bg-light-bg py-2 pl-10 pr-3 text-sm dark:border-dark-border dark:bg-dark-bg"
+                    className="w-64 rounded-ctl border border-light-border bg-light-bg py-2 pl-10 pr-3 text-sm dark:border-dark-border dark:bg-dark-bg"
                   />
                 </form>
                 <button
                   type="button"
                   onClick={refreshData}
                   aria-label="Refresh requests"
-                  className="rounded-lg border border-light-border p-2 dark:border-dark-border"
+                  className="rounded-ctl border border-light-border p-2 dark:border-dark-border"
                 >
                   <RefreshCw className={`h-5 w-5 ${isRefreshing ? 'animate-spin' : ''}`} />
                 </button>
@@ -996,7 +933,7 @@ const AdminLeaveManagement = () => {
                   type="button"
                   onClick={() => setIsAdvancedFilterOpen(!isAdvancedFilterOpen)}
                   aria-label="Filters"
-                  className="rounded-lg border border-light-border p-2 dark:border-dark-border"
+                  className="rounded-ctl border border-light-border p-2 dark:border-dark-border"
                 >
                   <SlidersHorizontal className="h-5 w-5" />
                 </button>
@@ -1005,7 +942,7 @@ const AdminLeaveManagement = () => {
             <button
               type="button"
               onClick={() => setIsCreateRequestOpen(true)}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white"
+              className="inline-flex items-center gap-2 rounded-ctl bg-primary px-4 py-2 text-sm font-semibold text-white"
             >
               <Plus className="h-4 w-4" /> Create leave request
             </button>
@@ -1015,7 +952,7 @@ const AdminLeaveManagement = () => {
         {activeTab === 'requests' && (
           <>
             {isAdvancedFilterOpen && (
-              <div className="bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg p-4 my-4 transition-all">
+              <div className="bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-ctl p-4 my-4 transition-all">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm text-light-text dark:text-dark-text opacity-70 mb-2">
@@ -1026,7 +963,7 @@ const AdminLeaveManagement = () => {
                       <select
                         value={statusFilter}
                         onChange={e => updateFilter('status', e.target.value, 'all')}
-                        className="pl-10 pr-8 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg text-sm focus:ring-2 focus:ring-primary transition-all appearance-none w-full text-light-text dark:text-dark-text"
+                        className="pl-10 pr-8 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-ctl text-sm focus:ring-2 focus:ring-primary transition-all appearance-none w-full text-light-text dark:text-dark-text"
                       >
                         <option value="all">All Status</option>
                         <option value="approved">Approved</option>
@@ -1046,7 +983,7 @@ const AdminLeaveManagement = () => {
                       <select
                         value={sortOrder}
                         onChange={e => updateFilter('sort', e.target.value, 'newest')}
-                        className="pl-10 pr-8 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg text-sm focus:ring-2 focus:ring-primary transition-all appearance-none w-full text-light-text dark:text-dark-text"
+                        className="pl-10 pr-8 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-ctl text-sm focus:ring-2 focus:ring-primary transition-all appearance-none w-full text-light-text dark:text-dark-text"
                       >
                         <option value="newest">Newest First</option>
                         <option value="oldest">Oldest First</option>
@@ -1067,7 +1004,7 @@ const AdminLeaveManagement = () => {
                           const value = e.target.value;
                           updateFilter('dateFilter', value, 'all');
                         }}
-                        className="pl-10 pr-8 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg text-sm focus:ring-2 focus:ring-primary transition-all appearance-none w-full text-light-text dark:text-dark-text"
+                        className="pl-10 pr-8 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-ctl text-sm focus:ring-2 focus:ring-primary transition-all appearance-none w-full text-light-text dark:text-dark-text"
                       >
                         <option value="all">All Time</option>
                         <option value="today">Today</option>
@@ -1089,7 +1026,7 @@ const AdminLeaveManagement = () => {
                           type="date"
                           value={startDate}
                           onChange={e => updateFilter('startDate', e.target.value)}
-                          className="w-full px-4 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg text-sm focus:ring-2 focus:ring-primary transition-all text-light-text dark:text-dark-text"
+                          className="w-full px-4 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-ctl text-sm focus:ring-2 focus:ring-primary transition-all text-light-text dark:text-dark-text"
                         />
                       </div>
                       <div>
@@ -1100,13 +1037,13 @@ const AdminLeaveManagement = () => {
                           type="date"
                           value={endDate}
                           onChange={e => updateFilter('endDate', e.target.value)}
-                          className="w-full px-4 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg text-sm focus:ring-2 focus:ring-primary transition-all text-light-text dark:text-dark-text"
+                          className="w-full px-4 py-2 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-ctl text-sm focus:ring-2 focus:ring-primary transition-all text-light-text dark:text-dark-text"
                         />
                       </div>
                       <div className="flex items-end">
                         <button
                           onClick={() => fetchLeaves(1)}
-                          className="px-4 py-2 bg-primary hover:bg-primary-dark rounded-lg transition-all text-white font-medium text-sm flex items-center gap-2"
+                          className="px-4 py-2 bg-primary hover:bg-primary-dark rounded-ctl transition-all text-white font-medium text-sm flex items-center gap-2"
                         >
                           <Filter className="w-4 h-4" />
                           Apply Filter
@@ -1129,7 +1066,7 @@ const AdminLeaveManagement = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-leave-title"
-            className="flex max-h-[94vh] min-h-[82vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-light-border bg-light-card text-light-text shadow-2xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
+            className="flex max-h-[94vh] min-h-[82vh] w-full max-w-6xl flex-col overflow-hidden rounded-card border border-light-border bg-light-card text-light-text shadow-2xl dark:border-dark-border dark:bg-dark-card dark:text-dark-text"
           >
             <div className="flex-1 overflow-y-auto p-5 sm:p-7">
               <div className="mb-4 flex items-center justify-between gap-3">
@@ -1140,12 +1077,12 @@ const AdminLeaveManagement = () => {
                   type="button"
                   onClick={() => setIsCreateRequestOpen(false)}
                   aria-label="Close"
-                  className="rounded-lg p-2 hover:bg-light-bg dark:hover:bg-dark-bg"
+                  className="rounded-ctl p-2 hover:bg-light-bg dark:hover:bg-dark-bg"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
-              <p className="mb-4 text-sm text-light-text/70 dark:text-dark-text/70">
+              <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
                 Create a pending request for an active employee. Review and approve it from Leave
                 Requests.
               </p>
@@ -1160,10 +1097,10 @@ const AdminLeaveManagement = () => {
                     value={requestEmployeeSearch}
                     onChange={event => setRequestEmployeeSearch(event.target.value)}
                     placeholder="Search name, email, or employee code"
-                    className="mt-1 min-h-11 w-full rounded-lg border border-light-border bg-light-bg px-3 dark:border-dark-border dark:bg-dark-bg"
+                    className="mt-1 min-h-11 w-full rounded-ctl border border-light-border bg-light-bg px-3 dark:border-dark-border dark:bg-dark-bg"
                   />
                   {requestForm.employeeEmail ? (
-                    <p className="mt-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm">
+                    <p className="mt-2 rounded-ctl border border-primary/30 bg-primary/10 px-3 py-2 text-sm">
                       Selected:{' '}
                       {requestEmployees.find(
                         employee => employee.email === requestForm.employeeEmail
@@ -1171,14 +1108,14 @@ const AdminLeaveManagement = () => {
                       · {requestForm.employeeEmail}
                     </p>
                   ) : (
-                    <p className="mt-2 text-xs text-light-text/70 dark:text-dark-text/70">
+                    <p className="mt-2 text-xs text-gray-600 dark:text-gray-300">
                       Select an employee from the list.
                     </p>
                   )}
                   <div
                     role="listbox"
                     aria-label="Active employees"
-                    className="mt-2 max-h-52 overflow-y-auto rounded-lg border border-light-border dark:border-dark-border"
+                    className="mt-2 max-h-52 overflow-y-auto rounded-ctl border border-light-border dark:border-dark-border"
                   >
                     {requestEmployeesLoading ? (
                       <p className="p-3 text-sm">Loading employees…</p>
@@ -1229,7 +1166,7 @@ const AdminLeaveManagement = () => {
                         leaveCategory: event.target.value,
                       }))
                     }
-                    className="mt-1 min-h-11 w-full rounded-lg border border-light-border bg-light-bg px-3 dark:border-dark-border dark:bg-dark-bg"
+                    className="mt-1 min-h-11 w-full rounded-ctl border border-light-border bg-light-bg px-3 dark:border-dark-border dark:bg-dark-bg"
                   >
                     <option value="other">Other</option>
                     <option value="casual_leave">Casual leave</option>
@@ -1252,7 +1189,7 @@ const AdminLeaveManagement = () => {
                       onChange={event =>
                         setRequestForm(previous => ({ ...previous, startDate: event.target.value }))
                       }
-                      className="mt-1 w-full rounded-lg border border-light-border bg-light-bg p-2 dark:border-dark-border dark:bg-dark-bg"
+                      className="mt-1 w-full rounded-ctl border border-light-border bg-light-bg p-2 dark:border-dark-border dark:bg-dark-bg"
                     />
                   </label>
                   <label className="block text-sm font-medium">
@@ -1265,7 +1202,7 @@ const AdminLeaveManagement = () => {
                       onChange={event =>
                         setRequestForm(previous => ({ ...previous, endDate: event.target.value }))
                       }
-                      className="mt-1 w-full rounded-lg border border-light-border bg-light-bg p-2 dark:border-dark-border dark:bg-dark-bg"
+                      className="mt-1 w-full rounded-ctl border border-light-border bg-light-bg p-2 dark:border-dark-border dark:bg-dark-bg"
                     />
                   </label>
                 </div>
@@ -1278,7 +1215,7 @@ const AdminLeaveManagement = () => {
                     onChange={event =>
                       setRequestForm(previous => ({ ...previous, reason: event.target.value }))
                     }
-                    className="mt-1 w-full rounded-lg border border-light-border bg-light-bg p-2 dark:border-dark-border dark:bg-dark-bg"
+                    className="mt-1 w-full rounded-ctl border border-light-border bg-light-bg p-2 dark:border-dark-border dark:bg-dark-bg"
                   />
                 </label>
               </form>
@@ -1287,7 +1224,7 @@ const AdminLeaveManagement = () => {
               <button
                 type="button"
                 onClick={() => setIsCreateRequestOpen(false)}
-                className="min-h-11 rounded-lg border border-light-border px-4 py-2 dark:border-dark-border"
+                className="min-h-11 rounded-ctl border border-light-border px-4 py-2 dark:border-dark-border"
               >
                 Cancel
               </button>
@@ -1295,7 +1232,7 @@ const AdminLeaveManagement = () => {
                 type="submit"
                 form="create-leave-form"
                 disabled={creatingRequest || !requestForm.employeeEmail || requestEmployeesLoading}
-                className="min-h-11 rounded-lg bg-primary px-4 py-2 font-medium text-white disabled:opacity-50"
+                className="min-h-11 rounded-ctl bg-primary px-4 py-2 font-medium text-white disabled:opacity-50"
               >
                 {creatingRequest ? 'Creating…' : 'Create request'}
               </button>
@@ -1306,9 +1243,9 @@ const AdminLeaveManagement = () => {
 
       {isSlideOverOpen && currentLeave && (
         <div className="admin-overlay fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-light-card dark:bg-dark-card rounded-xl shadow-2xl border border-light-border dark:border-dark-border max-w-md w-full flex flex-col max-h-[90vh]">
+          <div className="bg-light-card dark:bg-dark-card rounded-card shadow-2xl border border-light-border dark:border-dark-border max-w-md w-full flex flex-col max-h-[90vh]">
             <div className="flex items-center gap-3 p-6 border-b border-light-border dark:border-dark-border shrink-0">
-              <div className="p-2 bg-primary/10 rounded-lg">
+              <div className="p-2 bg-primary/10 rounded-ctl">
                 <Edit className="w-5 h-5 text-primary" />
               </div>
               <div>
@@ -1322,7 +1259,7 @@ const AdminLeaveManagement = () => {
             </div>
 
             <div className="p-6 space-y-4 overflow-y-auto flex-1">
-              <div className="bg-light-bg dark:bg-dark-bg p-4 rounded-lg">
+              <div className="bg-light-bg dark:bg-dark-bg p-4 rounded-ctl">
                 <div className="flex items-center gap-2 text-sm text-light-text dark:text-dark-text">
                   <User className="w-4 h-4" />
                   <span>{currentLeave.employeeEmail}</span>
@@ -1336,14 +1273,14 @@ const AdminLeaveManagement = () => {
                   </p>
                 )}
                 {currentLeave.documentName && (
-                  <div className="mt-3 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-3 text-sm text-light-text dark:text-dark-text">
+                  <div className="mt-3 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-3 text-sm text-light-text dark:text-dark-text">
                     <p className="font-medium">Supporting document</p>
                     <p className="opacity-70 mt-1">{currentLeave.documentName}</p>
                     {currentLeave.documentData?.startsWith('data:') ? (
                       <button
                         type="button"
                         onClick={() => setIsDocumentPreviewOpen(true)}
-                        className="mt-3 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-white hover:bg-primary-dark transition-colors"
+                        className="mt-3 inline-flex items-center gap-2 rounded-ctl bg-primary px-4 py-2 text-xs font-medium text-white hover:bg-primary-dark transition-colors"
                       >
                         Preview
                       </button>
@@ -1354,7 +1291,7 @@ const AdminLeaveManagement = () => {
                     )}
                   </div>
                 )}
-                <div className="mt-3 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-3 text-sm text-light-text dark:text-dark-text">
+                <div className="mt-3 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-3 text-sm text-light-text dark:text-dark-text">
                   <div className="flex items-center justify-between gap-3">
                     <p className="font-medium">Assigned leave quota</p>
                     {templateQuotaLoading && <span className="text-xs opacity-70">Loading...</span>}
@@ -1363,15 +1300,15 @@ const AdminLeaveManagement = () => {
                     <div className="mt-2 space-y-2">
                       <p className="opacity-70">{templateQuota.template.name}</p>
                       <div className="grid grid-cols-3 gap-2 text-center">
-                        <div className="rounded-lg bg-light-bg dark:bg-dark-bg p-2">
+                        <div className="rounded-ctl bg-light-bg dark:bg-dark-bg p-2">
                           <p className="text-xs opacity-70">Total</p>
                           <p className="font-semibold">{templateQuota.balance.total}</p>
                         </div>
-                        <div className="rounded-lg bg-light-bg dark:bg-dark-bg p-2">
+                        <div className="rounded-ctl bg-light-bg dark:bg-dark-bg p-2">
                           <p className="text-xs opacity-70">Used</p>
                           <p className="font-semibold">{templateQuota.balance.used}</p>
                         </div>
-                        <div className="rounded-lg bg-success/10 p-2">
+                        <div className="rounded-ctl bg-success/10 p-2">
                           <p className="text-xs text-success">Remaining</p>
                           <p className="font-semibold text-success">
                             {templateQuota.balance.remaining}
@@ -1407,7 +1344,7 @@ const AdminLeaveManagement = () => {
                         return (
                           <label
                             key={item.template._id}
-                            className={`flex items-start gap-2 p-2 rounded-lg border cursor-pointer transition-colors ${
+                            className={`flex items-start gap-2 p-2 rounded-ctl border cursor-pointer transition-colors ${
                               isSelected
                                 ? 'border-primary/50 bg-primary/5'
                                 : 'border-light-border dark:border-dark-border hover:bg-light-bg dark:hover:bg-dark-bg'
@@ -1461,7 +1398,7 @@ const AdminLeaveManagement = () => {
                       })}
 
                       {selectedTemplateIds.length > 1 && (
-                        <p className="text-[10px] text-primary bg-primary/5 p-2 rounded-lg leading-relaxed mt-1">
+                        <p className="text-[10px] text-primary bg-primary/5 p-2 rounded-ctl leading-relaxed mt-1">
                           * Multiple selected: Leave days will be deducted from the first template
                           up to its remaining balance, and any leftover days will be deducted from
                           the second template.
@@ -1497,7 +1434,7 @@ const AdminLeaveManagement = () => {
                 <select
                   value={newStatus}
                   onChange={e => setNewStatus(e.target.value)}
-                  className="w-full px-4 py-2 bg-light-bg dark:bg-dark-bg rounded-lg border border-light-border dark:border-dark-border focus:ring-2 focus:ring-primary transition-all text-light-text dark:text-dark-text"
+                  className="w-full px-4 py-2 bg-light-bg dark:bg-dark-bg rounded-ctl border border-light-border dark:border-dark-border focus:ring-2 focus:ring-primary transition-all text-light-text dark:text-dark-text"
                 >
                   <option value="pending">Pending</option>
                   <option value="approved">Approved</option>
@@ -1518,13 +1455,13 @@ const AdminLeaveManagement = () => {
             <div className="flex justify-end p-6 border-t border-light-border dark:border-dark-border gap-3 shrink-0">
               <button
                 onClick={() => setIsSlideOverOpen(false)}
-                className="px-4 py-2 bg-light-bg dark:bg-dark-bg rounded-lg hover:bg-light-card dark:hover:bg-dark-card transition-colors text-light-text dark:text-dark-text"
+                className="px-4 py-2 bg-light-bg dark:bg-dark-bg rounded-ctl hover:bg-light-card dark:hover:bg-dark-card transition-colors text-light-text dark:text-dark-text"
               >
                 Cancel
               </button>
               <button
                 onClick={updateLeaveStatus}
-                className="px-4 py-2 bg-primary rounded-lg text-white hover:bg-primary-dark transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-primary rounded-ctl text-white hover:bg-primary-dark transition-colors flex items-center gap-2"
               >
                 <Check className="w-4 h-4" />
                 Update Status
@@ -1536,9 +1473,9 @@ const AdminLeaveManagement = () => {
 
       {deleteConfirmOpen && leaveToDelete && (
         <div className="admin-overlay fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-          <div className="bg-light-card dark:bg-dark-card p-6 rounded-lg shadow-xl border border-light-border dark:border-dark-border max-w-md w-full mx-4">
+          <div className="bg-light-card dark:bg-dark-card p-6 rounded-ctl shadow-xl border border-light-border dark:border-dark-border max-w-md w-full mx-4">
             <div className="flex items-center gap-3 mb-4">
-              <div className="p-2 bg-danger/10 rounded-lg">
+              <div className="p-2 bg-danger/10 rounded-ctl">
                 <XCircle className="w-5 h-5 text-danger" />
               </div>
               <div>
@@ -1549,7 +1486,7 @@ const AdminLeaveManagement = () => {
               </div>
             </div>
 
-            <div className="bg-light-bg dark:bg-dark-bg p-4 rounded-lg mb-6">
+            <div className="bg-light-bg dark:bg-dark-bg p-4 rounded-ctl mb-6">
               <div className="flex items-center gap-2 text-sm text-light-text dark:text-dark-text">
                 <User className="w-4 h-4" />
                 <span>{leaveToDelete.employeeEmail}</span>
@@ -1568,13 +1505,13 @@ const AdminLeaveManagement = () => {
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => setDeleteConfirmOpen(false)}
-                className="px-4 py-2 bg-light-bg dark:bg-dark-bg rounded-lg hover:bg-light-card dark:hover:bg-dark-card transition-colors text-light-text dark:text-dark-text"
+                className="px-4 py-2 bg-light-bg dark:bg-dark-bg rounded-ctl hover:bg-light-card dark:hover:bg-dark-card transition-colors text-light-text dark:text-dark-text"
               >
                 Cancel
               </button>
               <button
                 onClick={deleteLeaveRequest}
-                className="px-4 py-2 bg-danger rounded-lg text-white hover:bg-danger/90 transition-colors flex items-center gap-2"
+                className="px-4 py-2 bg-danger rounded-ctl text-white hover:bg-danger/90 transition-colors flex items-center gap-2"
               >
                 <Trash2 className="w-4 h-4" />
                 Delete
@@ -1586,7 +1523,7 @@ const AdminLeaveManagement = () => {
 
       {isDocumentPreviewOpen && currentLeave?.documentData?.startsWith('data:') && (
         <div className="admin-overlay fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="relative w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-2xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card shadow-2xl">
+          <div className="relative w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-card border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card shadow-2xl">
             <div className="flex items-center justify-between gap-4 border-b border-light-border dark:border-dark-border px-5 py-4">
               <div>
                 <h3 className="text-lg font-semibold text-light-text dark:text-dark-text">
@@ -1599,7 +1536,7 @@ const AdminLeaveManagement = () => {
               <button
                 type="button"
                 onClick={() => setIsDocumentPreviewOpen(false)}
-                className="rounded-lg border border-light-border dark:border-dark-border px-3 py-2 text-sm text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
+                className="rounded-ctl border border-light-border dark:border-dark-border px-3 py-2 text-sm text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
               >
                 Close
               </button>
@@ -1609,16 +1546,16 @@ const AdminLeaveManagement = () => {
                 <img
                   src={currentLeave.documentData}
                   alt={currentLeave.documentName}
-                  className="mx-auto max-h-[78vh] w-auto max-w-full object-contain bg-white rounded-lg"
+                  className="mx-auto max-h-[78vh] w-auto max-w-full object-contain bg-white rounded-ctl"
                 />
               ) : currentLeave.documentType === 'application/pdf' ? (
                 <iframe
                   src={currentLeave.documentData}
                   title={currentLeave.documentName}
-                  className="h-[78vh] w-full rounded-lg bg-white"
+                  className="h-[78vh] w-full rounded-ctl bg-white"
                 />
               ) : (
-                <div className="rounded-lg bg-light-card dark:bg-dark-card p-6 text-sm text-light-text dark:text-dark-text opacity-70">
+                <div className="rounded-ctl bg-light-card dark:bg-dark-card p-6 text-sm text-light-text dark:text-dark-text opacity-70">
                   Preview is not available for this file type.
                 </div>
               )}
@@ -1626,19 +1563,6 @@ const AdminLeaveManagement = () => {
           </div>
         </div>
       )}
-
-      <ToastContainer
-        position="top-right"
-        autoClose={2000}
-        hideProgressBar={false}
-        newestOnTop
-        closeOnClick
-        rtl={false}
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-      />
     </div>
   );
 };
@@ -1838,7 +1762,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
+            className="p-2 rounded-ctl hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -1852,7 +1776,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
             <select
               value={formData.policyType}
               onChange={event => updatePolicyType(event.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
+              className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
             >
               <option value="custom">Custom leave template</option>
               <option value="casual">Casual Leave — 4 paid days / calendar year</option>
@@ -1862,7 +1786,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
               </option>
             </select>
             {isStandardPolicy && (
-              <p className="mt-2 text-xs text-light-text/70 dark:text-dark-text/70">
+              <p className="mt-2 text-xs text-gray-600 dark:text-gray-300">
                 Standard policy allocation and paid status are enforced by the server. Assign this
                 template only to eligible employees.
               </p>
@@ -1877,7 +1801,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
               placeholder="e.g. Sick Leave"
               value={formData.name}
               onChange={event => updateForm('name', event.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
+              className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
             />
           </div>
           <div>
@@ -1889,7 +1813,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
               placeholder="Description"
               value={formData.description}
               onChange={event => updateForm('description', event.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
+              className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
             />
           </div>
           <div>
@@ -1900,7 +1824,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
               type="date"
               value={formData.effectiveDate}
               onChange={event => updateForm('effectiveDate', event.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
+              className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
             />
           </div>
           <div>
@@ -1913,7 +1837,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
               value={formData.autoAllocationCount}
               onChange={event => updateForm('autoAllocationCount', event.target.value)}
               disabled={isStandardPolicy}
-              className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
+              className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
             />
           </div>
           <div>
@@ -1953,7 +1877,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
               value={formData.carryForwardCount}
               onChange={event => updateForm('carryForwardCount', event.target.value)}
               disabled={isStandardPolicy}
-              className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
+              className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg text-sm"
             />
           </div>
           <div>
@@ -2018,7 +1942,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border text-sm"
+              className="px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border text-sm"
               disabled={isSaving}
             >
               Cancel
@@ -2026,7 +1950,7 @@ const LeaveTemplatePanel = ({ isOpen, onClose, onCreate, onUpdate, initialData }
             <button
               type="button"
               onClick={handleSubmit}
-              className="px-4 py-2 rounded-lg bg-primary text-white text-sm"
+              className="px-4 py-2 rounded-ctl bg-primary text-white text-sm"
               disabled={isSaving}
             >
               {isSaving ? 'Saving...' : initialData ? 'Update' : 'Create'}

@@ -1,11 +1,10 @@
-import 'react-toastify/dist/ReactToastify.css';
-
 import { Building, CreditCard, Palette, Shield, User, UserCog } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import Header from '../../../../components/pageHeader';
+import { Card, LoadingState, PageTabs } from '../../../../components/ui';
 import UISettings from '../../../../components/uiSettings';
 
 const Settings = () => {
@@ -185,81 +184,58 @@ const Settings = () => {
   };
 
   const renderFields = (section, fields) => (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {Object.entries(fields).map(([key, value]) => (
+    <Card pad={false}>
+      <Card.Header title={tabs.find(entry => entry.id === section)?.label || 'Information'} />
+      <dl className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">
+        {Object.entries(fields || {}).map(([key, value]) => (
           <div
             key={key}
-            className="group relative bg-light-card dark:bg-dark-card rounded-xl p-4 ring-1 ring-light-border dark:ring-dark-border shadow-card transition-all duration-300"
+            className="min-w-0 rounded-ctl border border-light-border bg-slate-50/60 p-3.5 dark:border-dark-border dark:bg-white/[0.03]"
           >
-            <label className="block text-sm font-medium mb-2 text-light-text dark:text-dark-text">
+            <dt className="mb-1 text-[12px] font-medium text-gray-500 dark:text-gray-400">
               {formatLabel(key)}
-            </label>
-            <div className="relative">
-              <div className="w-full p-3 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg text-light-text dark:text-dark-text">
-                {formatValue(key, value)}
-              </div>
-            </div>
+            </dt>
+            <dd className="break-words text-[13.5px] text-light-text dark:text-dark-text">
+              {formatValue(key, value)}
+            </dd>
           </div>
         ))}
-      </div>
-    </div>
+      </dl>
+    </Card>
   );
 
   return (
-    <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg transition-colors duration-300">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-7xl space-y-5">
         <Header
           title="Settings"
           description="Manage your profile settings and information."
-          icon={<UserCog className="w-8 h-8 text-light-text dark:text-dark-text" />}
+          icon={<UserCog className="h-8 w-8 text-primary dark:text-primary-light" />}
         />
 
-        {/* Tabs */}
-        <div className="bg-light-card dark:bg-dark-card rounded-2xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border">
-          <div className="flex flex-wrap gap-2 mb-8">
-            {tabs.map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-3 px-6 py-4 rounded-xl font-medium transition-all duration-300 ${
-                  activeTab === tab.id
-                    ? 'bg-primary/10 text-primary ring-1 ring-primary/50'
-                    : 'text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg'
-                }`}
-              >
-                <tab.icon className={`w-5 h-5 ${tab.color}`} />
-                {tab.label}
-              </button>
-            ))}
-          </div>
+        <Card>
+          <PageTabs
+            variant="underline"
+            ariaLabel="Settings sections"
+            active={activeTab}
+            onChange={setActiveTab}
+            className="mb-5"
+            tabs={tabs.map(tab => ({
+              id: tab.id,
+              label: tab.label,
+              icon: <tab.icon className={`h-4 w-4 ${tab.color}`} />,
+            }))}
+          />
 
-          {/* Content */}
-          <div className="bg-light-bg dark:bg-dark-bg rounded-xl p-6">
-            {activeTab === 'ui' ? (
-              <UISettings />
-            ) : loading ? (
-              <div className="flex justify-center items-center h-64">
-                <div className="text-light-text dark:text-dark-text opacity-70">
-                  Loading profile data...
-                </div>
-              </div>
-            ) : (
-              renderFields(activeTab, formData[activeTab])
-            )}
-          </div>
-        </div>
+          {activeTab === 'ui' ? (
+            <UISettings />
+          ) : loading ? (
+            <LoadingState label="Loading profile data…" />
+          ) : (
+            renderFields(activeTab, formData[activeTab])
+          )}
+        </Card>
       </div>
-
-      <ToastContainer
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        closeOnClick={true}
-        autoClose={1000}
-      />
     </div>
   );
 };

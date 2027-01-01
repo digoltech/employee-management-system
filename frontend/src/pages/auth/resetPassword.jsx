@@ -1,6 +1,9 @@
+import { ChartNoAxesColumnIncreasing } from 'lucide-react';
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
+
+import { Button, Field, Input } from '../../components/ui';
 
 const ResetPassword = () => {
   const location = useLocation();
@@ -96,70 +99,61 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-black">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-light-bg px-4 py-10 transition-colors duration-300 dark:bg-dark-bg">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_15%,rgba(21,101,192,0.14),transparent_38%),radial-gradient(circle_at_82%_85%,rgba(2,132,199,0.12),transparent_36%)] dark:bg-[radial-gradient(circle_at_20%_15%,rgba(21,101,192,0.2),transparent_38%),radial-gradient(circle_at_82%_85%,rgba(2,132,199,0.14),transparent_36%)]"
+      />
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md bg-gray-900 rounded-lg shadow-xl p-8"
+        className="relative z-10 w-full max-w-md rounded-card border border-light-border bg-light-card p-7 text-light-text shadow-pop dark:border-dark-border dark:bg-dark-card dark:text-dark-text sm:p-8"
       >
-        <h2 className="text-3xl font-extrabold text-center text-yellow-500 mb-6">Reset Password</h2>
-        <p className="text-center text-gray-400 mb-4">
-          Resetting password for <strong className="text-yellow-500">{email}</strong>
-        </p>
-
-        {/* Password Field */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-300 mb-2">New Password</label>
-          <input
-            type="password"
-            name="password"
-            value={formData.password}
-            onChange={handleChange}
-            className={`w-full px-4 py-2 border ${
-              errors.password ? 'border-red-500' : 'border-gray-700'
-            } rounded-md bg-gray-800 text-white placeholder-gray-500 focus:ring-2 focus:ring-yellow-500 focus:outline-none`}
-            placeholder="Enter new password"
-          />
-          {errors.password && <p className="mt-1 text-sm text-red-500">{errors.password}</p>}
+        <div className="mb-7 flex flex-col items-center text-center">
+          <span className="mb-4 grid h-12 w-12 place-items-center rounded-[13px] bg-primary text-white shadow-brand">
+            <ChartNoAxesColumnIncreasing className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <h2 className="text-[24px] font-semibold tracking-[-0.03em]">Reset password</h2>
+          <p className="mt-1 text-[13.5px] text-gray-500 dark:text-gray-400">
+            Resetting password for{' '}
+            <strong className="font-semibold text-primary dark:text-primary-light">{email}</strong>
+          </p>
         </div>
 
-        {/* Confirm Password Field */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-300 mb-2">Confirm Password</label>
-          <input
-            type="password"
-            name="confirmPassword"
-            value={formData.confirmPassword}
-            onChange={handleChange}
-            className={`w-full px-4 py-2 border ${
-              errors.confirmPassword ? 'border-red-500' : 'border-gray-700'
-            } rounded-md bg-gray-800 text-white placeholder-gray-500 focus:ring-2 focus:ring-yellow-500 focus:outline-none`}
-            placeholder="Confirm your password"
-          />
-          {errors.confirmPassword && (
-            <p className="mt-1 text-sm text-red-500">{errors.confirmPassword}</p>
-          )}
+        <div className="space-y-4">
+          <Field label="New Password" htmlFor="reset-password" error={errors.password}>
+            <Input
+              id="reset-password"
+              type="password"
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              invalid={Boolean(errors.password)}
+              placeholder="Enter new password"
+            />
+          </Field>
+          <Field label="Confirm Password" htmlFor="reset-confirm" error={errors.confirmPassword}>
+            <Input
+              id="reset-confirm"
+              type="password"
+              name="confirmPassword"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              invalid={Boolean(errors.confirmPassword)}
+              placeholder="Confirm your password"
+            />
+          </Field>
         </div>
 
-        {/* Submit Button */}
-        <button
+        <Button
           type="submit"
-          disabled={isLoading}
-          className={`w-full py-3 rounded-md transition-colors font-semibold text-black bg-yellow-500 hover:bg-yellow-600 ${
-            isLoading ? 'cursor-not-allowed opacity-50' : ''
-          }`}
+          variant="primary"
+          size="lg"
+          loading={isLoading}
+          className="mt-6 w-full"
         >
-          {isLoading ? 'Resetting...' : 'Reset Password'}
-        </button>
+          {isLoading ? 'Resetting…' : 'Reset Password'}
+        </Button>
       </form>
-
-      <ToastContainer
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-        theme="dark"
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        autoClose={2000}
-      />
     </div>
   );
 };

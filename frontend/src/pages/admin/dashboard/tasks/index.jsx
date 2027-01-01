@@ -14,13 +14,25 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { toast, ToastContainer } from 'react-toastify';
+import React, { useEffect, useMemo, useState } from 'react';
+import { toast } from 'react-toastify';
 
 import DateDay from '../../../../components/dateDay';
 import EmployeeDetails from '../../../../components/employeeDetails';
 import Modal from '../../../../components/Modal';
 import Header from '../../../../components/pageHeader';
+import {
+  Button,
+  Card,
+  DataTable,
+  Field,
+  Input,
+  Pill,
+  Select,
+  StatCard,
+  StatGrid,
+  Textarea,
+} from '../../../../components/ui';
 import useUrlState from '../../../../hooks/useUrlState';
 
 const AdminTasks = () => {
@@ -41,8 +53,6 @@ const AdminTasks = () => {
   const [showCommentsModal, setShowCommentsModal] = useState(false);
   const [comments, setComments] = useState([]);
   const [commentText, setCommentText] = useState('');
-  const tasksTableScrollRef = useRef(null);
-  const tasksScrollIntervalRef = useRef(null);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -381,30 +391,16 @@ const AdminTasks = () => {
     }
   };
 
-  const getStatusColor = status => {
-    switch (status) {
-      case 'completed':
-        return 'bg-success/20 text-success';
-      case 'in-progress':
-        return 'bg-info/20 text-info';
-      case 'pending':
-        return 'bg-warning/20 text-warning';
-      default:
-        return 'bg-light-bg/50 text-light-text';
-    }
+  const STATUS_TONE = {
+    completed: 'success',
+    'in-progress': 'info',
+    pending: 'warning',
+    cancelled: 'neutral',
   };
-
-  const getPriorityColor = priority => {
-    switch (priority) {
-      case 'high':
-        return 'text-danger';
-      case 'medium':
-        return 'text-warning';
-      case 'low':
-        return 'text-success';
-      default:
-        return 'text-light-text/70';
-    }
+  const PRIORITY_TONE = {
+    high: 'danger',
+    medium: 'warning',
+    low: 'success',
   };
 
   const getAssigneeName = assignedTo => {
@@ -421,266 +417,223 @@ const AdminTasks = () => {
     return `${dept} / ${desig}`;
   };
 
-  const stopTasksAutoScroll = () => {
-    if (tasksScrollIntervalRef.current) {
-      clearInterval(tasksScrollIntervalRef.current);
-      tasksScrollIntervalRef.current = null;
-    }
-  };
-
-  const startTasksAutoScroll = direction => {
-    if (!tasksTableScrollRef.current) return;
-    stopTasksAutoScroll();
-    const step = direction === 'left' ? -18 : 18;
-    tasksScrollIntervalRef.current = setInterval(() => {
-      tasksTableScrollRef.current?.scrollBy({ left: step, behavior: 'auto' });
-    }, 16);
-  };
-
-  useEffect(() => () => stopTasksAutoScroll(), []);
+  const taskColumns = [
+    {
+      key: 'assignment',
+      header: 'Employee / Assignment',
+      className: 'align-top',
+      render: task =>
+        task.assignedTo ? (
+          <EmployeeDetails
+            employee={typeof task.assignedTo === 'object' ? task.assignedTo : {}}
+            fallback={
+              employees.find(
+                employee => employee._id === (task.assignedTo?._id || task.assignedTo)
+              ) || {}
+            }
+          />
+        ) : (
+          <span>{getAssignmentTarget(task)}</span>
+        ),
+    },
+    {
+      key: 'due',
+      header: 'Due Date & Day',
+      render: task => <DateDay value={task.dueDate} />,
+    },
+    {
+      key: 'title',
+      header: 'Title',
+      render: task => (
+        <div className="min-w-0">
+          <p className="font-medium text-light-text dark:text-dark-text">{task.title}</p>
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            {task.description?.substring(0, 80) || 'No description'}
+          </p>
+          {(task.attachments?.length > 0 || task.links?.length > 0) && (
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {task.attachments?.length > 0 && (
+                <span className="inline-flex items-center gap-1 rounded border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                  <Paperclip className="h-3 w-3" />
+                  {task.attachments.length} file
+                  {task.attachments.length > 1 ? 's' : ''}
+                </span>
+              )}
+              {task.links?.length > 0 && (
+                <span className="inline-flex items-center gap-1 rounded border border-sky-500/20 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-600 dark:text-sky-300">
+                  <LinkIcon className="h-3 w-3" />
+                  {task.links.length} link{task.links.length > 1 ? 's' : ''}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'priority',
+      header: 'Priority',
+      render: task => <Pill tone={PRIORITY_TONE[task.priority] || 'neutral'}>{task.priority}</Pill>,
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: task => (
+        <div className="flex flex-col items-start gap-1">
+          <Pill tone={STATUS_TONE[task.status] || 'neutral'} dot>
+            {task.status}
+          </Pill>
+          {task.statusChangedBy === 'admin' && (
+            <span className="text-[11px] italic text-red-500/90 dark:text-red-300/90">
+              Updated by Admin
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: task => (
+        <div className="flex gap-1">
+          <button
+            type="button"
+            onClick={() => openComments(task)}
+            aria-label={`Comments for ${task.title}`}
+            className="rounded-ctl p-2 text-primary transition-colors hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:hover:bg-blue-500/15"
+          >
+            <MessageSquare className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleEditTask(task)}
+            aria-label={`Edit ${task.title}`}
+            className="rounded-ctl p-2 text-sky-600 transition-colors hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:text-sky-300 dark:hover:bg-sky-500/15"
+          >
+            <Edit className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleDeleteTask(task._id)}
+            aria-label={`Delete ${task.title}`}
+            className="rounded-ctl p-2 text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:text-red-300 dark:hover:bg-red-500/15"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-7xl space-y-5">
         <Header
           title="Tasks"
           description="Manage and assign tasks by employee, department and designation."
         />
 
-        <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">Filters & Search</h2>
-            <button
-              type="button"
-              onClick={handleAddTask}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2 font-medium text-white transition-colors hover:bg-primary-dark"
-            >
-              <Plus className="h-5 w-5" aria-hidden="true" /> Add Task
-            </button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-light-text/70 dark:text-dark-text/70 mb-2">
-                Search
-              </label>
+        {/* Filters & search */}
+        <Card>
+          <Card.Header
+            title="Filters & Search"
+            action={
+              <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={handleAddTask}>
+                Add Task
+              </Button>
+            }
+          />
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+            <Field label="Search" htmlFor="task-search" className="sm:min-w-[240px] sm:flex-1">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-light-text/40" />
-                <input
-                  type="text"
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                <Input
+                  id="task-search"
+                  type="search"
                   placeholder="Search tasks..."
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border placeholder:text-light-text/40"
+                  className="pl-9"
                 />
               </div>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-light-text/70 dark:text-dark-text/70 mb-2">
-                Status
-              </label>
-              <select
+            </Field>
+            <Field label="Status" htmlFor="task-status" className="sm:w-44">
+              <Select
+                id="task-status"
                 value={filterStatus}
                 onChange={e => setFilterStatus(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border"
               >
                 <option value="all">All Status</option>
                 <option value="pending">Pending</option>
                 <option value="in-progress">In Progress</option>
                 <option value="completed">Completed</option>
                 <option value="cancelled">Cancelled</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-light-text/70 dark:text-dark-text/70 mb-2">
-                Priority
-              </label>
-              <select
+              </Select>
+            </Field>
+            <Field label="Priority" htmlFor="task-priority" className="sm:w-44">
+              <Select
+                id="task-priority"
                 value={filterPriority}
                 onChange={e => setFilterPriority(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border"
               >
                 <option value="all">All Priority</option>
                 <option value="high">High</option>
                 <option value="medium">Medium</option>
                 <option value="low">Low</option>
-              </select>
-            </div>
+              </Select>
+            </Field>
           </div>
-        </div>
+        </Card>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {[
-            {
-              label: 'Completed',
-              value: tasks.filter(t => t.status === 'completed').length,
-              icon: CheckCircle,
-              color: 'text-success',
-            },
-            {
-              label: 'In Progress',
-              value: tasks.filter(t => t.status === 'in-progress').length,
-              icon: Clock,
-              color: 'text-info',
-            },
-            {
-              label: 'Pending',
-              value: tasks.filter(t => t.status === 'pending').length,
-              icon: AlertCircle,
-              color: 'text-warning',
-            },
-            {
-              label: 'High Priority',
-              value: tasks.filter(t => t.priority === 'high').length,
-              icon: AlertCircle,
-              color: 'text-danger',
-            },
-          ].map((stat, idx) => (
-            <div
-              key={idx}
-              className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border p-4"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-light-text/60 dark:text-dark-text/60">{stat.label}</p>
-                  <p className="text-2xl font-bold mt-1">{stat.value}</p>
-                </div>
-                <stat.icon className={`w-8 h-8 ${stat.color} opacity-40`} />
-              </div>
-            </div>
-          ))}
-        </div>
+        {/* Status overview */}
+        <StatGrid>
+          <StatCard
+            label="Completed"
+            value={tasks.filter(t => t.status === 'completed').length}
+            icon={<CheckCircle />}
+            tone="success"
+          />
+          <StatCard
+            label="In Progress"
+            value={tasks.filter(t => t.status === 'in-progress').length}
+            icon={<Clock />}
+            tone="info"
+          />
+          <StatCard
+            label="Pending"
+            value={tasks.filter(t => t.status === 'pending').length}
+            icon={<AlertCircle />}
+            tone="warning"
+          />
+          <StatCard
+            label="High Priority"
+            value={tasks.filter(t => t.priority === 'high').length}
+            icon={<AlertCircle />}
+            tone="danger"
+          />
+        </StatGrid>
 
-        <div className="bg-light-card dark:bg-dark-card rounded-xl border border-light-border dark:border-dark-border overflow-hidden">
-          {loading ? (
-            <div className="p-8 text-center text-light-text/60 dark:text-dark-text/60">
-              Loading tasks...
-            </div>
-          ) : filteredTasks.length > 0 ? (
-            <div className="relative group/table">
-              <div ref={tasksTableScrollRef} className="overflow-x-auto">
-                <table className="admin-sticky-columns min-w-full">
-                  <thead className="bg-light-bg/70 dark:bg-dark-bg/70 border-b border-light-border dark:border-dark-border text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
-                    <tr>
-                      <th className="px-4 py-3 text-left font-semibold">Employee / Assignment</th>
-                      <th className="px-4 py-3 text-left font-semibold">Due Date & Day</th>
-                      <th className="px-6 py-3 text-left font-semibold">Title</th>
-                      <th className="px-6 py-3 text-left font-semibold">Priority</th>
-                      <th className="px-6 py-3 text-left font-semibold">Status</th>
-                      <th className="px-6 py-3 text-left font-semibold">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredTasks.map(task => (
-                      <tr
-                        key={task._id}
-                        className="border-b border-light-border dark:border-dark-border hover:bg-light-bg/40 dark:hover:bg-dark-bg/40"
-                      >
-                        <td className="px-4 py-3">
-                          {task.assignedTo ? (
-                            <EmployeeDetails
-                              employee={typeof task.assignedTo === 'object' ? task.assignedTo : {}}
-                              fallback={
-                                employees.find(
-                                  employee =>
-                                    employee._id === (task.assignedTo?._id || task.assignedTo)
-                                ) || {}
-                              }
-                            />
-                          ) : (
-                            <span>{getAssignmentTarget(task)}</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3">
-                          <DateDay value={task.dueDate} />
-                        </td>
-                        <td className="px-6 py-4">
-                          <p className="font-medium">{task.title}</p>
-                          <p className="text-xs text-light-text/60 dark:text-dark-text/60 mt-1">
-                            {task.description?.substring(0, 80) || 'No description'}
-                          </p>
-                          {(task.attachments?.length > 0 || task.links?.length > 0) && (
-                            <div className="flex flex-wrap gap-2 mt-1.5">
-                              {task.attachments?.length > 0 && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-primary/10 text-primary font-medium border border-primary/20">
-                                  <Paperclip className="w-3 h-3" />
-                                  {task.attachments.length} file
-                                  {task.attachments.length > 1 ? 's' : ''}
-                                </span>
-                              )}
-                              {task.links?.length > 0 && (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-info/10 text-info font-medium border border-info/20">
-                                  <LinkIcon className="w-3 h-3" />
-                                  {task.links.length} link{task.links.length > 1 ? 's' : ''}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </td>
-                        <td
-                          className={`px-6 py-4 text-sm font-medium ${getPriorityColor(task.priority)}`}
-                        >
-                          {task.priority}
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex flex-col gap-1">
-                            <span
-                              className={`px-2 py-1 rounded-full text-xs font-medium w-max ${getStatusColor(task.status)}`}
-                            >
-                              {task.status}
-                            </span>
-                            {task.statusChangedBy === 'admin' && (
-                              <span className="text-[11px] text-danger/80 dark:text-danger/90 font-medium italic">
-                                Updated by Admin
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => openComments(task)}
-                              className="p-2 rounded-lg hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
-                            >
-                              <MessageSquare className="w-4 h-4 text-primary" />
-                            </button>
-                            <button
-                              onClick={() => handleEditTask(task)}
-                              className="p-2 rounded-lg hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
-                            >
-                              <Edit className="w-4 h-4 text-info" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteTask(task._id)}
-                              className="p-2 rounded-lg hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
-                            >
-                              <Trash2 className="w-4 h-4 text-danger" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div
-                className="absolute left-0 top-0 bottom-0 z-10 w-12 cursor-w-resize"
-                onMouseEnter={() => startTasksAutoScroll('left')}
-                onMouseLeave={stopTasksAutoScroll}
-                aria-hidden="true"
-              />
-              <div
-                className="absolute right-0 top-0 bottom-0 z-10 w-12 cursor-e-resize"
-                onMouseEnter={() => startTasksAutoScroll('right')}
-                onMouseLeave={stopTasksAutoScroll}
-                aria-hidden="true"
-              />
-            </div>
-          ) : (
-            <div className="p-8 text-center text-light-text/60 dark:text-dark-text/60">
-              No tasks found. Create your first task!
-            </div>
-          )}
-        </div>
+        {/* Task list */}
+        <Card pad={false}>
+          <Card.Header title="All tasks" sub={`${filteredTasks.length} of ${tasks.length} shown`} />
+          <DataTable
+            columns={taskColumns}
+            rows={filteredTasks}
+            getRowKey={task => task._id}
+            loading={loading}
+            loadingLabel="Loading tasks…"
+            emptyTitle="No tasks found"
+            emptyDescription="Create your first task to start assigning work."
+            emptyAction={
+              <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={handleAddTask}>
+                Add Task
+              </Button>
+            }
+            stickyFirstColumns
+            minWidth="min-w-[860px]"
+            caption="Tasks with assignee, due date, priority and status"
+          />
+        </Card>
       </div>
 
       <Modal
@@ -690,37 +643,30 @@ const AdminTasks = () => {
         size="xl"
       >
         <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-light-text/70 dark:text-dark-text/70 mb-2">
-              Title *
-            </label>
-            <input
+          <Field label="Title" required htmlFor="task-title">
+            <Input
+              id="task-title"
               type="text"
               value={formData.title}
               onChange={e => setFormData({ ...formData, title: e.target.value })}
               placeholder="Task title"
-              className="w-full px-4 py-2.5 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border placeholder:text-light-text/40"
+              invalid={!formData.title.trim()}
             />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-light-text/70 dark:text-dark-text/70 mb-2">
-              Description
-            </label>
-            <textarea
+          </Field>
+          <Field label="Description" htmlFor="task-description">
+            <Textarea
+              id="task-description"
               value={formData.description}
               onChange={e => setFormData({ ...formData, description: e.target.value })}
               placeholder="Task description"
-              rows="4"
-              className="w-full px-4 py-2.5 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border placeholder:text-light-text/40"
+              rows={4}
             />
-          </div>
+          </Field>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-light-text/70 dark:text-dark-text/70 mb-2">
-                Specific Employee (Optional)
-              </label>
-              <select
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Field label="Specific Employee (Optional)" htmlFor="task-employee">
+              <Select
+                id="task-employee"
                 value={formData.assignedTo}
                 onChange={e => {
                   const selectedId = e.target.value;
@@ -736,7 +682,6 @@ const AdminTasks = () => {
                     targetDesignation: selectedEmployee?.designation || prev.targetDesignation,
                   }));
                 }}
-                className="w-full px-4 py-2.5 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border"
               >
                 <option value="">None</option>
                 {availableEmployees.map(emp => (
@@ -745,13 +690,11 @@ const AdminTasks = () => {
                     value={emp._id}
                   >{`${emp.name} (${emp.employeeCode || emp._id})`}</option>
                 ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-light-text/70 dark:text-dark-text/70 mb-2">
-                Department
-              </label>
-              <select
+              </Select>
+            </Field>
+            <Field label="Department" htmlFor="task-department">
+              <Select
+                id="task-department"
                 value={formData.targetDepartment}
                 onChange={e =>
                   setFormData(prev => ({
@@ -761,7 +704,6 @@ const AdminTasks = () => {
                     assignedTo: '',
                   }))
                 }
-                className="w-full px-4 py-2.5 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border"
               >
                 <option value="">All Departments</option>
                 {masterOptions.departments.map(option => (
@@ -769,13 +711,11 @@ const AdminTasks = () => {
                     {option}
                   </option>
                 ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-light-text/70 dark:text-dark-text/70 mb-2">
-                Designation
-              </label>
-              <select
+              </Select>
+            </Field>
+            <Field label="Designation" htmlFor="task-designation">
+              <Select
+                id="task-designation"
                 value={formData.targetDesignation}
                 onChange={e =>
                   setFormData(prev => ({
@@ -784,7 +724,6 @@ const AdminTasks = () => {
                     assignedTo: '',
                   }))
                 }
-                className="w-full px-4 py-2.5 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border"
               >
                 <option value="">All Designations</option>
                 {availableDesignations.map(option => (
@@ -792,61 +731,52 @@ const AdminTasks = () => {
                     {option}
                   </option>
                 ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-light-text/70 dark:text-dark-text/70 mb-2">
-                Priority
-              </label>
-              <select
+              </Select>
+            </Field>
+            <Field label="Priority" htmlFor="task-priority-field">
+              <Select
+                id="task-priority-field"
                 value={formData.priority}
                 onChange={e => setFormData({ ...formData, priority: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border"
               >
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
                 <option value="high">High</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-light-text/70 dark:text-dark-text/70 mb-2">
-                Status
-              </label>
-              <select
+              </Select>
+            </Field>
+            <Field label="Status" htmlFor="task-status-field">
+              <Select
+                id="task-status-field"
                 value={formData.status}
                 onChange={e => setFormData({ ...formData, status: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border"
               >
                 <option value="pending">Pending</option>
                 <option value="in-progress">In Progress</option>
                 <option value="completed">Completed</option>
                 <option value="cancelled">Cancelled</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-light-text/70 dark:text-dark-text/70 mb-2">
-                Due Date
-              </label>
-              <input
+              </Select>
+            </Field>
+            <Field label="Due Date" htmlFor="task-due-date">
+              <Input
+                id="task-due-date"
                 type="date"
                 value={formData.dueDate}
                 onChange={e => setFormData({ ...formData, dueDate: e.target.value })}
-                className="w-full px-4 py-2.5 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border"
               />
-            </div>
+            </Field>
           </div>
 
           {/* Reference Attachments & Links Section */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-light-border/50 dark:border-dark-border/50 pt-4">
+          <div className="grid grid-cols-1 gap-6 border-t border-light-border pt-4 dark:border-dark-border md:grid-cols-2">
             {/* Reference Files */}
             <div className="space-y-3">
-              <label className="block text-sm font-medium text-light-text/70 dark:text-dark-text/70">
+              <p className="text-[12.5px] font-semibold text-gray-600 dark:text-gray-300">
                 Reference Files (Max 5MB each)
-              </label>
+              </p>
 
-              <div className="flex items-center gap-2">
-                <label className="flex items-center gap-2 px-4 py-2 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border cursor-pointer hover:bg-light-bg/70 dark:hover:bg-dark-bg/70 transition-colors text-sm font-medium">
-                  <Paperclip className="w-4 h-4 text-primary" />
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-ctl border border-light-border bg-white px-4 text-[13.5px] font-semibold text-gray-600 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:bg-gray-50 dark:border-dark-border dark:bg-dark-card dark:text-gray-300 dark:hover:bg-white/5">
+                  <Paperclip className="h-4 w-4 text-primary dark:text-primary-light" />
                   Choose Files
                   <input
                     type="file"
@@ -857,51 +787,54 @@ const AdminTasks = () => {
                   />
                 </label>
                 {fileUploading && (
-                  <span className="text-xs text-light-text/60 dark:text-dark-text/60 animate-pulse">
+                  <span className="animate-pulse text-xs text-gray-500 dark:text-gray-400">
                     Reading file(s)...
                   </span>
                 )}
               </div>
 
               {formData.attachments && formData.attachments.length > 0 && (
-                <div className="space-y-2 max-h-48 overflow-y-auto border border-light-border/50 dark:border-dark-border/50 rounded-lg p-2 bg-light-bg/30 dark:bg-dark-bg/30">
+                <div className="max-h-48 space-y-2 overflow-y-auto rounded-ctl border border-light-border bg-slate-50 p-2 dark:border-dark-border dark:bg-white/[0.03]">
                   {formData.attachments.map((file, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between gap-2 px-3 py-1.5 rounded bg-light-bg/60 dark:bg-dark-bg/60 border border-light-border/30 dark:border-dark-border/30 text-xs"
+                      className="flex items-center justify-between gap-2 rounded-ctl border border-light-border bg-white px-3 py-1.5 text-xs dark:border-dark-border dark:bg-dark-card"
                     >
-                      <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                        <Paperclip className="w-3.5 h-3.5 text-light-text/50 shrink-0" />
+                      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                        <Paperclip className="h-3.5 w-3.5 shrink-0 text-gray-400" />
                         <span className="truncate font-medium" title={file.fileName}>
                           {file.fileName}
                         </span>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex shrink-0 items-center gap-1">
                         {isFileTypePreviewable(file.fileType) && (
                           <button
                             type="button"
                             onClick={() => handlePreviewFile(file)}
-                            className="p-1 text-primary hover:bg-primary/10 rounded transition-colors"
+                            className="rounded p-1 text-primary transition-colors hover:bg-blue-50 dark:hover:bg-blue-500/15"
                             title="Preview file"
+                            aria-label={`Preview ${file.fileName}`}
                           >
-                            <Eye className="w-3.5 h-3.5" />
+                            <Eye className="h-3.5 w-3.5" />
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={() => handleDownloadFile(file)}
-                          className="p-1 text-success hover:bg-success/10 rounded transition-colors"
+                          className="rounded p-1 text-emerald-600 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/15"
                           title="Download file"
+                          aria-label={`Download ${file.fileName}`}
                         >
-                          <Download className="w-3.5 h-3.5" />
+                          <Download className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleRemoveAttachment(idx)}
-                          className="p-1 text-danger hover:bg-danger/10 rounded transition-colors"
+                          className="rounded p-1 text-red-600 transition-colors hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-500/15"
                           title="Remove file"
+                          aria-label={`Remove ${file.fileName}`}
                         >
-                          <X className="w-3.5 h-3.5" />
+                          <X className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
@@ -913,48 +846,49 @@ const AdminTasks = () => {
             {/* Reference Links */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <label className="block text-sm font-medium text-light-text/70 dark:text-dark-text/70">
+                <p className="text-[12.5px] font-semibold text-gray-600 dark:text-gray-300">
                   Reference Links
-                </label>
+                </p>
                 <button
                   type="button"
                   onClick={handleAddLink}
-                  className="flex items-center gap-1 text-xs text-primary hover:text-primary-dark font-medium"
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-blue-50 dark:text-primary-light dark:hover:bg-blue-500/15"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Add Link
+                  <Plus className="h-3.5 w-3.5" /> Add Link
                 </button>
               </div>
 
               {!formData.links || formData.links.length === 0 ? (
-                <p className="text-xs text-light-text/40 dark:text-dark-text/40 italic">
-                  No links added.
-                </p>
+                <p className="text-xs italic text-gray-400 dark:text-gray-500">No links added.</p>
               ) : (
-                <div className="space-y-2 max-h-48 overflow-y-auto border border-light-border/50 dark:border-dark-border/50 rounded-lg p-2 bg-light-bg/30 dark:bg-dark-bg/30">
+                <div className="max-h-48 space-y-2 overflow-y-auto rounded-ctl border border-light-border bg-slate-50 p-2 dark:border-dark-border dark:bg-white/[0.03]">
                   {formData.links.map((link, idx) => (
                     <div key={idx} className="flex items-start gap-2">
-                      <div className="grid grid-cols-2 gap-2 flex-1">
-                        <input
+                      <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
+                        <Input
                           type="text"
                           placeholder="Label (e.g. Figma)"
                           value={link.label}
                           onChange={e => handleLinkChange(idx, 'label', e.target.value)}
-                          className="px-2 py-1 rounded bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-xs w-full"
+                          aria-label={`Link ${idx + 1} label`}
+                          className="min-h-[34px] px-2 py-1 text-xs"
                         />
-                        <input
+                        <Input
                           type="text"
                           placeholder="URL (https://...)"
                           value={link.url}
                           onChange={e => handleLinkChange(idx, 'url', e.target.value)}
-                          className="px-2 py-1 rounded bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-xs w-full"
+                          aria-label={`Link ${idx + 1} URL`}
+                          className="min-h-[34px] px-2 py-1 text-xs"
                         />
                       </div>
                       <button
                         type="button"
                         onClick={() => handleRemoveLink(idx)}
-                        className="p-1 text-danger hover:bg-danger/10 rounded transition-colors self-center shrink-0"
+                        aria-label={`Remove link ${idx + 1}`}
+                        className="shrink-0 self-center rounded p-1 text-red-600 transition-colors hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-500/15"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   ))}
@@ -963,19 +897,13 @@ const AdminTasks = () => {
             </div>
           </div>
 
-          <div className="flex gap-3 justify-end pt-4 border-t border-light-border/70 dark:border-dark-border">
-            <button
-              onClick={() => setShowModal(false)}
-              className="px-4 py-2.5 rounded-lg border border-light-border dark:border-dark-border hover:bg-light-bg dark:hover:bg-dark-bg transition-colors"
-            >
+          <div className="flex flex-wrap justify-end gap-3 border-t border-light-border pt-4 dark:border-dark-border">
+            <Button variant="secondary" onClick={() => setShowModal(false)}>
               Cancel
-            </button>
-            <button
-              onClick={handleSaveTask}
-              className="px-4 py-2.5 rounded-lg bg-primary text-white hover:bg-primary-dark transition-colors font-medium"
-            >
+            </Button>
+            <Button variant="primary" onClick={handleSaveTask}>
               {editingTask ? 'Update Task' : 'Create Task'}
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>
@@ -987,16 +915,16 @@ const AdminTasks = () => {
         size="lg"
       >
         <div className="space-y-3">
-          <div className="max-h-72 overflow-y-auto space-y-2 border border-light-border dark:border-dark-border rounded-lg p-3 bg-light-bg dark:bg-dark-bg">
+          <div className="max-h-72 space-y-2 overflow-y-auto rounded-ctl border border-light-border bg-slate-50 p-3 dark:border-dark-border dark:bg-white/[0.03]">
             {comments.length === 0 ? (
-              <p className="text-sm text-light-text/60 dark:text-dark-text/60">No comments yet.</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">No comments yet.</p>
             ) : (
               comments.map(comment => (
                 <div
                   key={comment._id}
-                  className="border border-light-border dark:border-dark-border rounded-lg p-2 bg-light-card dark:bg-dark-card"
+                  className="rounded-ctl border border-light-border bg-white p-2.5 dark:border-dark-border dark:bg-dark-card"
                 >
-                  <p className="text-xs text-light-text/60 dark:text-dark-text/60 mb-1">
+                  <p className="mb-1 text-xs font-medium text-gray-500 dark:text-gray-400">
                     {comment.authorModel} - {comment.author?.name || 'Unknown'}
                   </p>
                   <p className="text-sm">{comment.comment}</p>
@@ -1005,19 +933,17 @@ const AdminTasks = () => {
             )}
           </div>
           <div className="flex gap-2">
-            <input
+            <Input
               type="text"
               value={commentText}
               onChange={e => setCommentText(e.target.value)}
               placeholder="Write a comment..."
-              className="flex-1 px-3 py-2 rounded-lg bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border"
+              aria-label="Write a comment"
+              className="flex-1"
             />
-            <button
-              onClick={addComment}
-              className="px-3 py-2 rounded-lg bg-primary text-white inline-flex items-center gap-1"
-            >
-              <Send className="w-4 h-4" /> Send
-            </button>
+            <Button variant="primary" onClick={addComment} icon={<Send className="h-4 w-4" />}>
+              Send
+            </Button>
           </div>
         </div>
       </Modal>
@@ -1029,7 +955,7 @@ const AdminTasks = () => {
         title={`Preview - ${previewFile?.fileName}`}
         size="2xl"
       >
-        <div className="flex flex-col items-center justify-center p-2 bg-light-bg/50 dark:bg-dark-bg/50 rounded-lg border border-light-border dark:border-dark-border animate-fade-in">
+        <div className="animate-fade-in flex flex-col items-center justify-center rounded-ctl border border-light-border bg-slate-50 p-2 dark:border-dark-border dark:bg-white/[0.03]">
           {previewFile?.fileType.startsWith('image/') ? (
             <img
               src={previewFile.fileData}
@@ -1040,38 +966,27 @@ const AdminTasks = () => {
             <iframe
               src={previewFile.fileData}
               title={previewFile.fileName}
-              className="w-full h-[60vh] rounded border-none"
+              className="h-[60vh] w-full rounded border-none"
             />
           ) : (
-            <div className="py-12 text-center text-light-text/60 dark:text-dark-text/60">
+            <div className="py-12 text-center text-gray-500 dark:text-gray-400">
               Preview is not available for this file type.
             </div>
           )}
-          <div className="flex gap-3 justify-end w-full mt-4 pt-3 border-t border-light-border dark:border-dark-border">
-            <button
+          <div className="mt-4 flex w-full flex-wrap justify-end gap-3 border-t border-light-border pt-3 dark:border-dark-border">
+            <Button
+              variant="success"
               onClick={() => handleDownloadFile(previewFile)}
-              className="px-4 py-2 rounded-lg bg-success text-white hover:bg-success-dark transition-colors font-medium text-sm flex items-center gap-1.5"
+              icon={<Download className="h-4 w-4" />}
             >
-              <Download className="w-4 h-4" /> Download File
-            </button>
-            <button
-              onClick={() => setPreviewFile(null)}
-              className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border hover:bg-light-bg dark:hover:bg-dark-bg transition-colors text-sm font-medium"
-            >
+              Download File
+            </Button>
+            <Button variant="secondary" onClick={() => setPreviewFile(null)}>
               Close
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>
-
-      <ToastContainer
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        closeOnClick={true}
-        autoClose={1200}
-      />
     </div>
   );
 };

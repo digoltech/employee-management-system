@@ -31,7 +31,7 @@ export function useAttendanceEditReason() {
           event.preventDefault();
           finish(reason.trim());
         }}
-        className="space-y-4 rounded-xl bg-white p-5 text-slate-900 dark:bg-slate-900 dark:text-white"
+        className="space-y-4 rounded-card bg-white p-5 text-slate-900 dark:bg-slate-900 dark:text-white"
       >
         <h2 className="text-xl font-semibold">Reason for attendance change (optional)</h2>
         <p className="text-sm">
@@ -44,7 +44,7 @@ export function useAttendanceEditReason() {
             maxLength={1000}
             value={reason}
             onChange={event => setReason(event.target.value)}
-            className="mt-2 min-h-24 w-full rounded-lg border bg-transparent p-3"
+            className="mt-2 min-h-24 w-full rounded-ctl border bg-transparent p-3"
           />
         </label>
         <div className="flex gap-3">

@@ -25,18 +25,25 @@ export default {
         danger: '#ef4444',
         info: '#0ea5e9',
 
+        // Soft SaaS surfaces: airy page background, pure-white cards, subtle
+        // hairline borders. Dark mode pairs the same roles one step deeper.
         light: {
-          bg: '#F1F5F9',
-          card: '#f5f5f5',
-          text: '#1E293B',
-          border: '#CBD5E1',
+          bg: '#F6F8FB',
+          card: '#FFFFFF',
+          text: '#0F172A',
+          border: '#E6EAF2',
         },
         dark: {
-          bg: '#0f172a',
-          card: '#1e293b',
-          text: '#e2e8f0',
-          border: '#475569',
+          bg: '#0F172A',
+          card: '#1E293B',
+          text: '#E2E8F0',
+          border: '#334155',
         },
+      },
+
+      borderRadius: {
+        card: '14px',
+        ctl: '9px',
       },
 
       fontFamily: {
@@ -47,7 +54,9 @@ export default {
       },
 
       boxShadow: {
-        card: '0 4px 12px rgba(0, 0, 0, 0.15)',
+        card: '0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 30px -24px rgba(15, 23, 42, 0.5)',
+        pop: '0 12px 32px -12px rgba(15, 23, 42, 0.18)',
+        brand: '0 8px 18px -10px rgba(21, 101, 192, 0.9)',
       },
 
       transitionProperty: {

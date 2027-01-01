@@ -1,10 +1,10 @@
-import 'react-toastify/dist/ReactToastify.css';
-
-import { Calendar, CalendarDays, Check, Clock, Lock, Star, X } from 'lucide-react';
+import { Calendar, CalendarDays, Check, Clock, Lock, Star } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
+import Modal from '../../../../components/Modal';
 import Header from '../../../../components/pageHeader';
+import { Button, Card, EmptyState, Field, Input, LoadingState } from '../../../../components/ui';
 
 const BASE_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -267,7 +267,7 @@ const Holidays = () => {
     return (
       <div
         key={template._id}
-        className="bg-light-card dark:bg-dark-card rounded-xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border"
+        className="bg-light-card dark:bg-dark-card rounded-card p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border"
       >
         <div className="flex items-start justify-between gap-4 mb-4">
           <div>
@@ -329,7 +329,7 @@ const Holidays = () => {
     return (
       <div
         key={group.template._id}
-        className="bg-light-card dark:bg-dark-card rounded-xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border"
+        className="bg-light-card dark:bg-dark-card rounded-card p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border"
       >
         <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
           <div>
@@ -404,7 +404,7 @@ const Holidays = () => {
                       <button
                         type="button"
                         onClick={() => openRedeem(credit, group)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary text-white rounded-ctl hover:bg-primary-dark transition-colors"
                       >
                         <Check className="w-4 h-4" />
                         Redeem
@@ -457,61 +457,59 @@ const Holidays = () => {
   }, [redeemModal, todayKey]);
 
   return (
-    <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg transition-colors duration-300">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-7xl space-y-5">
         <Header
           title="Holidays"
-          icon={<Calendar className="w-6 h-6 text-light-text dark:text-dark-text" />}
+          icon={<Calendar className="h-6 w-6 text-primary dark:text-primary-light" />}
           description="Your assigned fixed holidays and floating credit balance."
         />
 
         {loading && templates.length === 0 && creditGroups.length === 0 ? (
-          <div className="bg-light-card dark:bg-dark-card rounded-xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border">
-            <p className="text-light-text dark:text-dark-text opacity-70">
-              Loading your holidays...
-            </p>
-          </div>
+          <Card>
+            <LoadingState label="Loading your holidays…" />
+          </Card>
         ) : (
           <>
             {/* Section 1: Fixed Holidays (read-only) */}
-            <section className="mb-6">
-              <div className="flex items-center gap-2 mb-3">
-                <Star className="w-5 h-5 text-amber-500" />
-                <h2 className="text-xl font-semibold text-light-text dark:text-dark-text">
-                  Fixed Holidays
-                </h2>
+            <section className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Star className="h-5 w-5 text-amber-500" />
+                <h2 className="text-lg font-semibold tracking-[-0.01em]">Fixed Holidays</h2>
               </div>
 
               {fixedTemplates.length === 0 ? (
-                <div className="bg-light-card dark:bg-dark-card rounded-xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border">
-                  <p className="text-sm text-light-text dark:text-dark-text opacity-70">
-                    No fixed holiday templates are assigned to you.
-                  </p>
-                </div>
+                <Card>
+                  <EmptyState
+                    icon={<Star />}
+                    title="No fixed holiday templates assigned"
+                    description="Your fixed holidays will appear here when assigned."
+                  />
+                </Card>
               ) : (
-                <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   {fixedTemplates.map(renderFixedTemplateCard)}
                 </div>
               )}
             </section>
 
             {/* Section 2: Floating Credits */}
-            <section>
-              <div className="flex items-center gap-2 mb-3">
-                <Calendar className="w-5 h-5 text-primary" />
-                <h2 className="text-xl font-semibold text-light-text dark:text-dark-text">
-                  Floating Credits
-                </h2>
+            <section className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-5 w-5 text-primary dark:text-primary-light" />
+                <h2 className="text-lg font-semibold tracking-[-0.01em]">Floating Credits</h2>
               </div>
 
               {creditGroups.length === 0 ? (
-                <div className="bg-light-card dark:bg-dark-card rounded-xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border">
-                  <p className="text-sm text-light-text dark:text-dark-text opacity-70">
-                    You have no floating holiday credits.
-                  </p>
-                </div>
+                <Card>
+                  <EmptyState
+                    icon={<Calendar />}
+                    title="No floating holiday credits"
+                    description="Credits earned from your assigned templates will appear here."
+                  />
+                </Card>
               ) : (
-                <div className="grid gap-4 grid-cols-1">{creditGroups.map(renderFloatingCard)}</div>
+                <div className="grid grid-cols-1 gap-4">{creditGroups.map(renderFloatingCard)}</div>
               )}
             </section>
           </>
@@ -519,88 +517,54 @@ const Holidays = () => {
       </div>
 
       {/* Redemption modal */}
-      {redeemModal && (
-        <div className="admin-overlay fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 px-4">
-          <div className="bg-light-card dark:bg-dark-card rounded-2xl p-6 w-full max-w-md ring-1 ring-light-border dark:ring-dark-border shadow-card">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <div className="bg-primary/10 p-2 rounded-lg">
-                  <CalendarDays className="w-6 h-6 text-primary" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-bold text-light-text dark:text-dark-text">
-                    Redeem Holiday Credit
-                  </h2>
-                  <p className="text-xs text-light-text dark:text-dark-text opacity-70">
-                    {redeemModal.group.template.name} · {redeemModal.group.template.year}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={closeRedeem}
-                className="p-1 rounded-full hover:bg-light-bg dark:hover:bg-dark-bg text-light-text dark:text-dark-text"
-                aria-label="Close redeem modal"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <Modal
+        isOpen={Boolean(redeemModal)}
+        onClose={closeRedeem}
+        title="Redeem Holiday Credit"
+        size="md"
+      >
+        {redeemModal && (
+          <form onSubmit={submitRedeem} className="space-y-4">
+            <p className="text-[13px] text-gray-500 dark:text-gray-400">
+              {redeemModal.group.template.name} · {redeemModal.group.template.year}
+            </p>
+            <Field
+              label="Target date"
+              htmlFor="redeem-date"
+              hint={`Holiday date: ${formatHolidayDate(redeemModal.holiday.date)}`}
+            >
+              <Input
+                id="redeem-date"
+                type="date"
+                value={redeemDate}
+                onChange={e => setRedeemDate(e.target.value)}
+                min={datePickerBounds.min}
+                max={datePickerBounds.max}
+                required
+                disabled
+                className="opacity-70"
+              />
+            </Field>
+            <ul className="list-disc space-y-0.5 pl-5 text-xs text-gray-500 dark:text-gray-400">
+              <li>Sundays are not allowed.</li>
+              <li>Cannot match a fixed holiday already on your calendar.</li>
+              <li>
+                Date must be on or before the assigned holiday date (
+                {formatHolidayDate(redeemModal.holiday.date)}).
+              </li>
+              <li>Past dates and locked payroll months are rejected.</li>
+            </ul>
+            <div className="flex flex-wrap justify-end gap-3 border-t border-light-border pt-4 dark:border-dark-border">
+              <Button variant="secondary" onClick={closeRedeem}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" loading={submitting}>
+                {submitting ? 'Redeeming…' : 'Confirm redemption'}
+              </Button>
             </div>
-
-            <form onSubmit={submitRedeem} className="space-y-4">
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-light-text dark:text-dark-text">
-                  Target date
-                </label>
-                <input
-                  type="date"
-                  value={redeemDate}
-                  onChange={e => setRedeemDate(e.target.value)}
-                  min={datePickerBounds.min}
-                  max={datePickerBounds.max}
-                  required
-                  disabled
-                  className="w-full px-4 py-2.5 bg-light-bg dark:bg-dark-bg rounded-lg ring-1 ring-light-border dark:ring-dark-border focus:ring-2 focus:ring-primary text-light-text dark:text-dark-text opacity-70 cursor-not-allowed"
-                />
-                <ul className="text-xs text-light-text dark:text-dark-text opacity-70 list-disc pl-5 space-y-0.5">
-                  <li>Sundays are not allowed.</li>
-                  <li>Cannot match a fixed holiday already on your calendar.</li>
-                  <li>
-                    Date must be on or before the assigned holiday date (
-                    {formatHolidayDate(redeemModal.holiday.date)}).
-                  </li>
-                  <li>Past dates and locked payroll months are rejected.</li>
-                </ul>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={closeRedeem}
-                  className="px-4 py-2 text-sm rounded-lg ring-1 ring-light-border dark:ring-dark-border text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 text-sm bg-primary text-white rounded-lg hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  {submitting ? 'Redeeming...' : 'Confirm redemption'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      <ToastContainer
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        closeOnClick
-        autoClose={2000}
-      />
+          </form>
+        )}
+      </Modal>
     </div>
   );
 };

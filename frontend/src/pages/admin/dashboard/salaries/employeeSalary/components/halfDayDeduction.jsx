@@ -47,7 +47,7 @@ const HalfDayDeduction = ({ employeeId, onDataFetched, month, year }) => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-48 bg-light-bg/50 dark:bg-dark-bg/50 rounded-lg">
+      <div className="flex items-center justify-center h-48 bg-light-bg/50 dark:bg-dark-bg/50 rounded-ctl">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="w-8 h-8 text-primary animate-spin" />
           <p className="text-light-text dark:text-dark-text opacity-70">Loading half day data...</p>
@@ -59,7 +59,7 @@ const HalfDayDeduction = ({ employeeId, onDataFetched, month, year }) => {
   if (!halfDayData) return null;
 
   return (
-    <div className="bg-light-card/40 dark:bg-dark-card/40 rounded-xl border border-light-border/50 dark:border-dark-border/50">
+    <div className="bg-light-card/40 dark:bg-dark-card/40 rounded-card border border-light-border dark:border-dark-border">
       <div className="p-6">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
@@ -76,9 +76,9 @@ const HalfDayDeduction = ({ employeeId, onDataFetched, month, year }) => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-light-bg/50 dark:bg-dark-bg/50 rounded-xl p-6">
+          <div className="bg-light-bg/50 dark:bg-dark-bg/50 rounded-card p-6">
             <div className="flex items-center gap-4">
-              <div className="p-3 rounded-lg bg-secondary/10">
+              <div className="p-3 rounded-ctl bg-secondary/10">
                 <Sun className="w-6 h-6 text-secondary" />
               </div>
               <div>
@@ -92,9 +92,9 @@ const HalfDayDeduction = ({ employeeId, onDataFetched, month, year }) => {
             </div>
           </div>
 
-          <div className="bg-light-bg/50 dark:bg-dark-bg/50 rounded-xl p-6">
+          <div className="bg-light-bg/50 dark:bg-dark-bg/50 rounded-card p-6">
             <div className="flex items-center gap-4">
-              <div className="p-3 rounded-lg bg-success/10">
+              <div className="p-3 rounded-ctl bg-success/10">
                 <DollarSign className="w-6 h-6 text-success" />
               </div>
               <div>
@@ -108,9 +108,9 @@ const HalfDayDeduction = ({ employeeId, onDataFetched, month, year }) => {
             </div>
           </div>
 
-          <div className="bg-light-bg/50 dark:bg-dark-bg/50 rounded-xl p-6">
+          <div className="bg-light-bg/50 dark:bg-dark-bg/50 rounded-card p-6">
             <div className="flex items-center gap-4">
-              <div className="p-3 rounded-lg bg-danger/10">
+              <div className="p-3 rounded-ctl bg-danger/10">
                 <AlertCircle className="w-6 h-6 text-danger" />
               </div>
               <div>
@@ -125,7 +125,7 @@ const HalfDayDeduction = ({ employeeId, onDataFetched, month, year }) => {
           </div>
         </div>
 
-        <div className="bg-light-bg/50 dark:bg-dark-bg/50 rounded-xl p-6">
+        <div className="bg-light-bg/50 dark:bg-dark-bg/50 rounded-card p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-medium text-light-text dark:text-dark-text">
               Half-Day History
@@ -148,7 +148,7 @@ const HalfDayDeduction = ({ employeeId, onDataFetched, month, year }) => {
               {halfDayData.halfDayDetails.map((entry, index) => (
                 <div
                   key={index}
-                  className="flex items-center justify-between p-4 bg-light-card/40 dark:bg-dark-card/40 rounded-lg hover:bg-light-card/60 dark:hover:bg-dark-card/60 transition-all"
+                  className="flex items-center justify-between p-4 bg-light-card/40 dark:bg-dark-card/40 rounded-ctl hover:bg-light-card/60 dark:hover:bg-dark-card/60 transition-all"
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-2 h-2 rounded-full bg-secondary"></div>

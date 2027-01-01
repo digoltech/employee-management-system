@@ -29,11 +29,11 @@ const OverallCalculation = ({ baseSalary, bonuses, deductions, month, year }) =>
   const finalSalary = (Number(baseSalary) || 0) + (Number(bonuses) || 0) - totalDeductions;
 
   const SalaryCard = ({ title, subtitle, amount, icon: Icon, colorClass, prefix = '₹' }) => (
-    <div className="bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border  dark:border-dark-border  hover:bg-light-card/60 dark:hover:bg-dark-card/60 transition-all duration-300">
+    <div className="bg-light-card dark:bg-dark-card p-6 rounded-card border border-light-border  dark:border-dark-border  hover:bg-light-card/60 dark:hover:bg-dark-card/60 transition-all duration-300">
       <div className="flex justify-between items-start gap-4">
         <div className="flex items-start gap-4">
           <div
-            className={`p-3 rounded-lg bg-light-bg/80 dark:bg-dark-bg/80 ${colorClass} ring-1 ring-light-border  dark:ring-dark-border `}
+            className={`p-3 rounded-ctl bg-light-bg/80 dark:bg-dark-bg/80 ${colorClass} ring-1 ring-light-border  dark:ring-dark-border `}
           >
             <Icon className="w-6 h-6" />
           </div>
@@ -51,7 +51,7 @@ const OverallCalculation = ({ baseSalary, bonuses, deductions, month, year }) =>
   );
 
   const DeductionItem = ({ icon: Icon, label, amount }) => (
-    <div className="flex justify-between items-center px-4 py-3 rounded-lg hover:bg-light-card dark:hover:bg-dark-card transition-all">
+    <div className="flex justify-between items-center px-4 py-3 rounded-ctl hover:bg-light-card dark:hover:bg-dark-card transition-all">
       <div className="flex items-center gap-3">
         <Icon className="w-5 h-5 text-danger/90" />
         <span className="text-light-text dark:text-dark-text">{label}</span>
@@ -76,10 +76,10 @@ const OverallCalculation = ({ baseSalary, bonuses, deductions, month, year }) =>
   ];
 
   return (
-    <div className="ml-0 min-h-screen min-w-0 p-4 sm:p-6 lg:ml-16 bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text">
+    <div className="min-h-screen">
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-4">
-          <div className="bg-primary/10 p-3 rounded-xl">
+          <div className="bg-primary/10 p-3 rounded-card">
             <DollarSign className="w-8 h-8 text-primary" />
           </div>
           <div>
@@ -91,7 +91,7 @@ const OverallCalculation = ({ baseSalary, bonuses, deductions, month, year }) =>
             </p>
           </div>
         </div>
-        <div className="bg-light-card dark:bg-dark-card px-4 py-2 rounded-lg flex items-center gap-2 text-light-text dark:text-dark-text text-sm border border-light-border  dark:border-dark-border ">
+        <div className="bg-light-card dark:bg-dark-card px-4 py-2 rounded-ctl flex items-center gap-2 text-light-text dark:text-dark-text text-sm border border-light-border  dark:border-dark-border ">
           <Info className="w-4 h-4" />
           <span>{months[month - 1]} Breakdown</span>
         </div>
@@ -115,10 +115,10 @@ const OverallCalculation = ({ baseSalary, bonuses, deductions, month, year }) =>
           prefix="+₹"
         />
 
-        <div className="bg-light-card dark:bg-dark-card p-6 rounded-xl border border-light-border  dark:border-dark-border ">
+        <div className="bg-light-card dark:bg-dark-card p-6 rounded-card border border-light-border  dark:border-dark-border ">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-danger/10">
+              <div className="p-2 rounded-ctl bg-danger/10">
                 <AlertCircle className="w-5 h-5 text-danger" />
               </div>
               <h3 className="text-light-text dark:text-dark-text font-medium">Deductions</h3>
@@ -135,11 +135,11 @@ const OverallCalculation = ({ baseSalary, bonuses, deductions, month, year }) =>
           </div>
         </div>
 
-        <div className="bg-gradient-to-r from-primary to-primary-dark p-6 rounded-xl relative overflow-hidden group">
+        <div className="bg-gradient-to-r from-primary to-primary-dark p-6 rounded-card relative overflow-hidden group">
           <div className="absolute inset-0 bg-black/10 transform -skew-x-12 group-hover:skew-x-12 transition-transform duration-700"></div>
           <div className="relative flex justify-between items-center">
             <div className="flex items-center gap-4">
-              <div className="bg-white/20 p-3 rounded-xl">
+              <div className="bg-white/20 p-3 rounded-card">
                 <ArrowRight className="w-6 h-6 text-white" />
               </div>
               <div>
@@ -149,7 +149,7 @@ const OverallCalculation = ({ baseSalary, bonuses, deductions, month, year }) =>
                 </p>
               </div>
             </div>
-            <div className="bg-white/10 p-3 rounded-xl">
+            <div className="bg-white/10 p-3 rounded-card">
               <AlertCircle className="w-6 h-6 text-white" />
             </div>
           </div>

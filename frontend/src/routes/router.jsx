@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 
+import DashboardTopbar from '../components/dashboardTopbar';
 import ProtectedRoute from '../routes/protectedRoute';
 
 const AdminSidebar = lazy(() => import('../pages/admin/dashboard/sidebar'));
@@ -59,12 +60,18 @@ const ProtectedDashboardRoute = ({ role, sidebar: Sidebar, page: Page }) => {
       {role === 'admin' ? (
         <div className="admin-workspace">
           <Sidebar />
-          <div className="admin-content">{content}</div>
+          <div className="admin-content">
+            <DashboardTopbar role={role} />
+            {content}
+          </div>
         </div>
       ) : (
         <div className="admin-workspace employee-workspace">
           <Sidebar />
-          <div className="admin-content employee-content">{content}</div>
+          <div className="admin-content employee-content">
+            <DashboardTopbar role={role} />
+            {content}
+          </div>
         </div>
       )}
     </ProtectedRoute>

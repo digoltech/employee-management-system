@@ -38,17 +38,17 @@ export default function PayrollOverview({ rows, loading }) {
         ].map(([label, value, hint]) => (
           <div
             key={label}
-            className="rounded-xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4"
+            className="rounded-card border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4"
           >
-            <p className="text-sm text-light-text/65 dark:text-dark-text/65">{label}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">{label}</p>
             <p className="mt-2 text-xl sm:text-2xl font-semibold tabular-nums break-words">
               {loading ? '—' : value}
             </p>
-            <p className="mt-2 text-xs text-light-text/60 dark:text-dark-text/60">{hint}</p>
+            <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{hint}</p>
           </div>
         ))}
       </div>
-      <p className="text-sm text-light-text/70 dark:text-dark-text/70" role="status">
+      <p className="text-sm text-gray-600 dark:text-gray-300" role="status">
         {loading
           ? 'Updating totals…'
           : `${totals.previews} not processed · ${totals.unpaid} saved unpaid · ${totals.paid} paid and locked`}

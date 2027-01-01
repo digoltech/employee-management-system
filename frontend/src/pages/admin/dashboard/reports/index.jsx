@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import { useAttendanceEditReason } from '../../../../components/attendanceEditReason';
 import DateDay from '../../../../components/dateDay';
@@ -170,7 +170,7 @@ const AnimatedStatusBadge = ({ status, label }) => {
         }
       `}</style>
       <div
-        className={`status-badge ${isCheckoutPending ? 'flex flex-col items-start gap-0.5' : 'flex items-center gap-1.5'} px-3 py-2 rounded-lg border ${config.bgColor} ${config.borderColor} w-fit`}
+        className={`status-badge ${isCheckoutPending ? 'flex flex-col items-start gap-0.5' : 'flex items-center gap-1.5'} px-3 py-2 rounded-ctl border ${config.bgColor} ${config.borderColor} w-fit`}
         style={{ '--animation-name': config.animation }}
       >
         {isCheckoutPending ? (
@@ -1681,17 +1681,17 @@ const AdminReports = () => {
     return (
       <div className="space-y-6 p-6">
         {/* Filters + Present Entries Card */}
-        <div className="rounded-2xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4 space-y-4">
+        <div className="rounded-card border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4 space-y-4">
           <div>
             <div className="mt-3 grid grid-cols-1 md:grid-cols-6 gap-4">
               <div>
-                <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                   Date Type
                 </label>
                 <select
                   value={dateFilterType}
                   onChange={e => setDateFilterType(e.target.value)}
-                  className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
+                  className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
                 >
                   <option value="monthly">Monthly</option>
                   <option value="particular">Particular Date</option>
@@ -1701,13 +1701,13 @@ const AdminReports = () => {
               {dateFilterType === 'monthly' && (
                 <>
                   <div>
-                    <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                    <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                       Month
                     </label>
                     <select
                       value={selectedMonth}
                       onChange={e => setSelectedMonth(Number(e.target.value))}
-                      className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
+                      className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
                     >
                       {[...Array(12)].map((_, i) => (
                         <option key={i + 1} value={i + 1}>
@@ -1719,13 +1719,13 @@ const AdminReports = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                    <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                       Year
                     </label>
                     <select
                       value={selectedYear}
                       onChange={e => setSelectedYear(Number(e.target.value))}
-                      className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
+                      className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
                     >
                       {REPORT_YEARS.map(year => (
                         <option key={year} value={year}>
@@ -1738,51 +1738,51 @@ const AdminReports = () => {
               )}
               {dateFilterType === 'particular' && (
                 <div>
-                  <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                     Date
                   </label>
                   <input
                     type="date"
                     value={particularDate}
                     onChange={e => setParticularDate(e.target.value)}
-                    className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
+                    className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
                   />
                 </div>
               )}
               {dateFilterType === 'custom' && (
                 <>
                   <div>
-                    <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                    <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                       Start Date
                     </label>
                     <input
                       type="date"
                       value={customStartDate}
                       onChange={e => setCustomStartDate(e.target.value)}
-                      className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
+                      className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                    <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                       End Date
                     </label>
                     <input
                       type="date"
                       value={customEndDate}
                       onChange={e => setCustomEndDate(e.target.value)}
-                      className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
+                      className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
                     />
                   </div>
                 </>
               )}
               <div>
-                <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                   Employee
                 </label>
                 <select
                   value={filterEmployee}
                   onChange={e => setFilterEmployee(e.target.value)}
-                  className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
+                  className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
                 >
                   <option value="all">All Employees</option>
                   {employees.map(emp => (
@@ -1798,7 +1798,7 @@ const AdminReports = () => {
                     onClick={() =>
                       downloadReport('csv', filteredAttendanceData, 'attendance-report')
                     }
-                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors text-sm font-medium whitespace-nowrap"
+                    className="inline-flex items-center justify-center px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors text-sm font-medium whitespace-nowrap"
                   >
                     Export CSV
                   </button>
@@ -1806,7 +1806,7 @@ const AdminReports = () => {
                     onClick={() =>
                       downloadReport('pdf', filteredAttendanceData, 'attendance-report')
                     }
-                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors text-sm font-medium whitespace-nowrap"
+                    className="inline-flex items-center justify-center px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors text-sm font-medium whitespace-nowrap"
                   >
                     Export PDF
                   </button>
@@ -1824,9 +1824,9 @@ const AdminReports = () => {
             ].map((stat, idx) => (
               <div
                 key={idx}
-                className="rounded-xl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4 space-y-2"
+                className="rounded-card border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4 space-y-2"
               >
-                <p className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60">
+                <p className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
                   {stat.label}
                 </p>
                 <p className={`text-2xl font-bold ${stat.color}`}>{stat.value}</p>
@@ -1835,14 +1835,14 @@ const AdminReports = () => {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="rounded-xl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4">
-              <h4 className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-3">
+            <div className="rounded-card border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4">
+              <h4 className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-3">
                 Check-In Hour Distribution
               </h4>
               <div className="space-y-2">
                 {hourlyDistribution.map(slot => (
                   <div key={slot.label} className="flex items-center justify-between text-sm">
-                    <span className="text-light-text/70 dark:text-dark-text/70">{slot.label}</span>
+                    <span className="text-gray-600 dark:text-gray-300">{slot.label}</span>
                     <span className="font-semibold text-light-text dark:text-dark-text">
                       {slot.count}
                     </span>
@@ -1850,8 +1850,8 @@ const AdminReports = () => {
                 ))}
               </div>
             </div>
-            <div className="rounded-xl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4">
-              <p className="text-xs text-light-text/70 dark:text-dark-text/70 mb-2">
+            <div className="rounded-card border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4">
+              <p className="text-xs text-gray-600 dark:text-gray-300 mb-2">
                 Hourly working report highlights start-time patterns and day completeness.
               </p>
               <p className="text-sm text-light-text dark:text-dark-text">
@@ -1861,8 +1861,8 @@ const AdminReports = () => {
             </div>
           </div>
 
-          <div className="rounded-xl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4">
-            <p className="text-xs text-light-text/70 dark:text-dark-text/70">
+          <div className="rounded-card border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4">
+            <p className="text-xs text-gray-600 dark:text-gray-300">
               Report format follows payroll-style muster: one row per employee-day with in/out time,
               break duration, gross span, net hours, and final attendance status.
             </p>
@@ -1874,40 +1874,38 @@ const AdminReports = () => {
           <div className="relative group/table">
             <div
               ref={attendanceTableScrollRef}
-              className="overflow-x-auto rounded-xl border border-light-border dark:border-dark-border"
+              className="overflow-x-auto rounded-card border border-light-border dark:border-dark-border"
             >
               {loading ? (
                 <div className="p-8 text-center">
-                  <p className="text-light-text/60 dark:text-dark-text/60 text-sm">
-                    Loading records...
-                  </p>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">Loading records...</p>
                 </div>
               ) : filteredAttendanceData.length > 0 ? (
                 <table className="admin-sticky-columns min-w-full text-sm">
-                  <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
+                  <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                     <tr>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
                         Employee
                       </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
                         Date & Day
                       </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
                         Check In
                       </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
                         Check Out
                       </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
                         Break
                       </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
                         Gross Span
                       </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
                         Net Hours
                       </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
                         Status
                       </th>
                     </tr>
@@ -1954,7 +1952,7 @@ const AdminReports = () => {
                 </table>
               ) : (
                 <div className="p-8 text-center">
-                  <p className="text-light-text/60 dark:text-dark-text/60 text-sm">
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">
                     No attendance records found
                   </p>
                 </div>
@@ -1978,7 +1976,7 @@ const AdminReports = () => {
             )}
           </div>
 
-          <div className="mt-6 px-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-light-text/70 dark:text-dark-text/70">
+          <div className="mt-6 px-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-gray-600 dark:text-gray-300">
             <div>
               {filteredAttendanceData.length > 0
                 ? `Showing ${startIndex + 1}-${Math.min(
@@ -1992,7 +1990,7 @@ const AdminReports = () => {
                 type="button"
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                className="px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Previous
               </button>
@@ -2003,7 +2001,7 @@ const AdminReports = () => {
                 type="button"
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                className="px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
               </button>
@@ -2025,18 +2023,18 @@ const AdminReports = () => {
 
     return (
       <div className="space-y-6 p-6">
-        <div className="rounded-2xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4 space-y-4">
+        <div className="rounded-card border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4 space-y-4">
           {/* Filters */}
           <div>
             <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
               <div>
-                <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                   Date Type
                 </label>
                 <select
                   value={dateFilterType}
                   onChange={e => setDateFilterType(e.target.value)}
-                  className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
+                  className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
                 >
                   <option value="monthly">Monthly</option>
                   <option value="particular">Particular Date</option>
@@ -2046,13 +2044,13 @@ const AdminReports = () => {
               {dateFilterType === 'monthly' && (
                 <>
                   <div>
-                    <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                    <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                       Month
                     </label>
                     <select
                       value={selectedMonth}
                       onChange={e => setSelectedMonth(Number(e.target.value))}
-                      className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
+                      className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
                     >
                       {[...Array(12)].map((_, i) => (
                         <option key={i + 1} value={i + 1}>
@@ -2062,13 +2060,13 @@ const AdminReports = () => {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                    <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                       Year
                     </label>
                     <select
                       value={selectedYear}
                       onChange={e => setSelectedYear(Number(e.target.value))}
-                      className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
+                      className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
                     >
                       {REPORT_YEARS.map(year => (
                         <option key={year} value={year}>
@@ -2081,51 +2079,51 @@ const AdminReports = () => {
               )}
               {dateFilterType === 'particular' && (
                 <div>
-                  <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                     Date
                   </label>
                   <input
                     type="date"
                     value={particularDate}
                     onChange={e => setParticularDate(e.target.value)}
-                    className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
+                    className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
                   />
                 </div>
               )}
               {dateFilterType === 'custom' && (
                 <>
                   <div>
-                    <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                    <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                       Start Date
                     </label>
                     <input
                       type="date"
                       value={customStartDate}
                       onChange={e => setCustomStartDate(e.target.value)}
-                      className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
+                      className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                    <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                       End Date
                     </label>
                     <input
                       type="date"
                       value={customEndDate}
                       onChange={e => setCustomEndDate(e.target.value)}
-                      className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
+                      className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
                     />
                   </div>
                 </>
               )}
               <div>
-                <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                   Employee
                 </label>
                 <select
                   value={filterEmployee}
                   onChange={e => setFilterEmployee(e.target.value)}
-                  className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
+                  className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text text-sm"
                 >
                   <option value="all">All Employees</option>
                   {employees.map(emp => (
@@ -2139,13 +2137,13 @@ const AdminReports = () => {
                 <div className="flex flex-wrap justify-end gap-2">
                   <button
                     onClick={() => downloadReport('csv', filteredReportData, 'daily-work-report')}
-                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors text-sm font-medium whitespace-nowrap"
+                    className="inline-flex items-center justify-center px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors text-sm font-medium whitespace-nowrap"
                   >
                     Export CSV
                   </button>
                   <button
                     onClick={() => downloadReport('pdf', filteredReportData, 'daily-work-report')}
-                    className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors text-sm font-medium whitespace-nowrap"
+                    className="inline-flex items-center justify-center px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg transition-colors text-sm font-medium whitespace-nowrap"
                   >
                     Export PDF
                   </button>
@@ -2163,9 +2161,9 @@ const AdminReports = () => {
             ].map((stat, idx) => (
               <div
                 key={idx}
-                className="rounded-xl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4 space-y-2"
+                className="rounded-card border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4 space-y-2"
               >
-                <p className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60">
+                <p className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
                   {stat.label}
                 </p>
                 <p className={`text-2xl font-bold ${stat.color}`}>{stat.value}</p>
@@ -2173,8 +2171,8 @@ const AdminReports = () => {
             ))}
           </div>
 
-          <div className="rounded-2xl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4">
-            <p className="text-xs text-light-text/70 dark:text-dark-text/70">
+          <div className="rounded-card border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg p-4">
+            <p className="text-xs text-gray-600 dark:text-gray-300">
               Daily work report follows the same structure for quick review, follow-up, and export.
             </p>
           </div>
@@ -2182,31 +2180,29 @@ const AdminReports = () => {
 
         {/* Daily Report Table */}
         <div>
-          <div className="overflow-x-auto rounded-xl border border-light-border dark:border-dark-border">
+          <div className="overflow-x-auto rounded-card border border-light-border dark:border-dark-border">
             {loading ? (
               <div className="p-8 text-center">
-                <p className="text-light-text/60 dark:text-dark-text/60 text-sm">
-                  Loading daily reports...
-                </p>
+                <p className="text-gray-500 dark:text-gray-400 text-sm">Loading daily reports...</p>
               </div>
             ) : filteredReportData.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="admin-sticky-columns min-w-full text-sm">
-                  <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-light-text/60 dark:text-dark-text/60">
+                  <thead className="bg-light-bg/70 dark:bg-dark-bg/70 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                     <tr>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
                         Employee
                       </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
                         Date & Day
                       </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
                         View
                       </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
                         Admin Comment
                       </th>
-                      <th className="px-4 py-3 text-left font-semibold text-light-text/70 dark:text-dark-text/70">
+                      <th className="px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
                         Status
                       </th>
                     </tr>
@@ -2232,7 +2228,7 @@ const AdminReports = () => {
                           <button
                             type="button"
                             onClick={() => openReport(record)}
-                            className="px-2 py-1 rounded-md text-xs border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card"
+                            className="px-2 py-1 rounded-ctl text-xs border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card"
                           >
                             View
                           </button>
@@ -2266,14 +2262,12 @@ const AdminReports = () => {
               </div>
             ) : (
               <div className="p-8 text-center">
-                <p className="text-light-text/60 dark:text-dark-text/60 text-sm">
-                  No daily reports found
-                </p>
+                <p className="text-gray-500 dark:text-gray-400 text-sm">No daily reports found</p>
               </div>
             )}
           </div>
 
-          <div className="mt-6 px-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-light-text/70 dark:text-dark-text/70">
+          <div className="mt-6 px-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-gray-600 dark:text-gray-300">
             <div>
               {filteredReportData.length > 0
                 ? `Showing ${startIndex + 1}-${Math.min(
@@ -2287,7 +2281,7 @@ const AdminReports = () => {
                 type="button"
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                className="px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Previous
               </button>
@@ -2298,7 +2292,7 @@ const AdminReports = () => {
                 type="button"
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                className="px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Next
               </button>
@@ -2321,18 +2315,18 @@ const AdminReports = () => {
             <div className="space-y-6 p-6">
               <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
                 <div>
-                  <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                     From
                   </label>
                   <input
                     type="date"
                     value={attendanceMasterFromDate}
                     onChange={e => setAttendanceMasterFromDate(e.target.value)}
-                    className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-sm"
+                    className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                     To
                   </label>
                   <input
@@ -2340,17 +2334,17 @@ const AdminReports = () => {
                     value={attendanceMasterToDate}
                     max={new Date().toISOString().split('T')[0]}
                     onChange={e => setAttendanceMasterToDate(e.target.value)}
-                    className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-sm"
+                    className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-sm"
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                  <label className="block text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                     Employee
                   </label>
                   <select
                     value={filterEmployee}
                     onChange={e => setFilterEmployee(e.target.value)}
-                    className="w-full px-4 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-sm"
+                    className="w-full px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-sm"
                   >
                     <option value="all">All Employees</option>
                     {employees.map(emp => (
@@ -2364,7 +2358,7 @@ const AdminReports = () => {
                   <button
                     type="button"
                     onClick={fetchAttendanceMaster}
-                    className="w-full px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium"
+                    className="w-full px-4 py-2 rounded-ctl bg-primary text-white text-sm font-medium"
                   >
                     Search
                   </button>
@@ -2373,7 +2367,7 @@ const AdminReports = () => {
               <div className="relative group/table">
                 <div
                   ref={attendanceMasterTableScrollRef}
-                  className="overflow-x-auto rounded-xl border border-light-border dark:border-dark-border"
+                  className="overflow-x-auto rounded-card border border-light-border dark:border-dark-border"
                 >
                   <table className="admin-sticky-columns min-w-full text-sm">
                     <thead className="bg-light-bg/70 dark:bg-dark-bg/70">
@@ -2397,7 +2391,7 @@ const AdminReports = () => {
                             </button>
                           </span>
                           {statusFilterOpen ? (
-                            <div className="absolute right-2 top-10 z-20 w-44 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card shadow-lg p-3 space-y-2">
+                            <div className="absolute right-2 top-10 z-20 w-44 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card shadow-pop p-3 space-y-2">
                               {['full-day', 'half-day', 'leave', 'absent', 'holiday'].map(
                                 statusKey => (
                                   <label
@@ -2512,7 +2506,7 @@ const AdminReports = () => {
                     </tbody>
                   </table>
                   {!loading && filteredAttendanceMasterRows.length === 0 ? (
-                    <div className="p-6 text-center text-sm text-light-text/60 dark:text-dark-text/60">
+                    <div className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">
                       No attendance records found.
                     </div>
                   ) : null}
@@ -2530,7 +2524,7 @@ const AdminReports = () => {
                   aria-hidden="true"
                 />
               </div>
-              <div className="mt-6 px-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-light-text/70 dark:text-dark-text/70">
+              <div className="mt-6 px-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-gray-600 dark:text-gray-300">
                 <div>
                   {filteredAttendanceMasterRows.length > 0
                     ? `Showing ${startIndex + 1}-${Math.min(
@@ -2544,7 +2538,7 @@ const AdminReports = () => {
                     type="button"
                     onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                     disabled={currentPage === 1}
-                    className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                    className="px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Previous
                   </button>
@@ -2555,7 +2549,7 @@ const AdminReports = () => {
                     type="button"
                     onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                     disabled={currentPage === totalPages}
-                    className="px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                    className="px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Next
                   </button>
@@ -2574,7 +2568,7 @@ const AdminReports = () => {
                   <div className="px-6 py-4 border-b border-light-border dark:border-dark-border flex items-center justify-between">
                     <div>
                       <h3 className="text-xl font-semibold">Attendance Log</h3>
-                      <p className="text-sm text-light-text/60 dark:text-dark-text/60">
+                      <p className="text-sm text-gray-500 dark:text-gray-400">
                         {(() => {
                           const rows =
                             groupedAttendanceRows.get(attendanceLogPanel.employeeId) || [];
@@ -2596,7 +2590,7 @@ const AdminReports = () => {
                       ? [...Array(5)].map((_, idx) => (
                           <div
                             key={`panel-skeleton-${idx}`}
-                            className="border border-light-border dark:border-dark-border rounded-xl p-4 animate-pulse"
+                            className="border border-light-border dark:border-dark-border rounded-card p-4 animate-pulse"
                           >
                             <div className="h-4 w-28 bg-light-bg dark:bg-dark-bg rounded mb-3" />
                             <div className="h-7 w-24 bg-light-bg dark:bg-dark-bg rounded" />
@@ -2609,12 +2603,12 @@ const AdminReports = () => {
                       return (
                         <div
                           key={key}
-                          className={`border rounded-xl p-4 cursor-pointer ${selectedLogEntryKey === key ? 'border-primary' : 'border-light-border dark:border-dark-border'}`}
+                          className={`border rounded-card p-4 cursor-pointer ${selectedLogEntryKey === key ? 'border-primary' : 'border-light-border dark:border-dark-border'}`}
                           onClick={() => setSelectedLogEntryKey(key)}
                         >
                           <div className="flex items-center justify-between gap-3">
                             <span
-                              className={`text-sm font-semibold ${isSelected ? 'text-primary' : 'text-light-text/60 dark:text-dark-text/60'}`}
+                              className={`text-sm font-semibold ${isSelected ? 'text-primary' : 'text-gray-500 dark:text-gray-400'}`}
                             >
                               {entry.date}
                             </span>
@@ -2630,10 +2624,10 @@ const AdminReports = () => {
                     })}
                   </div>
                   <div className="border-t border-light-border dark:border-dark-border p-4">
-                    <p className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60 mb-2">
+                    <p className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400 mb-2">
                       Quick Actions
                     </p>
-                    <p className="text-xs text-light-text/50 dark:text-dark-text/50 mb-3">
+                    <p className="text-xs text-gray-400 dark:text-gray-500 mb-3">
                       Override Current Status
                     </p>
                     <div className="grid grid-cols-2 gap-2">
@@ -2663,14 +2657,14 @@ const AdminReports = () => {
                       })}
                     </div>
                     <div className="mt-6 space-y-2">
-                      <p className="text-xs uppercase tracking-[0.12em] text-light-text/60 dark:text-dark-text/60">
+                      <p className="text-xs uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
                         Checkout Time
                       </p>
                       <div className="flex gap-2">
                         <select
                           value={selectedCheckoutHour}
                           onChange={e => setSelectedCheckoutHour(Number(e.target.value))}
-                          className="flex-1 px-3 py-2 rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-sm"
+                          className="flex-1 px-3 py-2 rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-sm"
                         >
                           {CHECKOUT_OPTIONS.map(option => (
                             <option key={option.value} value={option.value}>
@@ -2695,13 +2689,13 @@ const AdminReports = () => {
                               entry => `${entry.employeeId}_${entry.date}` === selectedLogEntryKey
                             )?.canEdit
                           }
-                          className="px-3 py-2 rounded-lg bg-primary text-white text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="px-3 py-2 rounded-ctl bg-primary text-white text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           Set
                         </button>
                       </div>
                     </div>
-                    <p className="mt-3 text-xs text-light-text/60 dark:text-dark-text/60">
+                    <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
                       {(groupedAttendanceRows.get(attendanceLogPanel.employeeId) || []).find(
                         entry => `${entry.employeeId}_${entry.date}` === selectedLogEntryKey
                       )?.canEdit
@@ -2716,7 +2710,7 @@ const AdminReports = () => {
         );
       default:
         return (
-          <div className="p-6 text-center text-light-text/60 dark:text-dark-text/60">
+          <div className="p-6 text-center text-gray-500 dark:text-gray-400">
             Select a report to view
           </div>
         );
@@ -2724,7 +2718,7 @@ const AdminReports = () => {
   };
 
   return (
-    <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text">
+    <div className="min-h-screen">
       <div className="max-w-7xl mx-auto">
         {reasonDialog}
         <Header
@@ -2733,7 +2727,7 @@ const AdminReports = () => {
           icon={<Download className="w-8 h-8 text-primary" />}
         />
 
-        <div className="rounded-2xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4 mb-6">
+        <div className="rounded-card border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-4 mb-6">
           <div className="flex flex-wrap gap-2">
             {tabs.map(tabItem => {
               const isActive = tab === tabItem.id;
@@ -2741,7 +2735,7 @@ const AdminReports = () => {
                 <button
                   key={tabItem.id}
                   onClick={() => handleTabChange(tabItem.id)}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-all ${
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-ctl border text-sm font-medium transition-all ${
                     isActive
                       ? 'bg-primary text-white border-primary'
                       : 'border-light-border dark:border-dark-border bg-white/90 dark:bg-dark-card text-light-text dark:text-dark-text hover:bg-light-bg dark:hover:bg-dark-bg'
@@ -2763,7 +2757,7 @@ const AdminReports = () => {
       >
         <div className="flex flex-col gap-4">
           {dailyReports.find(report => report._id === modalReportId)?.editedAt && (
-            <p className="text-sm text-light-text/70 dark:text-dark-text/70">
+            <p className="text-sm text-gray-600 dark:text-gray-300">
               Edited{' '}
               {new Date(
                 dailyReports.find(report => report._id === modalReportId).editedAt
@@ -2775,7 +2769,7 @@ const AdminReports = () => {
             value={modalSubject}
             readOnly
             placeholder="Subject"
-            className="w-full rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg px-3 py-2 text-sm text-light-text dark:text-dark-text"
+            className="w-full rounded-ctl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg px-3 py-2 text-sm text-light-text dark:text-dark-text"
           />
 
           <div>
@@ -2783,19 +2777,19 @@ const AdminReports = () => {
               rows={8}
               value={modalBody}
               readOnly
-              className="w-full rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-card px-3 py-2 text-sm text-light-text dark:text-dark-text"
+              className="w-full rounded-ctl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-card px-3 py-2 text-sm text-light-text dark:text-dark-text"
             />
           </div>
 
           <div>
-            <label className="block text-xs text-light-text/70 dark:text-dark-text/70 mb-2">
+            <label className="block text-xs text-gray-600 dark:text-gray-300 mb-2">
               Admin Comment
             </label>
             <textarea
               rows={3}
               value={modalAdminComment}
               onChange={e => setModalAdminComment(e.target.value)}
-              className="w-full rounded-lg border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-card px-3 py-2 text-sm text-light-text dark:text-dark-text"
+              className="w-full rounded-ctl border border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-card px-3 py-2 text-sm text-light-text dark:text-dark-text"
             />
           </div>
 
@@ -2803,7 +2797,7 @@ const AdminReports = () => {
             <button
               type="button"
               onClick={() => setOpenReportModal(false)}
-              className="px-4 py-2 rounded-lg border border-light-border dark:border-dark-border text-sm"
+              className="px-4 py-2 rounded-ctl border border-light-border dark:border-dark-border text-sm"
             >
               Close
             </button>
@@ -2811,26 +2805,13 @@ const AdminReports = () => {
               type="button"
               onClick={saveReportAsAdmin}
               disabled={modalSaving}
-              className="px-4 py-2 rounded-lg bg-primary text-white text-sm"
+              className="px-4 py-2 rounded-ctl bg-primary text-white text-sm"
             >
               {modalSaving ? 'Saving...' : 'Save Changes'}
             </button>
           </div>
         </div>
       </Modal>
-
-      <ToastContainer
-        position="top-right"
-        autoClose={2000}
-        hideProgressBar={false}
-        newestOnTop
-        closeOnClick
-        rtl={false}
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-      />
     </div>
   );
 };

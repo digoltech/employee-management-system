@@ -1,9 +1,22 @@
-import { CheckCircle, FileText, Loader2 } from 'lucide-react';
+import { CalendarDays, CheckCircle, Clock, FileText, Loader2 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import HolidayTimeline from '../../../../components/holidayTimeline';
+import Modal from '../../../../components/Modal';
 import Header from '../../../../components/pageHeader';
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Field,
+  Input,
+  LoadingState,
+  StatCard,
+  StatGrid,
+  Textarea,
+} from '../../../../components/ui';
 import { useAuth } from '../../../../context/authContext';
 import { useTheme } from '../../../../context/themeContext';
 import ChartJS from '../../../../utils/registerCharts';
@@ -146,9 +159,6 @@ const computeStats = (records, monthIndex, year) => {
   };
 };
 
-const ERROR_BORDER_CLASS = 'border-red-500 focus:ring-red-500';
-const NORMAL_BORDER_CLASS = 'border-light-border dark:border-dark-border focus:ring-primary';
-
 const DashboardHome = () => {
   const lineChartRef = useRef(null);
   const barChartRef = useRef(null);
@@ -167,6 +177,9 @@ const DashboardHome = () => {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  // Bumped by the retry action so the attendance effect can refetch without
+  // changing the fetch itself.
+  const [reloadKey, setReloadKey] = useState(0);
 
   const IST_OFFSET_MINUTES = 330;
   const toIstInputDate = dateValue => {
@@ -452,7 +465,7 @@ const DashboardHome = () => {
     return () => {
       cancelled = true;
     };
-  }, [BASE_URL, employeeId, monthIndex, year]);
+  }, [BASE_URL, employeeId, monthIndex, year, reloadKey]);
 
   const stats = useMemo(() => computeStats(records, monthIndex, year), [records, monthIndex, year]);
 
@@ -486,6 +499,7 @@ const DashboardHome = () => {
         },
         options: {
           responsive: true,
+          maintainAspectRatio: false,
           plugins: { legend: { labels: { color: textColor } } },
           scales: {
             x: { ticks: { color: textColor }, grid: { color: gridColor } },
@@ -514,6 +528,7 @@ const DashboardHome = () => {
         },
         options: {
           responsive: true,
+          maintainAspectRatio: false,
           plugins: { legend: { labels: { color: textColor } } },
           scales: {
             x: { ticks: { color: textColor }, grid: { color: gridColor } },
@@ -539,364 +554,338 @@ const DashboardHome = () => {
     };
   }, [theme, stats]);
 
+  const showLoading = loading && records.length === 0;
+  const showError = Boolean(error) && !loading;
+  const showEmpty = !loading && !error && records.length === 0;
+
   return (
-    <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg text-light-text dark:bg-dark-bg dark:text-dark-text transition-colors duration-300">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-7xl space-y-5">
         <Header
           title="Your work overview"
           description="Daily working, weekly hours worked, and attendance metrics."
           icon={<FileText className="w-8 h-8" />}
         />
 
-        {/* Metrics Cards */}
-        <div className="employee-home-metrics">
-          <div className="bg-emerald-500/10 text-emerald-800 dark:text-white dark:bg-dark-card rounded-xl p-6 border border-light-border dark:border-dark-border hover:scale-105 transform transition-all duration-300">
-            <CheckCircle className="w-8 h-8 text-emerald-800 dark:text-white mb-4" />
-            <h3 className="text-lg font-semibold">Total Hours Worked This Week</h3>
-            <p className="text-2xl font-bold">
-              {loading ? (
-                <Loader2 className="w-5 h-5 animate-spin inline" />
+        {/* Metrics */}
+        <StatGrid>
+          <StatCard
+            label="Total Hours Worked This Week"
+            value={
+              loading ? (
+                <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
               ) : (
                 `${stats.totalHoursThisWeek} hrs`
-              )}
-            </p>
-          </div>
-
-          <div className="bg-yellow-500/10 text-yellow-800 dark:text-white dark:bg-dark-card rounded-xl p-6 border border-light-border dark:border-dark-border hover:scale-105 transform transition-all duration-300">
-            <CheckCircle className="w-8 h-8 text-yellow-800 dark:text-white mb-4" />
-            <h3 className="text-lg font-semibold">Active Days This Week</h3>
-            <p className="text-2xl font-bold">
-              {loading ? (
-                <Loader2 className="w-5 h-5 animate-spin inline" />
+              )
+            }
+            icon={<Clock />}
+            tone="success"
+          />
+          <StatCard
+            label="Active Days This Week"
+            value={
+              loading ? (
+                <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
               ) : (
                 `${stats.activeDaysThisWeek} ${stats.activeDaysThisWeek === 1 ? 'Day' : 'Days'}`
-              )}
-            </p>
-          </div>
-
-          <div className="bg-red-500/10 text-red-800 dark:text-white dark:bg-dark-card rounded-xl p-6 border border-light-border dark:border-dark-border hover:scale-105 transform transition-all duration-300">
-            <CheckCircle className="w-8 h-8 text-red-800 dark:text-white mb-4" />
-            <h3 className="text-lg font-semibold">Monthly Attendance</h3>
-            <p className="text-2xl font-bold">
-              {loading ? (
-                <Loader2 className="w-5 h-5 animate-spin inline" />
+              )
+            }
+            icon={<CalendarDays />}
+            tone="warning"
+          />
+          <StatCard
+            label="Monthly Attendance"
+            value={
+              loading ? (
+                <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
               ) : (
                 `${stats.monthlyAttendancePct}%`
-              )}
-            </p>
-          </div>
-        </div>
+              )
+            }
+            icon={<CheckCircle />}
+            tone="danger"
+          />
+        </StatGrid>
 
         {/* Charts */}
-        <div className="employee-charts">
-          <div className="bg-light-card dark:bg-dark-card rounded-xl p-6 border border-light-border dark:border-dark-border">
-            <h3 className="text-lg font-semibold mb-4">Daily Working Hours</h3>
-            <canvas ref={lineChartRef}></canvas>
+        {showLoading ? (
+          <Card>
+            <LoadingState label="Loading attendance records…" />
+          </Card>
+        ) : showError ? (
+          <Card>
+            <ErrorState
+              title="Couldn't load your attendance"
+              description={error}
+              action={
+                <Button variant="secondary" onClick={() => setReloadKey(key => key + 1)}>
+                  Retry
+                </Button>
+              }
+            />
+          </Card>
+        ) : showEmpty ? (
+          <Card>
+            <EmptyState
+              icon={<CalendarDays />}
+              title="No attendance records yet"
+              description="There is no attendance data for the selected month."
+            />
+          </Card>
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card>
+              <Card.Header title="Daily Working Hours" sub="Hours worked per day this week" />
+              <div className="relative h-[280px]">
+                <canvas ref={lineChartRef}></canvas>
+              </div>
+            </Card>
+
+            <Card>
+              <Card.Header title="Weekly Hours Worked" sub="Hours worked per week this month" />
+              <div className="relative h-[280px]">
+                <canvas ref={barChartRef}></canvas>
+              </div>
+            </Card>
           </div>
+        )}
 
-          <div className="bg-light-card dark:bg-dark-card rounded-xl p-6 border border-light-border dark:border-dark-border">
-            <h3 className="text-lg font-semibold mb-4">Weekly Hours Worked</h3>
-            <canvas ref={barChartRef}></canvas>
-          </div>
-        </div>
-
-        <div className="mb-8">
-          <HolidayTimeline />
-        </div>
-
-        {error && !loading ? <p className="mt-4 text-sm text-danger">{error}</p> : null}
+        <HolidayTimeline />
       </div>
 
-      {showCompletionModal && (
-        <div className="admin-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="relative w-full max-w-2xl bg-white/95 dark:bg-dark-card/95 backdrop-blur-md rounded-2xl shadow-2xl border border-light-border dark:border-dark-border p-6 md:p-8 max-h-[90vh] overflow-y-auto transform transition-all duration-300">
-            <div className="text-center mb-6">
-              <h2 className="text-2xl font-bold text-light-text dark:text-dark-text flex items-center justify-center gap-2">
-                <FileText className="h-6 w-6 text-primary" aria-hidden="true" />
-                Complete Your Profile
-              </h2>
-              <p className="text-sm text-light-text/60 dark:text-dark-text/60 mt-2">
-                Please fill in your personal, banking, and identity details to complete your
-                onboarding process. This is a one-time setup.
-              </p>
+      <Modal
+        isOpen={showCompletionModal}
+        onClose={() => setShowCompletionModal(false)}
+        title="Complete Your Profile"
+        size="2xl"
+      >
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          Please fill in your personal, banking, and identity details to complete your onboarding
+          process. This is a one-time setup.
+        </p>
+
+        <form onSubmit={handleProfileSubmit} className="mt-6 space-y-6">
+          {/* Personal Details Section */}
+          <div>
+            <h3 className="border-b border-light-border pb-2 text-[13.5px] font-semibold text-primary dark:border-dark-border">
+              Personal & Contact Details
+            </h3>
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Field
+                label="Date of Birth"
+                required
+                htmlFor="profile-dob"
+                error={profileErrors.dateofBirth}
+              >
+                <Input
+                  id="profile-dob"
+                  type="date"
+                  value={profileForm.dateofBirth}
+                  onChange={e => handleFieldChange('dateofBirth', e.target.value)}
+                  max={new Date().toISOString().split('T')[0]}
+                  invalid={Boolean(profileErrors.dateofBirth)}
+                />
+              </Field>
+
+              <Field label="PIN Code" required htmlFor="profile-pin" error={profileErrors.pinCode}>
+                <Input
+                  id="profile-pin"
+                  type="text"
+                  value={profileForm.pinCode}
+                  onChange={e => handleFieldChange('pinCode', e.target.value)}
+                  placeholder="6 digits"
+                  maxLength={6}
+                  invalid={Boolean(profileErrors.pinCode)}
+                />
+              </Field>
+
+              <Field
+                label="Address"
+                required
+                htmlFor="profile-address"
+                error={profileErrors.address}
+                className="md:col-span-2"
+              >
+                <Textarea
+                  id="profile-address"
+                  value={profileForm.address}
+                  onChange={e => handleFieldChange('address', e.target.value)}
+                  placeholder="Your permanent address"
+                  rows={2}
+                  className="resize-none"
+                  invalid={Boolean(profileErrors.address)}
+                />
+              </Field>
+
+              <Field label="City" required htmlFor="profile-city" error={profileErrors.city}>
+                <Input
+                  id="profile-city"
+                  type="text"
+                  value={profileForm.city}
+                  onChange={e => handleFieldChange('city', e.target.value)}
+                  placeholder="City"
+                  invalid={Boolean(profileErrors.city)}
+                />
+              </Field>
+
+              <Field
+                label="District"
+                required
+                htmlFor="profile-district"
+                error={profileErrors.district}
+              >
+                <Input
+                  id="profile-district"
+                  type="text"
+                  value={profileForm.district}
+                  onChange={e => handleFieldChange('district', e.target.value)}
+                  placeholder="District"
+                  invalid={Boolean(profileErrors.district)}
+                />
+              </Field>
+
+              <Field label="State" required htmlFor="profile-state" error={profileErrors.state}>
+                <Input
+                  id="profile-state"
+                  type="text"
+                  value={profileForm.state}
+                  onChange={e => handleFieldChange('state', e.target.value)}
+                  placeholder="State"
+                  invalid={Boolean(profileErrors.state)}
+                />
+              </Field>
             </div>
-
-            <form onSubmit={handleProfileSubmit} className="space-y-6">
-              {/* Personal Details Section */}
-              <div>
-                <h3 className="text-md font-semibold text-primary mb-3 pb-1 border-b border-light-border dark:border-dark-border">
-                  Personal & Contact Details
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-light-text/60 dark:text-dark-text/60 mb-1">
-                      Date of Birth <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="date"
-                      value={profileForm.dateofBirth}
-                      onChange={e => handleFieldChange('dateofBirth', e.target.value)}
-                      max={new Date().toISOString().split('T')[0]}
-                      className={`w-full p-3 bg-light-bg dark:bg-dark-bg border ${
-                        profileErrors.dateofBirth ? ERROR_BORDER_CLASS : NORMAL_BORDER_CLASS
-                      } rounded-lg text-sm focus:outline-none focus:ring-2`}
-                    />
-                    {profileErrors.dateofBirth && (
-                      <p className="text-red-500 text-xs mt-1">{profileErrors.dateofBirth}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-light-text/60 dark:text-dark-text/60 mb-1">
-                      PIN Code <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.pinCode}
-                      onChange={e => handleFieldChange('pinCode', e.target.value)}
-                      placeholder="6 digits"
-                      maxLength={6}
-                      className={`w-full p-3 bg-light-bg dark:bg-dark-bg border ${
-                        profileErrors.pinCode ? ERROR_BORDER_CLASS : NORMAL_BORDER_CLASS
-                      } rounded-lg text-sm focus:outline-none focus:ring-2`}
-                    />
-                    {profileErrors.pinCode && (
-                      <p className="text-red-500 text-xs mt-1">{profileErrors.pinCode}</p>
-                    )}
-                  </div>
-
-                  <div className="md:col-span-2">
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-light-text/60 dark:text-dark-text/60 mb-1">
-                      Address <span className="text-red-500">*</span>
-                    </label>
-                    <textarea
-                      value={profileForm.address}
-                      onChange={e => handleFieldChange('address', e.target.value)}
-                      placeholder="Your permanent address"
-                      rows={2}
-                      className={`w-full p-3 bg-light-bg dark:bg-dark-bg border ${
-                        profileErrors.address ? ERROR_BORDER_CLASS : NORMAL_BORDER_CLASS
-                      } rounded-lg text-sm focus:outline-none focus:ring-2 resize-none`}
-                    />
-                    {profileErrors.address && (
-                      <p className="text-red-500 text-xs mt-1">{profileErrors.address}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-light-text/60 dark:text-dark-text/60 mb-1">
-                      City <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.city}
-                      onChange={e => handleFieldChange('city', e.target.value)}
-                      placeholder="City"
-                      className={`w-full p-3 bg-light-bg dark:bg-dark-bg border ${
-                        profileErrors.city ? ERROR_BORDER_CLASS : NORMAL_BORDER_CLASS
-                      } rounded-lg text-sm focus:outline-none focus:ring-2`}
-                    />
-                    {profileErrors.city && (
-                      <p className="text-red-500 text-xs mt-1">{profileErrors.city}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-light-text/60 dark:text-dark-text/60 mb-1">
-                      District <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.district}
-                      onChange={e => handleFieldChange('district', e.target.value)}
-                      placeholder="District"
-                      className={`w-full p-3 bg-light-bg dark:bg-dark-bg border ${
-                        profileErrors.district ? ERROR_BORDER_CLASS : NORMAL_BORDER_CLASS
-                      } rounded-lg text-sm focus:outline-none focus:ring-2`}
-                    />
-                    {profileErrors.district && (
-                      <p className="text-red-500 text-xs mt-1">{profileErrors.district}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-light-text/60 dark:text-dark-text/60 mb-1">
-                      State <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.state}
-                      onChange={e => handleFieldChange('state', e.target.value)}
-                      placeholder="State"
-                      className={`w-full p-3 bg-light-bg dark:bg-dark-bg border ${
-                        profileErrors.state ? ERROR_BORDER_CLASS : NORMAL_BORDER_CLASS
-                      } rounded-lg text-sm focus:outline-none focus:ring-2`}
-                    />
-                    {profileErrors.state && (
-                      <p className="text-red-500 text-xs mt-1">{profileErrors.state}</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Bank Info Section */}
-              <div>
-                <h3 className="text-md font-semibold text-primary mb-3 pb-1 border-b border-light-border dark:border-dark-border">
-                  Bank Details
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-light-text/60 dark:text-dark-text/60 mb-1">
-                      Bank Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.bankName}
-                      onChange={e => handleFieldChange('bankName', e.target.value)}
-                      placeholder="e.g. State Bank of India"
-                      className={`w-full p-3 bg-light-bg dark:bg-dark-bg border ${
-                        profileErrors.bankName ? ERROR_BORDER_CLASS : NORMAL_BORDER_CLASS
-                      } rounded-lg text-sm focus:outline-none focus:ring-2`}
-                    />
-                    {profileErrors.bankName && (
-                      <p className="text-red-500 text-xs mt-1">{profileErrors.bankName}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-light-text/60 dark:text-dark-text/60 mb-1">
-                      Branch Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.branchName}
-                      onChange={e => handleFieldChange('branchName', e.target.value)}
-                      placeholder="e.g. Main Branch"
-                      className={`w-full p-3 bg-light-bg dark:bg-dark-bg border ${
-                        profileErrors.branchName ? ERROR_BORDER_CLASS : NORMAL_BORDER_CLASS
-                      } rounded-lg text-sm focus:outline-none focus:ring-2`}
-                    />
-                    {profileErrors.branchName && (
-                      <p className="text-red-500 text-xs mt-1">{profileErrors.branchName}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-light-text/60 dark:text-dark-text/60 mb-1">
-                      Bank Account Number <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.bankAccountNumber}
-                      onChange={e => handleFieldChange('bankAccountNumber', e.target.value)}
-                      placeholder="8-20 digits"
-                      maxLength={20}
-                      className={`w-full p-3 bg-light-bg dark:bg-dark-bg border ${
-                        profileErrors.bankAccountNumber ? ERROR_BORDER_CLASS : NORMAL_BORDER_CLASS
-                      } rounded-lg text-sm focus:outline-none focus:ring-2`}
-                    />
-                    {profileErrors.bankAccountNumber && (
-                      <p className="text-red-500 text-xs mt-1">{profileErrors.bankAccountNumber}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-light-text/60 dark:text-dark-text/60 mb-1">
-                      IFSC Code <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.ifscCode}
-                      onChange={e => handleFieldChange('ifscCode', e.target.value)}
-                      placeholder="e.g. SBIN0001234"
-                      maxLength={11}
-                      className={`w-full p-3 bg-light-bg dark:bg-dark-bg border ${
-                        profileErrors.ifscCode ? ERROR_BORDER_CLASS : NORMAL_BORDER_CLASS
-                      } rounded-lg text-sm focus:outline-none focus:ring-2`}
-                    />
-                    {profileErrors.ifscCode && (
-                      <p className="text-red-500 text-xs mt-1">{profileErrors.ifscCode}</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Identity & Compliance Section */}
-              <div>
-                <h3 className="text-md font-semibold text-primary mb-3 pb-1 border-b border-light-border dark:border-dark-border">
-                  Identity & Compliance Details
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-light-text/60 dark:text-dark-text/60 mb-1">
-                      Aadhar Number <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.aadharNumber}
-                      onChange={e => handleFieldChange('aadharNumber', e.target.value)}
-                      placeholder="12 digit number"
-                      maxLength={12}
-                      className={`w-full p-3 bg-light-bg dark:bg-dark-bg border ${
-                        profileErrors.aadharNumber ? ERROR_BORDER_CLASS : NORMAL_BORDER_CLASS
-                      } rounded-lg text-sm focus:outline-none focus:ring-2`}
-                    />
-                    {profileErrors.aadharNumber && (
-                      <p className="text-red-500 text-xs mt-1">{profileErrors.aadharNumber}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-light-text/60 dark:text-dark-text/60 mb-1">
-                      PAN Number <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.panNumber}
-                      onChange={e => handleFieldChange('panNumber', e.target.value)}
-                      placeholder="e.g. ABCDE1234F"
-                      maxLength={10}
-                      className={`w-full p-3 bg-light-bg dark:bg-dark-bg border ${
-                        profileErrors.panNumber ? ERROR_BORDER_CLASS : NORMAL_BORDER_CLASS
-                      } rounded-lg text-sm focus:outline-none focus:ring-2`}
-                    />
-                    {profileErrors.panNumber && (
-                      <p className="text-red-500 text-xs mt-1">{profileErrors.panNumber}</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Form Actions */}
-              <div className="pt-4 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={submittingProfile}
-                  className="px-6 py-3 rounded-lg bg-primary text-white font-medium hover:bg-primary-dark transition-colors duration-200 shadow-md flex items-center justify-center gap-2 min-w-[120px] disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {submittingProfile ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    'Save Details'
-                  )}
-                </button>
-              </div>
-            </form>
           </div>
-        </div>
-      )}
 
-      <ToastContainer
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        closeOnClick={true}
-        autoClose={1000}
-      />
+          {/* Bank Info Section */}
+          <div>
+            <h3 className="border-b border-light-border pb-2 text-[13.5px] font-semibold text-primary dark:border-dark-border">
+              Bank Details
+            </h3>
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Field
+                label="Bank Name"
+                required
+                htmlFor="profile-bank-name"
+                error={profileErrors.bankName}
+              >
+                <Input
+                  id="profile-bank-name"
+                  type="text"
+                  value={profileForm.bankName}
+                  onChange={e => handleFieldChange('bankName', e.target.value)}
+                  placeholder="e.g. State Bank of India"
+                  invalid={Boolean(profileErrors.bankName)}
+                />
+              </Field>
+
+              <Field
+                label="Branch Name"
+                required
+                htmlFor="profile-branch-name"
+                error={profileErrors.branchName}
+              >
+                <Input
+                  id="profile-branch-name"
+                  type="text"
+                  value={profileForm.branchName}
+                  onChange={e => handleFieldChange('branchName', e.target.value)}
+                  placeholder="e.g. Main Branch"
+                  invalid={Boolean(profileErrors.branchName)}
+                />
+              </Field>
+
+              <Field
+                label="Bank Account Number"
+                required
+                htmlFor="profile-account-number"
+                error={profileErrors.bankAccountNumber}
+              >
+                <Input
+                  id="profile-account-number"
+                  type="text"
+                  value={profileForm.bankAccountNumber}
+                  onChange={e => handleFieldChange('bankAccountNumber', e.target.value)}
+                  placeholder="8-20 digits"
+                  maxLength={20}
+                  invalid={Boolean(profileErrors.bankAccountNumber)}
+                />
+              </Field>
+
+              <Field
+                label="IFSC Code"
+                required
+                htmlFor="profile-ifsc"
+                error={profileErrors.ifscCode}
+              >
+                <Input
+                  id="profile-ifsc"
+                  type="text"
+                  value={profileForm.ifscCode}
+                  onChange={e => handleFieldChange('ifscCode', e.target.value)}
+                  placeholder="e.g. SBIN0001234"
+                  maxLength={11}
+                  invalid={Boolean(profileErrors.ifscCode)}
+                />
+              </Field>
+            </div>
+          </div>
+
+          {/* Identity & Compliance Section */}
+          <div>
+            <h3 className="border-b border-light-border pb-2 text-[13.5px] font-semibold text-primary dark:border-dark-border">
+              Identity & Compliance Details
+            </h3>
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Field
+                label="Aadhar Number"
+                required
+                htmlFor="profile-aadhar"
+                error={profileErrors.aadharNumber}
+              >
+                <Input
+                  id="profile-aadhar"
+                  type="text"
+                  value={profileForm.aadharNumber}
+                  onChange={e => handleFieldChange('aadharNumber', e.target.value)}
+                  placeholder="12 digit number"
+                  maxLength={12}
+                  invalid={Boolean(profileErrors.aadharNumber)}
+                />
+              </Field>
+
+              <Field
+                label="PAN Number"
+                required
+                htmlFor="profile-pan"
+                error={profileErrors.panNumber}
+              >
+                <Input
+                  id="profile-pan"
+                  type="text"
+                  value={profileForm.panNumber}
+                  onChange={e => handleFieldChange('panNumber', e.target.value)}
+                  placeholder="e.g. ABCDE1234F"
+                  maxLength={10}
+                  invalid={Boolean(profileErrors.panNumber)}
+                />
+              </Field>
+            </div>
+          </div>
+
+          {/* Form Actions */}
+          <div className="flex justify-end border-t border-light-border pt-4 dark:border-dark-border">
+            <Button
+              type="submit"
+              variant="primary"
+              loading={submittingProfile}
+              className="min-w-[120px]"
+            >
+              Save Details
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

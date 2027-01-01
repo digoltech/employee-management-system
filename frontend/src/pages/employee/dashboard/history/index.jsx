@@ -1,10 +1,11 @@
-import { Calendar, Loader2 } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 import AttendanceCorrections from '../../../../components/attendanceCorrections';
 import Header from '../../../../components/pageHeader';
+import { LoadingState } from '../../../../components/ui';
 import useEnsureUrlDefaults from '../../../../hooks/useEnsureUrlDefaults';
 import useUrlState from '../../../../hooks/useUrlState';
 import AbsentTable from './components/absentTable';
@@ -237,24 +238,15 @@ const MonthlyAttendance = () => {
     return { totalDays, totalLateCheckins, averageWorkHours, onTimeCheckins };
   };
 
-  const loadingPanel = (
-    <div
-      role="status"
-      aria-live="polite"
-      className="flex flex-col items-center justify-center gap-3 py-16 text-light-text dark:text-dark-text"
-    >
-      <Loader2 className="w-7 h-7 animate-spin text-primary" aria-hidden="true" />
-      <p className="text-sm opacity-70">Loading attendance records…</p>
-    </div>
-  );
+  const loadingPanel = <LoadingState label="Loading attendance records…" />;
 
   return (
-    <div className="min-h-screen px-4 py-4 sm:px-6 sm:py-6 lg:ml-16 bg-light-bg dark:bg-dark-bg transition-colors duration-300">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="min-h-screen">
+      <div className="mx-auto max-w-7xl space-y-5">
         <Header
           title="Monthly Attendance"
           description="View and manage your monthly attendance records."
-          icon={<Calendar className="w-8 h-8 text-light-text dark:text-dark-text" />}
+          icon={<Calendar className="h-8 w-8 text-primary dark:text-primary-light" />}
         />
         <StatsCard
           totalDays={getStatistics().totalDays}
@@ -276,7 +268,7 @@ const MonthlyAttendance = () => {
           }}
           loading={loading}
         />
-        <div className="bg-light-card dark:bg-dark-card rounded-2xl p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border">
+        <div className="bg-light-card dark:bg-dark-card rounded-card p-6 shadow-card ring-1 ring-light-border dark:ring-dark-border">
           <Tabs activeTab={activeTab} setActiveTab={setActiveTab} />
           <div className="overflow-x-auto">
             {activeTab === 'corrections' && (
@@ -339,13 +331,6 @@ const MonthlyAttendance = () => {
           filteredRecords={filteredRecords}
         />
       </div>
-      <ToastContainer
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        autoClose={2000}
-      />
     </div>
   );
 };

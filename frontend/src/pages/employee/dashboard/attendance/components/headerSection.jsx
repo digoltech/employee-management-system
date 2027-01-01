@@ -12,7 +12,7 @@ const HeaderSection = ({ status, isLate, getStatusColor }) => {
   return (
     <div
       data-status={status}
-      className="employee-shift-banner flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-light-card dark:bg-dark-card p-6 rounded-2xl shadow-card ring-1 ring-light-border dark:ring-dark-border"
+      className="employee-shift-banner flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-light-card dark:bg-dark-card p-6 rounded-card shadow-card ring-1 ring-light-border dark:ring-dark-border"
     >
       <div className="flex items-center gap-4">
         <div>
@@ -23,11 +23,11 @@ const HeaderSection = ({ status, isLate, getStatusColor }) => {
         </div>
       </div>
       <div className="flex flex-col gap-2 items-end">
-        <div className={`px-6 py-3 rounded-xl ${getStatusColor()} backdrop-blur-sm`}>
+        <div className={`px-6 py-3 rounded-card ${getStatusColor()} backdrop-blur-sm`}>
           <span className="font-semibold text-lg">{status || 'No Status'}</span>
         </div>
         {isLate && (
-          <div className="px-4 py-2 rounded-xl bg-warning/20 text-warning ring-1 ring-warning/50 backdrop-blur-sm flex items-center gap-2">
+          <div className="px-4 py-2 rounded-card bg-warning/20 text-warning ring-1 ring-warning/50 backdrop-blur-sm flex items-center gap-2">
             <AlertTriangle className="w-4 h-4" />
             <span className="text-sm font-medium">Late Check In</span>
           </div>

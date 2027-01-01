@@ -91,7 +91,7 @@ const LateCheckinDeduction = ({ employeeId, onDataFetched, month, year }) => {
   }
 
   return (
-    <div className="bg-light-card/40 dark:bg-dark-card/40 rounded-xl border border-light-border  dark:border-dark-border ">
+    <div className="bg-light-card/40 dark:bg-dark-card/40 rounded-card border border-light-border  dark:border-dark-border ">
       <div className="p-6">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-4">
@@ -105,9 +105,9 @@ const LateCheckinDeduction = ({ employeeId, onDataFetched, month, year }) => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-light-bg/50 dark:bg-dark-bg/50 rounded-xl p-6 transform hover:scale-105 transition-transform duration-300">
+          <div className="bg-light-bg/50 dark:bg-dark-bg/50 rounded-card p-6 transform hover:scale-105 transition-transform duration-300">
             <div className="flex items-center gap-4">
-              <div className="p-3 rounded-lg bg-info/10">
+              <div className="p-3 rounded-ctl bg-info/10">
                 <ClipboardList className="w-6 h-6 text-info" />
               </div>
               <div>
@@ -121,9 +121,9 @@ const LateCheckinDeduction = ({ employeeId, onDataFetched, month, year }) => {
             </div>
           </div>
 
-          <div className="bg-light-bg/50 dark:bg-dark-bg/50 rounded-xl p-6 transform hover:scale-105 transition-transform duration-300">
+          <div className="bg-light-bg/50 dark:bg-dark-bg/50 rounded-card p-6 transform hover:scale-105 transition-transform duration-300">
             <div className="flex items-center gap-4">
-              <div className="p-3 rounded-lg bg-danger/10">
+              <div className="p-3 rounded-ctl bg-danger/10">
                 <DollarSign className="w-6 h-6 text-danger" />
               </div>
               <div>
@@ -138,7 +138,7 @@ const LateCheckinDeduction = ({ employeeId, onDataFetched, month, year }) => {
           </div>
         </div>
 
-        <div className="bg-light-bg/50 dark:bg-dark-bg/50 rounded-xl p-6">
+        <div className="bg-light-bg/50 dark:bg-dark-bg/50 rounded-card p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-medium text-light-text dark:text-dark-text">
               Late Check-in History
@@ -146,7 +146,7 @@ const LateCheckinDeduction = ({ employeeId, onDataFetched, month, year }) => {
           </div>
 
           {lateCheckinData.length === 0 ? (
-            <div className="text-center py-12 bg-light-card/50 dark:bg-dark-card/50 rounded-lg">
+            <div className="text-center py-12 bg-light-card/50 dark:bg-dark-card/50 rounded-ctl">
               <Calendar className="w-16 h-16 text-light-text dark:text-dark-text opacity-70 mx-auto mb-4" />
               <p className="text-light-text dark:text-dark-text opacity-70 text-lg">
                 No late check-ins recorded for {months[month - 1]} {year}

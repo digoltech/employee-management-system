@@ -75,7 +75,7 @@ const AbsentTable = ({
                     {record.status === 'current-day' ? 'Current day' : 'Absent'}
                   </span>
                   {record.status === 'current-day' ? (
-                    <span className="ml-3 text-sm text-light-text/70 dark:text-dark-text/70">
+                    <span className="ml-3 text-sm text-gray-600 dark:text-gray-300">
                       Attendance is still in progress
                     </span>
                   ) : (

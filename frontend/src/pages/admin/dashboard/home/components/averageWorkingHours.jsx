@@ -274,24 +274,24 @@ const AverageWorkingHours = () => {
   };
 
   return (
-    <div className="bg-light-card dark:bg-dark-card rounded-xl p-6 border border-light-border dark:border-dark-border shadow-lg">
+    <div className="bg-light-card dark:bg-dark-card rounded-card p-6 border border-light-border dark:border-dark-border shadow-pop">
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-xl font-semibold text-light-text dark:text-dark-text">Working hours</h3>
         <div className="flex items-center gap-2">
           <button
             onClick={handlePrevWeek}
-            className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-lg transition-colors text-light-text dark:text-dark-text opacity-50 hover:text-primary"
+            className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-ctl transition-colors text-light-text dark:text-dark-text opacity-50 hover:text-primary"
             disabled={loading}
             aria-label="Previous week"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <span className="text-sm font-medium bg-light-bg dark:bg-dark-bg px-3 py-1.5 rounded-md text-light-text dark:text-dark-text">
+          <span className="text-sm font-medium bg-light-bg dark:bg-dark-bg px-3 py-1.5 rounded-ctl text-light-text dark:text-dark-text">
             {format(weekStart, 'dd/MM/yyyy')} - {format(weekEnd, 'dd/MM/yyyy')}
           </span>
           <button
             onClick={handleNextWeek}
-            className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-lg transition-colors text-light-text dark:text-dark-text opacity-50 hover:text-primary"
+            className="p-2 hover:bg-light-bg dark:hover:bg-dark-bg rounded-ctl transition-colors text-light-text dark:text-dark-text opacity-50 hover:text-primary"
             disabled={loading}
             aria-label="Next week"
           >
@@ -323,7 +323,7 @@ const AverageWorkingHours = () => {
         </label>
       </div>
       {/* Chart Container */}
-      <div className="h-[330px] relative bg-light-bg dark:bg-dark-bg rounded-lg border border-light-border dark:border-dark-border p-4">
+      <div className="h-[330px] relative bg-light-bg dark:bg-dark-bg rounded-ctl border border-light-border dark:border-dark-border p-4">
         {loading && (
           <div className="absolute inset-0 flex items-center justify-center backdrop-blur-sm z-10">
             <div className="flex flex-col items-center">

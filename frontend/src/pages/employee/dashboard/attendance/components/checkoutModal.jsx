@@ -11,7 +11,7 @@ const CheckoutModal = ({
   showModal && (
     <div className="fixed min-h-full inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-      <div className="relative bg-light-card dark:bg-dark-card rounded-2xl p-6 w-full max-w-md mx-4 border border-light-border dark:border-dark-border shadow-card">
+      <div className="relative bg-light-card dark:bg-dark-card rounded-card p-6 w-full max-w-md mx-4 border border-light-border dark:border-dark-border shadow-card">
         <button
           onClick={() => {
             setShowModal(false);
@@ -68,7 +68,7 @@ const CheckoutModal = ({
               setShowModal(false);
               setCountdown(10);
             }}
-            className="flex-1 px-4 py-2 bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text rounded-xl hover:bg-light-card dark:hover:bg-dark-card transition-colors"
+            className="flex-1 px-4 py-2 bg-light-bg dark:bg-dark-bg text-light-text dark:text-dark-text rounded-card hover:bg-light-card dark:hover:bg-dark-card transition-colors"
           >
             Cancel
           </button>
@@ -77,7 +77,7 @@ const CheckoutModal = ({
               setShowModal(false);
               handleAttendanceAction('checkout');
             }}
-            className="flex-1 px-4 py-2 bg-danger text-white rounded-xl hover:bg-danger-dark transition-colors"
+            className="flex-1 px-4 py-2 bg-danger text-white rounded-card hover:bg-danger-dark transition-colors"
           >
             Checkout Now
           </button>

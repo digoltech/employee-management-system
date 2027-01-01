@@ -30,25 +30,25 @@ export function AttendanceTimingDetails({ evidence }) {
   const recessMinutes = Math.floor(Number(evidence.totalRecessDuration || 0) / 60000);
   const sessions = evidence.recessSessions || [];
   return (
-    <div className="mt-3 rounded-lg border border-light-border/70 dark:border-dark-border/70 p-3 text-xs">
+    <div className="mt-3 rounded-ctl border border-light-border dark:border-dark-border p-3 text-xs">
       <p className="font-semibold mb-2">Attendance timing · IST</p>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
         <div>
-          <dt className="text-light-text/65 dark:text-dark-text/65">Check-in</dt>
+          <dt className="text-gray-500 dark:text-gray-400">Check-in</dt>
           <dd className="font-medium">{attendanceClock(evidence.checkInTime)}</dd>
         </div>
         <div>
-          <dt className="text-light-text/65 dark:text-dark-text/65">Checkout</dt>
+          <dt className="text-gray-500 dark:text-gray-400">Checkout</dt>
           <dd className="font-medium">
             {evidence.checkOutTime ? attendanceClock(evidence.checkOutTime) : 'Pending checkout'}
           </dd>
         </div>
         <div>
-          <dt className="text-light-text/65 dark:text-dark-text/65">Recess total</dt>
+          <dt className="text-gray-500 dark:text-gray-400">Recess total</dt>
           <dd className="font-medium">{durationMinutes(recessMinutes)}</dd>
         </div>
         <div>
-          <dt className="text-light-text/65 dark:text-dark-text/65">Total worked</dt>
+          <dt className="text-gray-500 dark:text-gray-400">Total worked</dt>
           <dd className="font-medium">
             {evidence.checkOutTime
               ? durationMinutes(evidence.totalWorkingTime)
@@ -57,8 +57,8 @@ export function AttendanceTimingDetails({ evidence }) {
         </div>
       </dl>
       {sessions.length ? (
-        <div className="mt-2 border-t border-light-border/70 dark:border-dark-border/70 pt-2">
-          <span className="text-light-text/65 dark:text-dark-text/65">Recess intervals</span>
+        <div className="mt-2 border-t border-light-border dark:border-dark-border pt-2">
+          <span className="text-gray-500 dark:text-gray-400">Recess intervals</span>
           <ul className="mt-1 space-y-1">
             {sessions.map((session, index) => (
               <li key={`${session.startTime || 'recess'}-${index}`}>
@@ -171,8 +171,8 @@ export function PayrollSummary({ row, onOpen }) {
   ];
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-primary/20 bg-primary/5 p-5">
-        <p className="text-sm text-light-text/70 dark:text-dark-text/70">
+      <div className="rounded-card border border-primary/20 bg-primary/5 p-5">
+        <p className="text-sm text-gray-600 dark:text-gray-300">
           Take-home pay · {row.month}/{row.year}
         </p>
         <div className="mt-2 text-3xl font-semibold tabular-nums">
@@ -188,7 +188,7 @@ export function PayrollSummary({ row, onOpen }) {
             : ''}
         </p>
       </div>
-      <p className="text-xs text-light-text/65 dark:text-dark-text/65">
+      <p className="text-xs text-gray-500 dark:text-gray-400">
         {row.isPreview ? 'Calculated preview' : 'Saved payroll'} · {row.month}/{row.year}. Select
         any value to see dates, reasons, and calculations. Absent, unpaid leave, and short days
         reduce earned pay; they are not charged again as deductions.
@@ -203,7 +203,7 @@ export function PayrollSummary({ row, onOpen }) {
         <details
           key={title}
           open={title === 'Deductions'}
-          className="rounded-xl border border-light-border dark:border-dark-border p-4"
+          className="rounded-card border border-light-border dark:border-dark-border p-4"
         >
           <summary className="cursor-pointer text-sm font-semibold min-h-7">
             {title}{' '}
@@ -470,13 +470,13 @@ function PenaltyRuleSummary({ rules }) {
   if (!summary.enabled) return <p>Late check-in penalties are disabled for this calculation.</p>;
   if (summary.rate === 0)
     return (
-      <p role="status" className="rounded-lg bg-amber-100 dark:bg-amber-900/30 p-3 text-sm">
+      <p role="status" className="rounded-ctl bg-amber-100 dark:bg-amber-900/30 p-3 text-sm">
         The configured monetary rate is zero. Set a positive penalty rate and recalculate unpaid
         payroll to apply a deduction.
       </p>
     );
   return (
-    <p className="rounded-lg bg-light-bg dark:bg-dark-bg p-3 text-sm">
+    <p className="rounded-ctl bg-light-bg dark:bg-dark-bg p-3 text-sm">
       {summary.grouped
         ? `${summary.lateCount} late check-ins ÷ ${summary.blockSize} per group = ${summary.units} completed groups × ${currency(summary.rate)} = ${currency(summary.amount)}. ${summary.pending} check-ins remain in an incomplete group and are not charged.`
         : `${summary.lateCount} late check-ins, ${summary.allowed} allowed; ${summary.units} chargeable × ${currency(summary.rate)} = ${currency(summary.amount)}.`}
@@ -517,7 +517,7 @@ function BreakdownContent({ data, error, target, onSelect, retry, onUpdated }) {
           aria-label="Payroll component"
           value={target.component}
           onChange={event => onSelect(event.target.value)}
-          className="mt-2 block w-full rounded-lg border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-3"
+          className="mt-2 block w-full rounded-ctl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card p-3"
         >
           {Object.entries(data.breakdown.components).map(([key, value]) => (
             <option key={key} value={key}>
@@ -526,9 +526,7 @@ function BreakdownContent({ data, error, target, onSelect, retry, onUpdated }) {
           ))}
         </select>
       </label>
-      <p className="text-sm text-light-text/70 dark:text-dark-text/70">
-        {sources[data.breakdown.source]}
-      </p>
+      <p className="text-sm text-gray-600 dark:text-gray-300">{sources[data.breakdown.source]}</p>
       {target.component === 'penalties' ? (
         <PenaltyRuleSummary rules={data.breakdown.rules} />
       ) : null}
@@ -549,7 +547,7 @@ function ComponentBreakdown({ component, target, employeeId, onUpdated }) {
       : String(component.total) + ' ' + component.unit + ' · ' + currency(component.amountTotal);
   return (
     <>
-      <div className="flex flex-wrap gap-6 rounded-lg bg-light-bg dark:bg-dark-bg p-4">
+      <div className="flex flex-wrap gap-6 rounded-ctl bg-light-bg dark:bg-dark-bg p-4">
         <p className="font-semibold">{total}</p>
         {component.difference || component.quantityDifference ? (
           <p className="text-sm text-amber-700 dark:text-amber-300">
@@ -674,7 +672,7 @@ export default function PayrollDetails({ target, onClose, onSelect, onUpdated })
             onClose();
         }
       }}
-      className="m-auto h-[92dvh] max-h-[92dvh] w-[96vw] max-w-[90rem] rounded-xl border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text p-0 backdrop:bg-black/50"
+      className="m-auto h-[92dvh] max-h-[92dvh] w-[96vw] max-w-[90rem] rounded-card border border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text p-0 backdrop:bg-black/50"
     >
       <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-light-border dark:border-dark-border bg-light-card dark:bg-dark-card px-5 py-2">
         <h2 id={titleId} className="text-base font-semibold">
@@ -684,7 +682,7 @@ export default function PayrollDetails({ target, onClose, onSelect, onUpdated })
           type="button"
           onClick={onClose}
           aria-label="Close payroll detail"
-          className="min-h-9 px-3 rounded-lg border border-light-border dark:border-dark-border"
+          className="min-h-9 px-3 rounded-ctl border border-light-border dark:border-dark-border"
         >
           Close
         </button>

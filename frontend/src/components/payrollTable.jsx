@@ -44,7 +44,7 @@ function PayrollTableCell({ row, payroll, values, field, unit, view, onBreakdown
         <dl className="grid grid-cols-2 gap-x-5 gap-y-2 min-w-52 text-xs">
           {columns.slice(0, 4).map(([key, label]) => (
             <div key={key}>
-              <dt className="text-light-text/60 dark:text-dark-text/60">{label}</dt>
+              <dt className="text-gray-500 dark:text-gray-400">{label}</dt>
               <dd className="mt-1 font-medium">
                 {key === 'absentDays' && row.absentDays == null ? (
                   '—'
@@ -91,7 +91,7 @@ function PayrollTableCell({ row, payroll, values, field, unit, view, onBreakdown
         ) : null}
       </PayrollValue>
       {view !== 'detailed' && field === 'deductions' ? (
-        <span className="block mt-2 text-xs text-light-text/60 dark:text-dark-text/60">
+        <span className="block mt-2 text-xs text-gray-500 dark:text-gray-400">
           Late penalties · loans · tax
         </span>
       ) : null}
@@ -198,7 +198,7 @@ export default function PayrollTable({
                       Calculated preview
                     </span>
                   ) : (
-                    <span className="mt-1 block text-xs text-light-text/60 dark:text-dark-text/60">
+                    <span className="mt-1 block text-xs text-gray-500 dark:text-gray-400">
                       Saved payroll
                     </span>
                   )}
@@ -229,7 +229,7 @@ export default function PayrollTable({
                 <td className="p-4">
                   <button
                     type="button"
-                    className="min-h-11 rounded-lg border border-light-border dark:border-dark-border px-3 cursor-pointer"
+                    className="min-h-11 rounded-ctl border border-light-border dark:border-dark-border px-3 cursor-pointer"
                     onClick={event => onSnapshot(employee, event, payroll)}
                   >
                     Review payroll

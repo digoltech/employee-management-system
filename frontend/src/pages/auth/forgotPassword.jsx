@@ -1,6 +1,9 @@
+import { ChartNoAxesColumnIncreasing } from 'lucide-react';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
+
+import { Button, Field, Input } from '../../components/ui';
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState('');
@@ -56,55 +59,48 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-black">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-light-bg px-4 py-10 transition-colors duration-300 dark:bg-dark-bg">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_15%,rgba(21,101,192,0.14),transparent_38%),radial-gradient(circle_at_82%_85%,rgba(2,132,199,0.12),transparent_36%)] dark:bg-[radial-gradient(circle_at_20%_15%,rgba(21,101,192,0.2),transparent_38%),radial-gradient(circle_at_82%_85%,rgba(2,132,199,0.14),transparent_36%)]"
+      />
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md bg-gray-900 rounded-lg shadow-xl p-8"
+        className="relative z-10 w-full max-w-md rounded-card border border-light-border bg-light-card p-7 text-light-text shadow-pop dark:border-dark-border dark:bg-dark-card dark:text-dark-text sm:p-8"
       >
-        <h2 className="text-3xl font-extrabold text-center text-yellow-500 mb-6">
-          Forgot Password
-        </h2>
-        <p className="text-center text-gray-400 mb-4">
-          Enter your email to receive an OTP for password reset.
-        </p>
+        <div className="mb-7 flex flex-col items-center text-center">
+          <span className="mb-4 grid h-12 w-12 place-items-center rounded-[13px] bg-primary text-white shadow-brand">
+            <ChartNoAxesColumnIncreasing className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <h2 className="text-[24px] font-semibold tracking-[-0.03em]">Forgot password</h2>
+          <p className="mt-1 text-[13.5px] text-gray-500 dark:text-gray-400">
+            Enter your email to receive an OTP for password reset.
+          </p>
+        </div>
 
-        {/* Email Input */}
-        <div className="mb-6">
-          <label className="block text-sm font-medium text-gray-300 mb-2">Email</label>
-          <input
+        <Field label="Email" htmlFor="forgot-email" error={errors.email}>
+          <Input
+            id="forgot-email"
             type="email"
             name="email"
             value={email}
             onChange={e => setEmail(e.target.value)}
-            className={`w-full px-4 py-2 border ${
-              errors.email ? 'border-red-500' : 'border-gray-700'
-            } rounded-md bg-gray-800 text-white placeholder-gray-500 focus:ring-2 focus:ring-yellow-500 focus:outline-none`}
+            invalid={Boolean(errors.email)}
             placeholder="Enter your email"
             autoComplete="email"
           />
-          {errors.email && <p className="mt-1 text-sm text-red-500">{errors.email}</p>}
-        </div>
+        </Field>
 
-        {/* Submit Button */}
-        <button
+        <Button
           type="submit"
-          disabled={isLoading}
-          className={`w-full py-3 rounded-md transition-colors font-semibold text-black bg-yellow-500 hover:bg-yellow-600 ${
-            isLoading ? 'cursor-not-allowed opacity-50' : ''
-          }`}
+          variant="primary"
+          size="lg"
+          loading={isLoading}
+          className="mt-6 w-full"
         >
-          {isLoading ? 'Sending...' : 'Send OTP'}
-        </button>
+          {isLoading ? 'Sending…' : 'Send OTP'}
+        </Button>
       </form>
-
-      <ToastContainer
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        closeOnClick={true}
-        autoClose={1000}
-      />
     </div>
   );
 };

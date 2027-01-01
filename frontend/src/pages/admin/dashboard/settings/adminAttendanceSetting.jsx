@@ -1,10 +1,8 @@
 /* eslint-disable unused-imports/no-unused-vars */
 
-import 'react-toastify/dist/ReactToastify.css';
-
 import { AlertCircle, ArrowRight, Calendar, Clock, HelpCircle, Info, Loader2 } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react';
-import { toast, ToastContainer } from 'react-toastify';
+import { toast } from 'react-toastify';
 
 // Conversion helper functions
 const minutesToHours = minutes => {
@@ -216,10 +214,10 @@ const AdminAttendanceSettings = () => {
   ];
 
   return (
-    <section className="rounded-xl border border-light-border bg-light-card p-5 text-light-text dark:border-dark-border dark:bg-dark-card dark:text-dark-text sm:p-7">
+    <section className="rounded-card border border-light-border bg-light-card p-5 text-light-text dark:border-dark-border dark:bg-dark-card dark:text-dark-text sm:p-7">
       <div className="mb-5 border-b border-light-border pb-5 dark:border-dark-border">
         <h2 className="text-xl font-semibold">Attendance</h2>
-        <p className="mt-2 text-sm text-light-text/70 dark:text-dark-text/70">
+        <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
           Set workday thresholds, breaks, and late check-in rules.
         </p>
       </div>
@@ -234,7 +232,7 @@ const AdminAttendanceSettings = () => {
       ) : (
         <form onSubmit={handleSave} className="space-y-8">
           {/* Quick Help Section */}
-          <div className="mb-8 bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-lg p-4">
+          <div className="mb-8 bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-ctl p-4">
             <div className="flex items-start gap-3">
               <Info className="w-5 h-5 text-primary mt-1 flex-shrink-0" />
               <div>
@@ -253,7 +251,7 @@ const AdminAttendanceSettings = () => {
                 </button>
 
                 {showGuide && (
-                  <div className="mt-4 bg-light-bg dark:bg-dark-bg p-4 rounded-lg text-sm space-y-3">
+                  <div className="mt-4 bg-light-bg dark:bg-dark-bg p-4 rounded-ctl text-sm space-y-3">
                     <p className="font-medium text-primary">Attendance Status Determination:</p>
                     <div className="space-y-2 pl-2 text-light-text dark:text-dark-text">
                       <div className="flex items-start gap-2">
@@ -308,10 +306,10 @@ const AdminAttendanceSettings = () => {
             {settingsSections.map(section => (
               <div
                 key={section.name}
-                className={`bg-light-card dark:bg-dark-card p-5 rounded-xl border border-light-border dark:border-dark-border hover:border-${section.color}-500/50 transition-all group relative`}
+                className={`bg-light-card dark:bg-dark-card p-5 rounded-card border border-light-border dark:border-dark-border hover:border-${section.color}-500/50 transition-all group relative`}
               >
                 <div className="flex items-start gap-3 mb-4">
-                  <div className={`bg-${section.color}/20 p-2 rounded-lg`}>{section.icon}</div>
+                  <div className={`bg-${section.color}/20 p-2 rounded-ctl`}>{section.icon}</div>
                   <div>
                     <label className="block text-sm font-medium text-light-text dark:text-dark-text">
                       {section.title}
@@ -326,7 +324,7 @@ const AdminAttendanceSettings = () => {
                         size={16}
                         className="text-light-text dark:text-dark-text opacity-50 hover:opacity-100 cursor-help"
                       />
-                      <div className="absolute right-0 mt-1 w-64 bg-light-card dark:bg-dark-card p-3 rounded-lg shadow-lg border border-light-border dark:border-dark-border text-xs text-light-text dark:text-dark-text invisible group-hover/help:visible">
+                      <div className="absolute right-0 mt-1 w-64 bg-light-card dark:bg-dark-card p-3 rounded-ctl shadow-pop border border-light-border dark:border-dark-border text-xs text-light-text dark:text-dark-text invisible group-hover/help:visible">
                         {section.help}
                       </div>
                     </div>
@@ -339,7 +337,7 @@ const AdminAttendanceSettings = () => {
                       name={section.name}
                       value={settings[section.name]}
                       onChange={handleChange}
-                      className={`w-full py-3 px-4 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-lg focus:outline-none focus:ring-2 focus:ring-${section.color} transition-all text-light-text dark:text-dark-text`}
+                      className={`w-full py-3 px-4 bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border rounded-ctl focus:outline-none focus:ring-2 focus:ring-${section.color} transition-all text-light-text dark:text-dark-text`}
                       placeholder={section.placeholder}
                       required
                       min={section.unit === 'time' ? undefined : '0'}
@@ -381,14 +379,14 @@ const AdminAttendanceSettings = () => {
           </div>
 
           {/* Example Scenarios */}
-          <div className="bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-xl p-5 mt-8">
+          <div className="bg-light-card dark:bg-dark-card border border-light-border dark:border-dark-border rounded-card p-5 mt-8">
             <h3 className="font-medium text-lg mb-4 flex items-center gap-2 text-light-text dark:text-dark-text">
               <Calendar className="w-5 h-5 text-primary" />
               Example Scenarios
             </h3>
             <div className="space-y-4">
               <div className="flex flex-col md:flex-row gap-4">
-                <div className="flex-1 bg-light-bg dark:bg-dark-bg p-4 rounded-lg">
+                <div className="flex-1 bg-light-bg dark:bg-dark-bg p-4 rounded-ctl">
                   <h4 className="font-medium text-success mb-2 flex items-center gap-2">
                     <div className="w-3 h-3 rounded-full bg-success"></div>
                     Present
@@ -402,7 +400,7 @@ const AdminAttendanceSettings = () => {
                     </p>
                   </div>
                 </div>
-                <div className="flex-1 bg-light-bg dark:bg-dark-bg p-4 rounded-lg">
+                <div className="flex-1 bg-light-bg dark:bg-dark-bg p-4 rounded-ctl">
                   <h4 className="font-medium text-warning mb-2 flex items-center gap-2">
                     <div className="w-3 h-3 rounded-full bg-warning"></div>
                     Late
@@ -419,7 +417,7 @@ const AdminAttendanceSettings = () => {
                 </div>
               </div>
               <div className="flex flex-col md:flex-row gap-4">
-                <div className="flex-1 bg-light-bg dark:bg-dark-bg p-4 rounded-lg">
+                <div className="flex-1 bg-light-bg dark:bg-dark-bg p-4 rounded-ctl">
                   <h4 className="font-medium text-info mb-2 flex items-center gap-2">
                     <div className="w-3 h-3 rounded-full bg-info"></div>
                     Half Day
@@ -436,7 +434,7 @@ const AdminAttendanceSettings = () => {
                     </p>
                   </div>
                 </div>
-                <div className="flex-1 bg-light-bg dark:bg-dark-bg p-4 rounded-lg">
+                <div className="flex-1 bg-light-bg dark:bg-dark-bg p-4 rounded-ctl">
                   <h4 className="font-medium text-danger mb-2 flex items-center gap-2">
                     <div className="w-3 h-3 rounded-full bg-danger"></div>
                     Short day
@@ -457,7 +455,7 @@ const AdminAttendanceSettings = () => {
           <div className="flex justify-end gap-4 mt-8">
             <button
               type="submit"
-              className="px-6 py-2 rounded-lg font-medium transition flex items-center gap-2 bg-primary hover:bg-primary-dark text-white"
+              className="px-6 py-2 rounded-ctl font-medium transition flex items-center gap-2 bg-primary hover:bg-primary-dark text-white"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               Save Changes
@@ -465,21 +463,13 @@ const AdminAttendanceSettings = () => {
             <button
               type="button"
               onClick={handleReset}
-              className="px-6 py-2 rounded-lg font-medium transition bg-light-card dark:bg-dark-card hover:bg-light-bg dark:hover:bg-dark-bg text-light-text dark:text-dark-text border border-light-border dark:border-dark-border"
+              className="px-6 py-2 rounded-ctl font-medium transition bg-light-card dark:bg-dark-card hover:bg-light-bg dark:hover:bg-dark-bg text-light-text dark:text-dark-text border border-light-border dark:border-dark-border"
             >
               Reset
             </button>
           </div>
         </form>
       )}
-
-      <ToastContainer
-        position="top-right"
-        pauseOnHover={false}
-        limit={1}
-        autoClose={2000}
-        toastClassName="bg-light-card dark:bg-dark-card text-light-text dark:text-dark-text ring-1 ring-light-border dark:ring-dark-border"
-      />
     </section>
   );
 };
